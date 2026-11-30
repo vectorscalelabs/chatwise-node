@@ -5,6 +5,10 @@ import { verifyWebhook, WebhookVerificationError, type WebhookEvent } from '@cha
 export const runtime = 'nodejs';
 
 export async function POST(request: Request): Promise<Response> {
+  // Anyone can send a request, and Next.js has no limit. Chatwise sends up to 256 KB. A request without a
+  // Content-Length has to be limited by your host or proxy.
+  if (Number(request.headers.get('content-length')) > 300 * 1024) return new Response(null, { status: 413 });
+
   let event: WebhookEvent;
   try {
     // text(), not json(): the signature is of the body as it was received.

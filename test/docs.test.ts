@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import { fork } from 'node:child_process';
 import { createHmac } from 'node:crypto';
+import { once } from 'node:events';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { Agent, request, type IncomingMessage } from 'node:http';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { after, before, describe, it } from 'node:test';
@@ -164,6 +166,29 @@ describe('every snippet and example', () => {
         const response = await fetch(url, { method: 'POST', body, headers });
         return { status: response.status, text: await response.text() };
       });
+
+      // Too much, with and without a Content-Length. Express takes the rest without keeping it and then
+      // answers. Hono answers at once and closes the connection, which the rest would get in the way of.
+      const isHono = program.code.includes("from 'hono'");
+      // Without keepAlive Node asks for the connection to be closed, and every server does.
+      const agent = new Agent({ keepAlive: true });
+      for (const [headers, length] of [[{ 'content-length': String(400 * 1024) }, isHono ? 0 : 400 * 1024], [{ 'transfer-encoding': 'chunked' }, 300 * 1024 + 1]] as const) {
+        const tooMuch = request(url, { method: 'POST', agent, headers: { 'content-type': 'application/json', ...headers } });
+        const answer = once(tooMuch, 'response', { signal: AbortSignal.timeout(5000) }) as Promise<[IncomingMessage]>;
+        tooMuch.flushHeaders();
+        if (length) tooMuch.write('a'.repeat(length));
+        if (!isHono) tooMuch.end();
+        const [response] = await answer;
+        assert.equal(response.statusCode, 413);
+        if (isHono) assert.equal(response.headers.connection, 'close');
+        tooMuch.on('error', () => undefined).destroy();
+      }
+      agent.destroy();
+      // As much as Chatwise sends, without a Content-Length.
+      const now = Math.floor(Date.now() / 1000);
+      const body = `{"id":"evt_1","type":"something.new","data":"${'a'.repeat(250_000)}"}`;
+      const chunked = { method: 'POST', duplex: 'half', body: new Blob([body]).stream(), headers: { 'webhook-id': 'evt_1', 'webhook-timestamp': String(now), 'webhook-signature': sign(body, now) } };
+      assert.equal((await fetch(url, chunked as RequestInit)).status, 204);
       await until(() => /New message in conversation 1234/.test(output()), 'it handled the event');
       child.kill();
       await ended;
@@ -188,13 +213,17 @@ describe('every snippet and example', () => {
       process.env.CHATWISE_WEBHOOK_SECRET = SECRET;
       try {
         await checkReceiver(async (body, headers) => {
-          const response = await POST(new Request('https://example.com/webhooks/chatwise', { method: 'POST', body, headers }));
+          const response = await POST(new Request('https://example.com/webhooks/chatwise',
+            { method: 'POST', body, headers: { ...headers, 'content-length': String(Buffer.byteLength(body)) } }));
           return { status: response.status, text: await response.text() };
         });
       } finally {
         console.log = log;
         delete process.env.CHATWISE_WEBHOOK_SECRET;
       }
+      const tooMuch = new Request('https://example.com', { method: 'POST', body: '{}', headers: { 'content-length': String(300 * 1024 + 1) } });
+      assert.equal((await POST(tooMuch)).status, 413);
+      assert.equal(tooMuch.bodyUsed, false, 'it read nothing of it');
       await assert.rejects(POST(new Request('https://example.com', { method: 'POST', body: '{}' })), { name: 'ChatwiseError', message: /No webhook signing secret/ });
     });
   }
