@@ -38,12 +38,26 @@ const KNOWN_KEYWORDS = new Set([
 
 const spec = JSON.parse(readFileSync(SPEC, 'utf8'));
 const pascal = (text) => text.replace(/(?:^|[^A-Za-z0-9]+)([A-Za-z0-9])/g, (_, first) => first.toUpperCase());
-const quote = (value) => (typeof value === 'string' ? `'${value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'` : String(value));
+function quote(value) {
+  if (typeof value === 'number' || typeof value === 'boolean') return String(value);
+  // A line break would end the literal.
+  if (typeof value !== 'string' || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(value)) throw new Error(`Not a value for a type: ${JSON.stringify(value)}`);
+  return `'${value.replaceAll('\\', '\\\\').replaceAll("'", "\\'")}'`;
+}
 const indent = (text) => text.replace(/^(?=.)/gm, '  ');
+
+/** A name that is written into the code as it is. The spec comes from a website: it can't be allowed to add code. */
+function checked(name, pattern = /^[A-Za-z][A-Za-z0-9_]*$/) {
+  if (typeof name !== 'string' || !pattern.test(name)) throw new Error(`Not a name for a type or a field: ${JSON.stringify(name)}`);
+  return name;
+}
 
 const operations = Object.entries(spec.paths).flatMap(([path, methods]) =>
   Object.entries(methods).map(([method, operation]) => ({ path, method, ...operation })));
 const events = Object.entries(spec.webhooks).map(([type, { post }]) => ({ type, ...post }));
+for (const { operationId } of operations) checked(operationId);
+for (const event of events) checked(event.type, /^[a-z][a-z0-9_]*(?:\.[a-z0-9_]+)+$/);
+for (const name of Object.keys(spec.components.schemas)) checked(name);
 ENUM_NAMES.find(([name]) => name === 'KnownWebhookEventType')[1] = events.filter((event) => event['x-subscribable']).map((event) => event.type);
 
 /** A schema without its words and limits, to tell whether two have the same type. */
@@ -198,9 +212,9 @@ for (const operation of operations) {
       const isBoolean = schema.enum?.join() === 'true,false';
       // Times can be a Date, which the client turns into ISO 8601, and `true` and `false` booleans.
       const written = isBoolean ? 'boolean' : schema.format === 'date-time' ? 'Date | string' : type(schema, 'request');
-      return `${doc(parameter.description, limits(schema))}${parameter.name}${parameter.required ? '' : '?'}: ${written}${parameter.required ? '' : ' | undefined'};\n`;
+      return `${doc(parameter.description, limits(schema))}${checked(parameter.name)}${parameter.required ? '' : '?'}: ${written}${parameter.required ? '' : ' | undefined'};\n`;
     }).join('');
-    sections.push(`/** The filters of "${operation.summary}". */\nexport interface ${Name}Params {\n${indent(fields)}}\n`);
+    sections.push(`${doc(`The filters of "${operation.summary}".`)}export interface ${Name}Params {\n${indent(fields)}}\n`);
   }
   if (body) sections.push(declare(`${Name}Params`, body, 'request', `The body of "${operation.summary}".`));
 
@@ -216,7 +230,7 @@ for (const operation of operations) {
   }
 }
 
-// Webhook events. Message events have the same data, which gets one name.
+// Webhook events. Message events that have the same data share a name for it. One with more has its own.
 const dataShapes = new Map();
 for (const event of events) {
   const { data } = json(event.requestBody).schema.properties;
@@ -224,7 +238,7 @@ for (const event of events) {
 }
 const dataNames = new Map();
 for (const [key, types] of dataShapes) {
-  const prefix = types.every((name) => name.startsWith('message.')) ? 'Message' : pascal(types[0]);
+  const prefix = types.length > 1 && types.every((name) => name.startsWith('message.')) ? 'Message' : pascal(types[0]);
   const name = `${prefix}EventData`;
   if ([...dataNames.values()].includes(name)) throw new Error(`Two kinds of data for ${name}`);
   dataNames.set(key, name);
