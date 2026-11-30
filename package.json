@@ -19,7 +19,7 @@
     "type": "git",
     "url": "git+https://github.com/vectorscalelabs/chatwise-node.git"
   },
-  "license": "MIT",
+  "license": "Apache-2.0",
   "author": "Chatwise (https://chatwise.so)",
   "type": "module",
   "sideEffects": false,

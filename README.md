@@ -487,4 +487,4 @@ Values and fields the API adds later reach you as they are, and the types allow 
 - [API documentation](https://chatwise.so/docs), [webhooks](https://chatwise.so/docs/webhooks) and the [changelog](https://github.com/vectorscalelabs/chatwise-node/blob/main/CHANGELOG.md).
 - [Report a problem](https://github.com/vectorscalelabs/chatwise-node/issues) with this package. Leave out API keys, signing secrets and customers' messages. To report a security problem, see [SECURITY.md](https://github.com/vectorscalelabs/chatwise-node/blob/main/SECURITY.md).
 
-[MIT](https://github.com/vectorscalelabs/chatwise-node/blob/main/LICENSE)
+Copyright 2026 VectorScale Labs Private Limited. [Apache License 2.0](https://github.com/vectorscalelabs/chatwise-node/blob/main/LICENSE).

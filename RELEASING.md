@@ -14,7 +14,7 @@ Versions follow [semantic versioning](https://semver.org). While it is 0.x, a ch
 
 ## Once, before the first release
 
-1. Confirm the license in [LICENSE](LICENSE).
+1. Check the copyright holder at the end of [README.md](README.md). The license is Apache-2.0.
 2. On [npmjs.com](https://www.npmjs.com), create the organization `chatwise` with the free plan for public packages. It owns the `@chatwise` scope.
 3. Under **Settings → Environments** of this repository, create the environment `npm`. Require a reviewer, and allow only the branch `main`.
 4. Create the package on npm, so that a trusted publisher can be set for it. From a clean checkout of `main`, signed in to npm with two-factor authentication and with npm 11.15 or later:
