@@ -25,6 +25,7 @@ describe('the client and the spec', () => {
     const client = new Chatwise({ apiKey: API_KEY });
     const methods = Object.entries(client).flatMap(([name, resource]) =>
       Object.getOwnPropertyNames(Object.getPrototypeOf(resource)).filter((method) => method !== 'constructor').map((method) => `${name}.${method}`));
+    assert.deepEqual(Object.keys(client).sort(), [...new Set(Object.values(CALLS).map(({ method }) => method.split('.')[0]))].sort());
     assert.deepEqual(methods.sort(), Object.values(CALLS).map(({ method }) => method).sort());
   });
 

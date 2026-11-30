@@ -68,6 +68,27 @@ export const same: Same<keyof Chatwise.${name}, ${keys}> = true;`), [], name);
     }
   });
 
+  it('allow null exactly where the spec does', () => {
+    const nullable = (schema: any): boolean => (Array.isArray(schema.type) && schema.type.includes('null')) || (schema.anyOf ?? []).some((option: any) => option.type === 'null');
+    const lines: string[] = [];
+    const walk = (schema: any, type: string) => {
+      for (const [key, field] of Object.entries<any>(schema.properties ?? {})) {
+        const at = `NonNullable<${type}['${key}']>`;
+        if ('type' in field || 'anyOf' in field) lines.push(`(null as unknown as Is<null extends ${type}['${key}'] ? true : false>) satisfies ${nullable(field)};`);
+        for (const option of [field, ...(field.anyOf ?? [])]) {
+          if (option.type === 'object') walk(option, at);
+          if (option.type === 'array' && option.items.type === 'object') walk(option.items, `${at}[number]`);
+        }
+      }
+    };
+    for (const [name, schema] of Object.entries<any>(spec.components.schemas)) {
+      if (!['Error', 'CodedError', 'FieldError', 'ValidationErrors'].includes(name)) walk(schema, `Chatwise.${name}`);
+    }
+    walk(spec.webhooks['message.received'].post.requestBody.content['application/json'].schema, 'Chatwise.MessageReceivedEvent');
+    assert.ok(lines.length > 80 && lines.some((line) => line.endsWith('true;')), String(lines.length));
+    assert.deepEqual(compile(`${header}type Is<T extends boolean> = T;\n${lines.join('\n')}`), []);
+  });
+
   it('refuse a request without a field the spec requires, or with one it does not have', () => {
     for (const operation of operations) {
       // A union's required fields differ: test/types/usage.ts has cases of it.

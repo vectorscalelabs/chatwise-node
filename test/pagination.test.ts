@@ -124,10 +124,12 @@ describe('lists', () => {
   });
 
   it('stop when the API goes round in circles', async () => {
-    const next: Record<string, string> = { '': 'a', a: 'b', b: 'c', c: 'a' };
-    const { client, requests } = fakeApi(({ url }) => ({ body: { data: [{ id: '1' }], pagination: { nextCursor: next[url.searchParams.get('cursor') ?? '']! } } }));
-    await assert.rejects(ids(client.conversations.list()), { name: 'ChatwiseError', message: /same pages again/ });
-    assert.equal(requests.length, 4);
+    for (const backTo of ['a', 'b']) {
+      const next: Record<string, string> = { '': 'a', a: 'b', b: 'c', c: backTo };
+      const { client, requests } = fakeApi(({ url }) => ({ body: { data: [{ id: '1' }], pagination: { nextCursor: next[url.searchParams.get('cursor') ?? '']! } } }));
+      await assert.rejects(ids(client.conversations.list()), { name: 'ChatwiseError', message: /same pages again/ });
+      assert.equal(requests.length, 4);
+    }
   });
 
   it('can give the same next page twice', async () => {
