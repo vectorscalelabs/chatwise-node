@@ -71,12 +71,13 @@ jobs:
       - name: Publish
         env:
           VERSION: ${{ inputs.version }}
+        # --provenance: npm adds it by itself too, but publishes without it when it can't. With it, that is an error.
         run: |
           case "$VERSION" in
             *-*) tag=next ;;
             *) tag=latest ;;
           esac
-          npm publish "./package/chatwise-node-$VERSION.tgz" --access public --tag "$tag" --registry https://registry.npmjs.org --ignore-scripts
+          npm publish "./package/chatwise-node-$VERSION.tgz" --access public --provenance --tag "$tag" --registry https://registry.npmjs.org --ignore-scripts
 
   release:
     name: Tag the release
