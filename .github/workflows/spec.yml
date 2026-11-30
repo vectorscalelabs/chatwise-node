@@ -1,0 +1,70 @@
+# Opens a pull request when the API's public specification changed. Nothing is published: someone
+# reviews the change, adds methods for new routes and decides whether it needs a release.
+name: Public spec
+
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: spec
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: Compare with the public spec
+    if: github.repository == 'vectorscalelabs/chatwise-node'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      # Neither needs a dependency, so none is installed where the repository can be written to.
+      - name: Download the spec and generate the types
+        run: node scripts/update-spec.mjs && node scripts/generate.mjs
+      - name: Open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if git diff --quiet -- spec src/generated; then
+            echo 'Nothing changed.'
+            exit 0
+          fi
+          # Named after the content, so that the same change isn't proposed twice. A fork's branch can have
+          # the same name.
+          branch="spec-$(sha256sum spec/openapi.json | cut -c1-12)"
+          if [ -n "$(gh pr list --state all --head "$branch" --json isCrossRepository --jq '.[] | select(.isCrossRepository | not)')" ]; then
+            echo "There already was a pull request for this change: $branch"
+            exit 0
+          fi
+          gh auth setup-git
+          if ! git ls-remote --exit-code --heads origin "$branch"; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git switch -c "$branch"
+            git commit -m 'Update the public spec' -- spec src/generated
+            git push origin "$branch"
+          fi
+          {
+            echo 'The public API specification changed. This copies it and generates the types again.'
+            echo
+            echo '- GitHub starts no checks for a pull request that a workflow opened. Close it and open it again to start them.'
+            echo '- A new route fails a test until the client has a method for it.'
+            echo '- Nothing is published. Decide whether the change needs a version.'
+          } > "$RUNNER_TEMP/body.md"
+          if ! gh pr create --base main --head "$branch" --title 'Update the public spec' --body-file "$RUNNER_TEMP/body.md"; then
+            echo "::error::Workflows may not open pull requests here. Allow it under Settings, Actions, General, or open it yourself: https://github.com/$GH_REPO/compare/main...$branch"
+            exit 1
+          fi

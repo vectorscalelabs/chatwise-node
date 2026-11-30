@@ -1,0 +1,170 @@
+// Never run: `npm run typecheck` and the package check compile it. It is how the types must behave.
+import type { IncomingMessage } from 'node:http';
+import {
+  APIError, Chatwise, RateLimitError, verifyWebhook, WebhookVerificationError,
+  type Conversation, type FetchLike, type KnownWebhookEventType, type Message, type MessageReceivedEvent, type Page, type PagePromise,
+  type UnknownWebhookEvent, type WebhookEndpoint, type WebhookEvent, type WebhookEventType, type WebhookHeaders, type WhatsappTemplate,
+  type WhatsappTemplateComponent,
+} from '@chatwise/node';
+
+type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
+const same = <A, B>(_is: Same<A, B>) => {};
+
+export function client(): Chatwise {
+  new Chatwise();
+  new Chatwise({});
+  new Chatwise({ apiKey: process.env.CHATWISE_API_KEY, baseUrl: undefined, timeoutMs: 1000, maxRetries: 0, fetch });
+  // @ts-expect-error: a typo
+  new Chatwise({ apikey: 'x' });
+  // @ts-expect-error: the key is nowhere on the client
+  void new Chatwise().apiKey;
+  const own: FetchLike = async (url, init) => fetch(url, init);
+  return new Chatwise({ fetch: own });
+}
+
+export async function lists(chatwise: Chatwise) {
+  const list = chatwise.conversations.list({ channel: 'WHATSAPP', status: undefined, from: new Date(), limit: 10 }, { signal: AbortSignal.timeout(10) });
+  same<typeof list, PagePromise<Conversation>>(true);
+  const page = await list;
+  same<typeof page, Page<Conversation>>(true);
+  same<typeof page.nextCursor, string | null>(true);
+  for await (const conversation of list) same<typeof conversation, Conversation>(true);
+  for await (const one of list.pages()) same<typeof one, Page<Conversation>>(true);
+  const all = await Promise.all([list, chatwise.messages.list(), chatwise.whatsappTemplates.list({ sendable: true })]);
+  same<typeof all, [Page<Conversation>, Page<Message>, Page<WhatsappTemplate>]>(true);
+  const endpoints = await chatwise.webhookEndpoints.list();
+  same<typeof endpoints, WebhookEndpoint[]>(true);
+
+  // @ts-expect-error: ids are strings
+  await chatwise.conversations.get(1234);
+  // @ts-expect-error: not a channel the filter takes
+  chatwise.conversations.list({ channel: 'WEBSITE_CHAT' });
+  // @ts-expect-error: a typo
+  chatwise.conversations.list({ chanel: 'WHATSAPP' });
+  // @ts-expect-error: a typo
+  await chatwise.conversations.get('1', { timeout: 10 });
+}
+
+export async function conversations(chatwise: Chatwise) {
+  const conversation = await chatwise.conversations.get('1234');
+  same<typeof conversation.id, string>(true);
+  same<typeof conversation.lastMessageAt, string | null>(true);
+  // A channel added later is a string too.
+  const channel: string = conversation.channel;
+  switch (conversation.channel) {
+    case 'WHATSAPP':
+    case 'WEBSITE_CHAT':
+      return channel;
+    default:
+      return conversation.channel.toLowerCase();
+  }
+}
+
+export async function sending(chatwise: Chatwise) {
+  await chatwise.messages.send({ to: '12025550147', templateId: '1' });
+  await chatwise.messages.send({ to: '12025550147', templateId: '1', channel: 'WHATSAPP', from: undefined });
+  // @ts-expect-error: without a template nothing would be sent
+  await chatwise.messages.send({ to: '12025550147' });
+  // @ts-expect-error: on another channel nothing would be sent
+  await chatwise.messages.send({ to: '12025550147', templateId: '1', channel: 'INSTAGRAM' });
+  const sent = await chatwise.whatsappTemplates.send({
+    phoneNumber: '12025550147', templateName: 'order_ready',
+    templateComponents: [
+      { type: 'header', parameters: [{ type: 'image', image: { link: 'https://example.com/a.png' } }] },
+      { type: 'body', parameters: [{ type: 'currency', currency: { fallbackValue: '$12.50', code: 'USD', amount1000: 12500 } }] },
+      { type: 'header', parameters: [{ type: 'document', document: { id: '1', filename: 'invoice.pdf' } }] },
+      { type: 'header', parameters: [{ type: 'video', video: { link: 'https://example.com/a.mp4', id: undefined } }] },
+      { type: 'button', subType: 'url', index: 0, parameters: [{ type: 'text', text: 'a-1042' }] },
+      { type: 'button', subType: 'quick_reply', index: 1, parameters: [{ type: 'payload', payload: 'yes' }] },
+      { type: 'button', subType: 'copy_code', index: 2, parameters: [{ type: 'coupon_code', couponCode: 'SAVE10' }] },
+    ],
+  });
+  same<typeof sent.from, string>(true);
+  // @ts-expect-error: a header takes no currency
+  await chatwise.whatsappTemplates.send({ phoneNumber: '1', templateName: 'a', templateComponents: [{ type: 'header', parameters: [{ type: 'currency' }] }] });
+  await chatwise.whatsappTemplates.create({
+    name: 'code', language: 'en_US', category: 'AUTHENTICATION', authentication: { codeExpirationMinutes: 10 },
+  }, { idempotencyKey: 'code-v1', maxRetries: 1 });
+  // @ts-expect-error: an authentication template has no components
+  await chatwise.whatsappTemplates.create({ name: 'code', language: 'en_US', category: 'AUTHENTICATION', components: { body: { text: 'x' } } });
+  // @ts-expect-error: a send has no idempotency key
+  await chatwise.whatsappTemplates.send({ phoneNumber: '1', templateName: 'a' }, { idempotencyKey: 'x' });
+}
+
+export function components(): WhatsappTemplateComponent[] {
+  return [
+    // @ts-expect-error: an image needs a link or an id
+    { type: 'header', parameters: [{ type: 'image', image: {} }] },
+    // @ts-expect-error: undefined is neither
+    { type: 'header', parameters: [{ type: 'video', video: { link: undefined } }] },
+    // @ts-expect-error: a file name is neither
+    { type: 'header', parameters: [{ type: 'document', document: { filename: 'invoice.pdf' } }] },
+    // @ts-expect-error: a URL button takes text
+    { type: 'button', subType: 'url', index: 0, parameters: [{ type: 'payload', payload: 'yes' }] },
+    // @ts-expect-error: a quick reply takes a payload
+    { type: 'button', subType: 'quick_reply', index: 0, parameters: [{ type: 'text', text: 'yes' }] },
+    // @ts-expect-error: a copy code button takes a coupon code
+    { type: 'button', subType: 'copy_code', index: 0, parameters: [{ type: 'text', text: 'SAVE10' }] },
+  ];
+}
+
+export async function endpoints(chatwise: Chatwise) {
+  const created = await chatwise.webhookEndpoints.create({ name: 'a', url: 'https://example.com', events: ['message.received', 'a.newer.event'] });
+  same<typeof created.signingSecret, string>(true);
+  const endpoint = await chatwise.webhookEndpoints.get(created.id);
+  // @ts-expect-error: a secret is returned only once
+  void endpoint.signingSecret;
+  // What was read can be sent back.
+  await chatwise.webhookEndpoints.update(endpoint.id, { events: [...endpoint.events, 'message.sent'], accountIds: endpoint.accountIds, status: 'PAUSED' });
+  const type: WebhookEventType = 'message.received' satisfies KnownWebhookEventType;
+  const { payload, eventType } = await chatwise.webhookDeliveries.get('wd_1');
+  same<typeof payload, Record<string, unknown> | null>(true);
+  return [type, eventType === 'message.received'];
+}
+
+export function handle(event: WebhookEvent): string {
+  const always: string = `${event.id} ${event.type} ${event.timestamp} ${event.workspaceId}`;
+  if (event.type === 'message.received') {
+    same<typeof event, MessageReceivedEvent>(true);
+    return event.data.message.text ?? event.data.conversation.participant.name ?? event.data.account?.id ?? '';
+  }
+  switch (event.type) {
+    case 'message.sent':
+    case 'message.delivered':
+    case 'message.read':
+    case 'message.failed':
+      return event.data.message.id;
+    case 'comment.received':
+      same<typeof event.data, Record<string, unknown>>(true);
+      return '';
+    case 'webhook.test':
+      return event.data.endpointId;
+    default: {
+      same<typeof event, UnknownWebhookEvent>(true);
+      same<typeof event.data, unknown>(true);
+      // @ts-expect-error: never all of them, so that a new event can't be forgotten
+      event satisfies never;
+      return (event.type as string) === 'a.newer.event' ? event.type : always;
+    }
+  }
+}
+
+export function receive(request: IncomingMessage, web: Request, body: Buffer): WebhookEvent {
+  const secret = process.env.CHATWISE_WEBHOOK_SECRET;
+  verifyWebhook({ payload: body, headers: request.headers, secret });
+  verifyWebhook({ payload: 'text', headers: web.headers, secret: [secret!, 'whsec_x'], toleranceSeconds: 60 });
+  verifyWebhook({ payload: new Uint8Array(), headers: { 'webhook-id': 'x' }, secret });
+  const headers: WebhookHeaders = new Map<string, string>([['a', 'b']]) as unknown as Headers;
+  // @ts-expect-error: a parsed body
+  verifyWebhook({ payload: { id: 'evt_1' }, headers, secret });
+  // @ts-expect-error: the secret can't be forgotten
+  verifyWebhook({ payload: body, headers });
+  return verifyWebhook({ payload: body, headers, secret });
+}
+
+export function errors(error: unknown) {
+  if (error instanceof RateLimitError) return error.retryAfterMs?.toFixed();
+  if (error instanceof APIError) return `${error.status} ${error.code ?? ''} ${error.errorId ?? ''} ${error.fieldErrors.map(({ path, message }) => path + message).join()}`;
+  if (error instanceof WebhookVerificationError) return error.code === 'signature_mismatch' ? 'x' : error.code;
+  return undefined;
+}

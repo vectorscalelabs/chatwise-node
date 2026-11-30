@@ -1,0 +1,81 @@
+{
+  "name": "@chatwise/node",
+  "version": "0.1.0",
+  "description": "Official Node.js SDK for the Chatwise API: read your WhatsApp, Instagram, Messenger and Website Chat inbox, send WhatsApp templates and verify webhooks.",
+  "keywords": [
+    "chatwise",
+    "whatsapp",
+    "whatsapp-business",
+    "instagram",
+    "messenger",
+    "inbox",
+    "webhooks",
+    "api",
+    "sdk"
+  ],
+  "homepage": "https://chatwise.so/docs",
+  "bugs": "https://github.com/vectorscalelabs/chatwise-node/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/vectorscalelabs/chatwise-node.git"
+  },
+  "license": "Apache-2.0",
+  "author": "Chatwise (https://chatwise.so)",
+  "type": "module",
+  "sideEffects": false,
+  "main": "./dist/cjs/index.js",
+  "module": "./dist/esm/index.js",
+  "types": "./dist/cjs/index.d.ts",
+  "exports": {
+    ".": {
+      "import": {
+        "types": "./dist/esm/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "dist",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "spec:update": "node scripts/update-spec.mjs && npm run generate",
+    "generate": "node scripts/generate.mjs",
+    "generate:check": "node scripts/generate.mjs --check",
+    "build": "node scripts/build.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "npm run build && node scripts/test.mjs",
+    "check:package": "npm run build && node scripts/check-package.mjs",
+    "check": "npm run generate:check && npm run lint && npm run typecheck && npm test && npm run check:package"
+  },
+  "devDependencies": {
+    "@arethetypeswrong/cli": "^0.18.5",
+    "@eslint/js": "^10.0.1",
+    "@hono/node-server": "^2.1.11",
+    "@types/express": "^5.0.6",
+    "@types/node": "^20.19.43",
+    "ajv": "^8.20.0",
+    "ajv-formats": "^3.0.1",
+    "esbuild": "^0.28.2",
+    "eslint": "^10.16.0",
+    "express": "^5.3.0",
+    "hono": "^4.13.23",
+    "publint": "^0.3.25",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "typescript5": "npm:typescript@5.0.4",
+    "typescript7": "npm:typescript@7.0.2"
+  }
+}
