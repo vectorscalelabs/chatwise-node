@@ -1,0 +1,481 @@
+# Chatwise for Node.js
+
+The official Node.js SDK for the [Chatwise API](https://chatwise.so/docs): read your WhatsApp, Instagram, Messenger and Website Chat inbox, send WhatsApp templates, and receive signed webhooks.
+
+- **Small.** No dependencies, and ES modules and CommonJS with types for both.
+- **Typed.** Requests, responses and webhook events, generated from the API's own specification.
+- **Careful.** It retries only what is safe to repeat, so a retry never sends a message twice.
+
+## Install
+
+```bash
+npm install @chatwise/node
+```
+
+It needs Node.js 20 or later. Use it on a server only: anyone who has your API key can use it.
+
+## Quick start
+
+Create an API key in the dashboard under **Settings → Developer → API Keys**, with the **Read conversations** permission, and set it as `CHATWISE_API_KEY`.
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise(); // Reads CHATWISE_API_KEY.
+
+const { data: conversations } = await chatwise.conversations.list({ status: 'open', limit: 5 });
+
+for (const { id, channel, participant } of conversations) {
+  console.log(id, channel, participant.name);
+}
+```
+
+## Read the inbox
+
+A list can be iterated over, and reads its pages as it goes:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+for await (const message of chatwise.messages.list({ channel: 'WHATSAPP', q: 'refund' })) {
+  console.log(message.sentAt, message.direction, message.text);
+}
+```
+
+Or read page by page. Keep `nextCursor` to go on later, with the same filters:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+let page = await chatwise.conversations.list({ channel: 'INSTAGRAM', limit: 100 });
+console.log(page.data.length, page.nextCursor);
+
+while (page.hasNextPage()) {
+  page = (await page.getNextPage())!;
+  console.log(page.data.length);
+}
+```
+
+One conversation, its messages of a day, and one message:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+const conversation = await chatwise.conversations.get('1234');
+
+const messages = chatwise.messages.listInConversation(conversation.id, {
+  from: new Date('2026-11-12T00:00:00Z'),
+  to: new Date('2026-11-13T00:00:00Z'),
+  order: 'asc',
+});
+for await (const message of messages) console.log(message.text);
+
+const message = await chatwise.messages.get('1234', '5678');
+console.log(message.attachments);
+```
+
+Ids are strings. They can be larger than a JavaScript number can hold, so don't convert them.
+
+To copy new messages on a schedule, see [examples/copy-messages.ts](https://github.com/vectorscalelabs/chatwise-node/blob/main/examples/copy-messages.ts). To get them as they arrive, use [webhooks](#receive-webhooks).
+
+## Send a WhatsApp template
+
+By its name:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+const { from } = await chatwise.whatsappTemplates.send({
+  phoneNumber: '12025550147',
+  templateName: 'order_ready',
+  templateLanguage: 'en_US',
+  templateParams: [{ parameter_name: 'order_number', text: 'A-1042' }],
+});
+console.log(`Sent from ${from}`);
+```
+
+Or by its id, which also works for templates that share a name:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+for await (const template of chatwise.whatsappTemplates.list({ sendable: true, language: 'en_US' })) {
+  console.log(template.id, template.name, template.components.body.variables);
+}
+
+await chatwise.messages.send({
+  to: '12025550147',
+  templateId: '123456789012345',
+  templateParams: [{ parameter_name: 'order_number', text: 'A-1042' }],
+});
+```
+
+The answer means WhatsApp accepted the message, not that it was delivered. Sending twice sends two messages: see [retries](#retries-and-timeouts).
+
+## Create a WhatsApp template
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+const created = await chatwise.whatsappTemplates.create(
+  {
+    name: 'order_ready',
+    language: 'en_US',
+    category: 'UTILITY',
+    components: {
+      body: { text: 'Your order {{order_number}} is ready to collect.', examples: { order_number: 'A-1042' } },
+    },
+  },
+  { idempotencyKey: 'order-ready-en-us-v1' },
+);
+
+// Meta reviews it. It can be sent once this is true.
+const { status, sendable } = await chatwise.whatsappTemplates.get(created.id);
+console.log(status, sendable);
+```
+
+Call it again with the same `idempotencyKey` and template, and you get the same template back.
+
+## Receive webhooks
+
+Chatwise sends events to your server as signed HTTPS requests. Create an endpoint, and store its secret:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+const endpoint = await chatwise.webhookEndpoints.create({
+  name: 'Order support',
+  url: 'https://example.com/webhooks/chatwise',
+  events: ['message.received'],
+});
+console.log(endpoint.signingSecret); // The only time it is returned.
+```
+
+Then check each request with `verifyWebhook`. It needs the body **exactly as received**, so get it before anything parses it. Each of these does:
+
+### Express
+
+```ts
+import express from 'express';
+import { verifyWebhook, WebhookVerificationError, type WebhookEvent } from '@chatwise/node';
+
+const app = express();
+
+// express.raw keeps the body as it was received, whatever its type. Put this route before any
+// app.use(express.json()), which would parse it. Chatwise sends up to 256 KB, more than Express's own limit.
+app.post('/webhooks/chatwise', express.raw({ type: () => true, limit: '300kb' }), (request, response) => {
+  let event: WebhookEvent;
+  try {
+    event = verifyWebhook({ payload: request.body ?? '', headers: request.headers, secret: process.env.CHATWISE_WEBHOOK_SECRET });
+  } catch (error) {
+    if (!(error instanceof WebhookVerificationError)) throw error; // A 500, so Chatwise tries again.
+    response.status(400).send(error.code);
+    return;
+  }
+
+  // Answer within 10 seconds, then do the work.
+  response.sendStatus(204);
+
+  if (event.type === 'message.received') {
+    console.log(`New message in conversation ${event.data.message.conversationId}`);
+  }
+});
+
+app.listen(3000);
+```
+
+### Next.js
+
+```ts
+// app/webhooks/chatwise/route.ts
+import { verifyWebhook, WebhookVerificationError, type WebhookEvent } from '@chatwise/node';
+
+// verifyWebhook uses Node's crypto, which the Edge runtime doesn't have.
+export const runtime = 'nodejs';
+
+export async function POST(request: Request): Promise<Response> {
+  let event: WebhookEvent;
+  try {
+    // text(), not json(): the signature is of the body as it was received.
+    event = verifyWebhook({ payload: await request.text(), headers: request.headers, secret: process.env.CHATWISE_WEBHOOK_SECRET });
+  } catch (error) {
+    if (!(error instanceof WebhookVerificationError)) throw error; // A 500, so Chatwise tries again.
+    return new Response(error.code, { status: 400 });
+  }
+
+  // Answer within 10 seconds. Put longer work in a queue, or in Next.js's after().
+  if (event.type === 'message.received') {
+    console.log(`New message in conversation ${event.data.message.conversationId}`);
+  }
+  return new Response(null, { status: 204 });
+}
+```
+
+### Hono
+
+```ts
+import { serve } from '@hono/node-server';
+import { Hono } from 'hono';
+import { verifyWebhook, WebhookVerificationError, type WebhookEvent } from '@chatwise/node';
+
+const app = new Hono();
+
+app.post('/webhooks/chatwise', async (c) => {
+  let event: WebhookEvent;
+  try {
+    // text(), not json(): the signature is of the body as it was received.
+    event = verifyWebhook({ payload: await c.req.text(), headers: c.req.raw.headers, secret: process.env.CHATWISE_WEBHOOK_SECRET });
+  } catch (error) {
+    if (!(error instanceof WebhookVerificationError)) throw error; // A 500, so Chatwise tries again.
+    return c.text(error.code, 400);
+  }
+
+  // Answer within 10 seconds. Put longer work in a queue.
+  if (event.type === 'message.received') {
+    console.log(`New message in conversation ${event.data.message.conversationId}`);
+  }
+  return c.body(null, 204);
+});
+
+serve({ fetch: app.fetch, port: 3000 });
+```
+
+`verifyWebhook` checks the signature in constant time and that the request is at most five minutes old (`toleranceSeconds` changes that). It throws:
+
+- a `WebhookVerificationError` if the request isn't a valid webhook. Answer 400. Its `code` is `missing_header`, `malformed_header`, `timestamp_too_old`, `timestamp_too_new`, `signature_mismatch` or `invalid_payload`;
+- another `ChatwiseError` if your own code has to change: no secret, or a body that was already parsed. Let it become a 500, and Chatwise tries again once you fixed it.
+
+**The same event can arrive more than once**, with the same `event.id`. Remember the ids you handled.
+
+### Events
+
+`event.type` tells events apart, and TypeScript then knows their `data`:
+
+```ts
+import type { WebhookEvent } from '@chatwise/node';
+
+export function handle(event: WebhookEvent): string {
+  switch (event.type) {
+    case 'message.received': {
+      const { message, conversation } = event.data;
+      return `${conversation.participant.name ?? 'Someone'} on ${message.channel}: ${message.text ?? message.type}`;
+    }
+    case 'webhook.test':
+      return event.data.message;
+    default:
+      // Always have a default: Chatwise adds events, and they reach you before you update this package.
+      return `Ignored ${event.type}`;
+  }
+}
+
+console.log(handle({
+  id: 'evt_01JE2Z3QK4T8M6N2R5S7V9W1X3',
+  type: 'webhook.test',
+  timestamp: '2026-11-30T10:00:00.000Z',
+  apiVersion: '2026-12-01',
+  workspaceId: '42',
+  data: { endpointId: 'we_01JE2Z3K8Q9V7W5X4Y3Z2A1B0C', message: 'This is a test event from Chatwise.' },
+}));
+```
+
+| Event | When it is sent | |
+| --- | --- | --- |
+| `message.received` | A customer sent a message, on any channel. | Available |
+| `message.sent` | The workspace sent a message. | Coming soon |
+| `message.delivered` | An outgoing message was delivered. | Coming soon |
+| `message.read` | The customer read an outgoing message. | Coming soon |
+| `message.failed` | An outgoing message couldn't be delivered. | Coming soon |
+| `comment.received` | Someone commented on a post of a connected Instagram account. | Coming soon |
+| `webhook.test` | You sent a test event. | Available |
+
+You can subscribe to an event that is coming soon, but nothing is sent for it yet, and its payload may change before it is.
+
+### Test, rotate and redeliver
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+const endpointId = 'we_01JE2Z3K8Q9V7W5X4Y3Z2A1B0C';
+
+// Sends a webhook.test event now, and says what your endpoint answered.
+const { delivered, statusCode, error } = await chatwise.webhookEndpoints.test(endpointId);
+console.log(delivered, statusCode, error);
+
+// For 24 hours deliveries are signed with both secrets, so you can switch without missing any.
+const { signingSecret, previousSecretExpiresAt } = await chatwise.webhookEndpoints.rotateSecret(endpointId);
+console.log(signingSecret.length, previousSecretExpiresAt);
+
+// What was sent in the last 30 days, and sending it again.
+for await (const delivery of chatwise.webhookDeliveries.list(endpointId, { status: 'FAILED' })) {
+  const { attemptLog } = await chatwise.webhookDeliveries.get(delivery.id);
+  console.log(delivery.eventType, attemptLog.at(-1)?.error);
+  await chatwise.webhookDeliveries.redeliver(delivery.id);
+}
+
+// How its deliveries are going.
+const { status, health } = await chatwise.webhookEndpoints.get(endpointId);
+console.log(status, health.consecutiveFailures, health.lastSuccessAt);
+
+// Pause it, and delete it.
+await chatwise.webhookEndpoints.update(endpointId, { status: 'PAUSED' });
+await chatwise.webhookEndpoints.delete(endpointId);
+```
+
+## Errors
+
+Everything the SDK throws is a `ChatwiseError`. An answer that isn't a success is an `APIError`, with a class for each status:
+
+```ts
+import { APIError, BadRequestError, Chatwise, ConflictError, NotFoundError, RateLimitError } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+try {
+  await chatwise.conversations.get('404');
+} catch (error) {
+  if (error instanceof NotFoundError) {
+    console.log('There is no such conversation.');
+  } else if (error instanceof BadRequestError) {
+    for (const { path, message } of error.fieldErrors) console.log(path, message);
+  } else if (error instanceof ConflictError) {
+    console.log(error.code); // Such as TEMPLATE_EXISTS.
+  } else if (error instanceof RateLimitError) {
+    console.log(`Wait ${error.retryAfterMs} ms.`);
+  } else if (error instanceof APIError) {
+    console.log(error.status, error.message, error.errorId); // Quote errorId to support.
+  } else {
+    throw error;
+  }
+}
+```
+
+| Class | When |
+| --- | --- |
+| `BadRequestError` | 400: something in the request is invalid. `fieldErrors` says what. |
+| `AuthenticationError` | 401: the key is missing, invalid, expired or revoked. With the message `Invalid API key`, Chatwise couldn't check it: try again. |
+| `PaymentRequiredError` | 402: sending is paused for the workspace. |
+| `PermissionDeniedError` | 403: the key lacks a scope, or WhatsApp has to be reconnected. |
+| `NotFoundError` | 404: it doesn't exist in the key's workspace. |
+| `ConflictError` | 409: a template submission conflicts with an earlier one. `code` says how. |
+| `PayloadTooLargeError` | 413: the request is larger than 100 KB. |
+| `RateLimitError` | 429: more than 120 requests in a minute with this key. |
+| `ServerError` | 5xx: something failed in Chatwise, or WhatsApp refused the message. |
+| `ConnectionError` | There was no complete answer. `RequestTimeoutError` is one, when it took too long. |
+| `RequestAbortedError` | Your `signal` aborted the request. |
+| `WebhookVerificationError` | `verifyWebhook` refused the request. |
+
+Every `APIError` has `status`, `message`, `code`, `fieldErrors`, `errorId`, `retryAfterMs`, `method`, `path` and `body`. No error contains your API key.
+
+## Retries and timeouts
+
+A failed call is retried up to twice, if that is safe:
+
+| | After a 429 | After a 5xx, a network error or a timeout |
+| --- | --- | --- |
+| Reads | Retried | Retried |
+| Creating a template | Retried | Retried: the route recognizes a repeat. Not if the answer has a `code`, which says what to do. `TEMPLATE_SUBMISSION_IN_PROGRESS` means to call again later |
+| Sends and every other change | Retried: it wasn't carried out | **Not retried**: it may have been carried out |
+
+It waits longer each time, and as long as `Retry-After` says: 60 seconds when you are over the rate limit. A wait of more than 90 seconds isn't waited out: the call fails with the error. Where a call can't take that long, pass `maxRetries: 0`. **After a send fails with anything but an `APIError` with a 4xx status, look at the conversation's messages before you send again:** it may have been sent.
+
+Each attempt may take 60 seconds. Change that for every call, or for one, or pass a signal:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise({ timeoutMs: 20_000, maxRetries: 4 });
+
+const controller = new AbortController();
+process.once('SIGTERM', () => controller.abort());
+
+const page = await chatwise.messages.list({ limit: 100 }, {
+  signal: controller.signal, // Also ends the waits between attempts.
+  timeoutMs: 5000,
+  maxRetries: 0,
+});
+console.log(page.data.length);
+```
+
+## Methods and scopes
+
+A key can do only what its scopes allow, and no scope includes another.
+
+| Method | Scopes |
+| --- | --- |
+| `conversations.list(params?)` | `conversations:read` |
+| `conversations.get(conversationId)` | `conversations:read` |
+| `messages.list(params?)` | `messages:read` |
+| `messages.listInConversation(conversationId, params?)` | `messages:read` |
+| `messages.get(conversationId, messageId)` | `messages:read` |
+| `messages.send(params)` | `messages:send` |
+| `whatsappTemplates.list(params?)` | `templates:read` |
+| `whatsappTemplates.get(templateId)` | `templates:read` |
+| `whatsappTemplates.create(params, { idempotencyKey }?)` | `templates:write` |
+| `whatsappTemplates.send(params)` | `messages:send` |
+| `webhookEndpoints.list()` | `webhooks:read` |
+| `webhookEndpoints.create(params)` | `webhooks:write`, and `messages:read` to subscribe to `message.*` events |
+| `webhookEndpoints.get(endpointId)` | `webhooks:read` |
+| `webhookEndpoints.update(endpointId, params)` | `webhooks:write`, and `messages:read` if it has `message.*` events before or after the change |
+| `webhookEndpoints.delete(endpointId)` | `webhooks:write` |
+| `webhookEndpoints.test(endpointId)` | `webhooks:write` |
+| `webhookEndpoints.rotateSecret(endpointId)` | `webhooks:write`, and `messages:read` if it has `message.*` events |
+| `webhookDeliveries.list(endpointId, params?)` | `webhooks:read` |
+| `webhookDeliveries.get(deliveryId)` | `webhooks:read`, and `messages:read` if it is for a `message.*` event |
+| `webhookDeliveries.redeliver(deliveryId)` | `webhooks:write`, and `messages:read` if it is for a `message.*` event |
+| `webhookEventTypes.list()` | `webhooks:read` |
+
+Every method takes `{ signal, timeoutMs, maxRetries }` as its last argument. Lists with pages return a page when awaited, and their items when iterated over. `webhookEndpoints.list()` and `webhookEventTypes.list()` are short, and return an array.
+
+## Options
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise({
+  apiKey: process.env.CHATWISE_API_KEY, // The default.
+  baseUrl: 'https://api.chatwise.so', // The default.
+  timeoutMs: 60_000, // The default, for each attempt.
+  maxRetries: 2, // The default.
+  // Your own fetch, for a proxy or for tests. It receives the key, in the Authorization header.
+  fetch: (url, init) => fetch(url, init),
+});
+
+console.log(await chatwise.webhookEventTypes.list());
+```
+
+The key isn't on the client, so logging a client doesn't show it. Redirects aren't followed, and `baseUrl` must be `https` unless it is this machine, so the key isn't sent anywhere else.
+
+## TypeScript and CommonJS
+
+The types need TypeScript 5.0 or later, and neither the DOM's nor Node's types. In CommonJS:
+
+```js
+const { Chatwise } = require('@chatwise/node');
+
+const chatwise = new Chatwise();
+chatwise.webhookEndpoints.list().then((endpoints) => console.log(endpoints.length));
+```
+
+Values and fields the API adds later reach you as they are, and the types allow for them: a channel or a status you don't know is a string. New events and fields can arrive in any version of the API, so ignore what you don't know.
+
+## Help
+
+- [API documentation](https://chatwise.so/docs), [webhooks](https://chatwise.so/docs/webhooks) and the [changelog](https://github.com/vectorscalelabs/chatwise-node/blob/main/CHANGELOG.md).
+- [Report a problem](https://github.com/vectorscalelabs/chatwise-node/issues) with this package. Leave out API keys, signing secrets and customers' messages. To report a security problem, see [SECURITY.md](https://github.com/vectorscalelabs/chatwise-node/blob/main/SECURITY.md).
+
+[MIT](https://github.com/vectorscalelabs/chatwise-node/blob/main/LICENSE)

@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { createRequire } from 'node:module';
+import path from 'node:path';
+import { describe, it } from 'node:test';
+import { operations, problems, ROOT, spec, success } from './support/spec.js';
+
+const ts = createRequire(import.meta.url)('typescript') as typeof import('typescript');
+
+/** What TypeScript says about a file that isn't on disk. */
+function compile(source: string): string[] {
+  const file = path.join(ROOT, 'test/types/generated-by-a-test.ts');
+  const options = {
+    strict: true, noEmit: true, exactOptionalPropertyTypes: true, target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.NodeNext,
+    moduleResolution: ts.ModuleResolutionKind.NodeNext, types: [], lib: ['lib.es2022.d.ts'],
+  };
+  const host = ts.createCompilerHost(options);
+  const { getSourceFile, fileExists, readFile } = host;
+  host.fileExists = (name) => name === file || fileExists(name);
+  host.readFile = (name) => (name === file ? source : readFile(name));
+  host.getSourceFile = (name, ...rest) => (name === file ? ts.createSourceFile(name, source, ts.ScriptTarget.ES2022) : getSourceFile(name, ...rest));
+  const program = ts.createProgram([file], options, host);
+  return ts.getPreEmitDiagnostics(program).map(({ messageText, start, file: where }) =>
+    `${where?.text.slice(start ?? 0, (start ?? 0) + 60).split('\n')[0]}: ${ts.flattenDiagnosticMessageText(messageText, '\n')}`);
+}
+
+const pascal = (name: string) => name[0]!.toUpperCase() + name.slice(1);
+
+/* eslint-disable @typescript-eslint/no-explicit-any */
+/** Every value the spec has an example of, with the type it must fit. */
+function examples(): [type: string, value: unknown][] {
+  const found: [string, unknown][] = [];
+  for (const operation of operations) {
+    const { schema, example } = success(operation);
+    const { data } = schema.properties;
+    const item = data.type === 'array' ? data.items : data;
+    const names: Record<string, string> = { createWebhookEndpoint: 'WebhookEndpointWithSecret', listWebhookEventTypes: 'WebhookEventTypeInfo' };
+    const name = item.$ref?.replace('#/components/schemas/', '') ?? names[operation.operationId] ?? `${pascal(operation.operationId)}Result`;
+    for (const value of data.type === 'array' ? example.data : [example.data]) found.push([name, value]);
+    if (operation.body) found.push([`${pascal(operation.operationId)}Params`, operation.bodyExample]);
+    const query = operation.parameters.filter((parameter) => parameter.in === 'query');
+    if (query.length) {
+      found.push([`${pascal(operation.operationId)}Params`,
+        Object.fromEntries(query.filter(({ example: value, name: field }) => value !== undefined && field !== 'sendable').map((parameter) => [parameter.name, parameter.example]))]);
+    }
+  }
+  for (const [type, { post }] of Object.entries<any>(spec.webhooks)) {
+    const name = type.split('.').map(pascal).join('');
+    found.push([`${name}Event`, post.requestBody.content['application/json'].example]);
+  }
+  return found;
+}
+
+describe('the types', () => {
+  const header = "import type * as Chatwise from '@chatwise/node';\n";
+
+  it('fit every example in the spec, without the DOM\'s or Node\'s types', () => {
+    const lines = examples().map(([type, value], index) => `export const value${index}: Chatwise.${type} = ${JSON.stringify(value)};`);
+    assert.ok(lines.length > 35);
+    assert.deepEqual(compile(header + lines.join('\n')), []);
+  });
+
+  it('have every field of the spec\'s objects, and no other', () => {
+    for (const [name, schema] of Object.entries<any>(spec.components.schemas)) {
+      if (['Error', 'CodedError', 'FieldError', 'ValidationErrors'].includes(name)) continue;
+      const keys = Object.keys(schema.properties).map((key) => `'${key}'`).join(' | ');
+      assert.deepEqual(compile(`${header}type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
+export const same: Same<keyof Chatwise.${name}, ${keys}> = true;`), [], name);
+    }
+  });
+
+  it('refuse a request without a field the spec requires, or with one it does not have', () => {
+    for (const operation of operations) {
+      // A union's required fields differ: test/types/usage.ts has cases of it.
+      if (!operation.body || operation.body.anyOf) continue;
+      const type = `${pascal(operation.operationId)}Params`;
+      assert.ok(compile(`${header}export const value: Chatwise.${type} = ${JSON.stringify({ ...operation.bodyExample, notAField: 1 })};`).length, `${type} with another field`);
+      for (const field of operation.body.required ?? []) {
+        if (operation.operationId === 'sendMessage' && field === 'channel') continue; // The client sends it.
+        const { [field]: _left, ...rest } = operation.bodyExample;
+        assert.notEqual(problems(operation.body, rest), null);
+        assert.ok(compile(`${header}export const value: Chatwise.${type} = ${JSON.stringify(rest)};`).length, `${type} without ${field}`);
+      }
+    }
+  });
+});

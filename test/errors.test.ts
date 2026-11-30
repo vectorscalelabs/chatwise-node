@@ -1,0 +1,67 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+import * as sdk from '@chatwise/node';
+import { fakeApi, thrown } from './support/fake-api.js';
+
+async function errorFor(status: number, body: unknown, headers: Record<string, string> = {}) {
+  const { client } = fakeApi({ status, body, headers }, { maxRetries: 0 });
+  return await thrown(client.conversations.get('1')) as sdk.APIError;
+}
+
+describe('API errors', () => {
+  for (const [status, name] of [
+    [400, 'BadRequestError'], [401, 'AuthenticationError'], [402, 'PaymentRequiredError'], [403, 'PermissionDeniedError'],
+    [404, 'NotFoundError'], [409, 'ConflictError'], [413, 'PayloadTooLargeError'], [429, 'RateLimitError'],
+    [500, 'ServerError'], [502, 'ServerError'], [503, 'ServerError'], [504, 'ServerError'], [599, 'ServerError'],
+    [418, 'APIError'], [405, 'APIError'], [300, 'APIError'],
+  ] as const) {
+    it(`${status} is a ${name}`, async () => {
+      const error = await errorFor(status, { message: 'No.' });
+      assert.equal(error.name, name);
+      assert.ok(error instanceof sdk[name]);
+      assert.ok(error instanceof sdk.APIError && error instanceof sdk.ChatwiseError && error instanceof Error);
+      assert.equal(error.status, status);
+      assert.equal(error.message, 'No.');
+      assert.equal(String(error), `${name}: No.`);
+    });
+  }
+
+  it('list the fields that were wrong in the message', async () => {
+    const error = await errorFor(400, { message: 'Validation failed', errors: [{ path: 'body.name', message: 'Required' }, { path: 'body.url', message: 'Invalid url' }] });
+    assert.equal(error.message, 'Validation failed (body.name: Required; body.url: Invalid url)');
+    assert.deepEqual(error.fieldErrors, [{ path: 'body.name', message: 'Required' }, { path: 'body.url', message: 'Invalid url' }]);
+  });
+
+  for (const [value, expected] of [['60', 60_000], ['0', 0], [' 5 ', 5000], ['soon', undefined], ['-1', undefined], ['', undefined]] as const) {
+    it(`read Retry-After: ${value}`, async () => {
+      assert.equal((await errorFor(429, {}, { 'retry-after': value })).retryAfterMs, expected);
+    });
+  }
+
+  it('read a Retry-After that is a date', async () => {
+    const { retryAfterMs } = await errorFor(503, {}, { 'retry-after': new Date(Date.now() + 10_000).toUTCString() });
+    assert.ok(retryAfterMs! > 8000 && retryAfterMs! <= 10_000, String(retryAfterMs));
+    assert.equal((await errorFor(503, {}, { 'retry-after': new Date(0).toUTCString() })).retryAfterMs, 0);
+  });
+
+  for (const body of ['', '<html>Bad gateway</html>', 'null', '[]', '"text"', '{"message":7}', '{"errors":[null,{"path":1}]}', '{"errors":"x","code":{}}']) {
+    it(`have a message when the body is ${JSON.stringify(body)}`, async () => {
+      const error = await errorFor(502, body);
+      assert.equal(error.name, 'ServerError');
+      assert.equal(error.message, 'Chatwise answered 502 to GET /v1/conversations/1');
+      assert.deepEqual([...error.fieldErrors], []);
+      assert.equal(error.code, undefined);
+    });
+  }
+
+  it('keep only the start of a long body that is not JSON', async () => {
+    assert.equal((await errorFor(500, 'x'.repeat(100_000))).body, 'x'.repeat(1000));
+  });
+
+  it('leave the query, which can hold what was searched for, out of the path', async () => {
+    const { client } = fakeApi({ status: 400, body: {} });
+    const error = await thrown(client.messages.list({ q: 'private words' }).then()) as sdk.APIError;
+    assert.equal(error.path, '/v1/messages');
+    assert.ok(!error.message.includes('private'));
+  });
+});
