@@ -16,6 +16,6 @@ try {
   console.log(`Sent from ${from}.`);
 } catch (error) {
   // Only a 4xx means that nothing was sent. After anything else, sending again could send it twice.
-  if (!(error instanceof APIError && error.status < 500)) console.error('It may have been sent. Look at the conversation.');
+  if (!(error instanceof APIError && error.status < 500)) console.error('It may have been sent, so check first.');
   throw error;
 }

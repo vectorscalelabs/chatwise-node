@@ -37,7 +37,8 @@ export class WhatsappTemplates {
   }
 
   /**
-   * Reads one WhatsApp template. Poll it after creating a template, until `sendable` is true.
+   * Reads one WhatsApp template. After creating one, poll it until `status` is no longer `PENDING`.
+   * `sendable` then says whether it can be sent.
    *
    * Scope: `templates:read`.
    */
@@ -74,7 +75,8 @@ export class WhatsappTemplates {
    * not that it was delivered. To send one by its id, use `messages.send`.
    *
    * Sending twice sends two messages, so this is retried only after a 429. After anything but a 4xx
-   * (a timeout, a connection error, an abort, a 5xx), check the conversation before you send again.
+   * (a timeout, a connection error, an abort, a 5xx) it may have been sent, even if the conversation
+   * doesn't show it, so check before you send again.
    *
    * Scope: `messages:send`.
    */

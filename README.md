@@ -141,7 +141,7 @@ const created = await chatwise.whatsappTemplates.create(
   { idempotencyKey: 'order-ready-en-us-v1' },
 );
 
-// Meta reviews it. It can be sent once this is true.
+// Meta reviews it. Once `status` isn't PENDING any more, `sendable` says whether it can be sent.
 const { status, sendable } = await chatwise.whatsappTemplates.get(created.id);
 console.log(status, sendable);
 ```
@@ -323,7 +323,7 @@ console.log(signingSecret.length, previousSecretExpiresAt);
 // What was sent in the last 30 days, and sending it again.
 for await (const delivery of chatwise.webhookDeliveries.list(endpointId, { status: 'FAILED' })) {
   const { attemptLog } = await chatwise.webhookDeliveries.get(delivery.id);
-  console.log(delivery.eventType, attemptLog.at(-1)?.error);
+  console.log(delivery.eventType, delivery.lastError, attemptLog.length);
   await chatwise.webhookDeliveries.redeliver(delivery.id);
 }
 
@@ -373,7 +373,7 @@ try {
 | `NotFoundError` | 404: it doesn't exist in the key's workspace. |
 | `ConflictError` | 409: a template submission conflicts with an earlier one. `code` says how. |
 | `PayloadTooLargeError` | 413: the request is larger than 100 KB. |
-| `RateLimitError` | 429: more than 120 requests in a minute with this key. |
+| `RateLimitError` | 429: more than 120 requests in a minute with this key, the default limit. |
 | `ServerError` | 5xx: something failed in Chatwise, or WhatsApp refused the message. |
 | `ConnectionError` | There was no complete answer. `RequestTimeoutError` is one, when it took too long. |
 | `RequestAbortedError` | Your `signal` aborted the request. |
@@ -391,7 +391,7 @@ A failed call is retried up to twice, if that is safe:
 | Creating a template | Retried | Retried: the route recognizes a repeat. Not if the answer has a `code`, which says what to do. `TEMPLATE_SUBMISSION_IN_PROGRESS` means to call again later |
 | Sends and every other change | Retried: it wasn't carried out | **Not retried**: it may have been carried out |
 
-It waits longer each time, and as long as `Retry-After` says: 60 seconds when you are over the rate limit. A wait of more than 90 seconds isn't waited out: the call fails with the error. Where a call can't take that long, pass `maxRetries: 0`. **After a send fails with anything but an `APIError` with a 4xx status, look at the conversation's messages before you send again:** it may have been sent.
+It waits longer each time, and as long as `Retry-After` says: 60 seconds when you are over the rate limit. A wait of more than 90 seconds isn't waited out: the call fails with the error. Where a call can't take that long, pass `maxRetries: 0`. **After a send fails with anything but an `APIError` with a 4xx status, it may have been sent,** even if the conversation doesn't show it. Check before you send again.
 
 Each attempt may take 60 seconds. Change that for every call, or for one, or pass a signal:
 

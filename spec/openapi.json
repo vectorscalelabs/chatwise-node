@@ -43,7 +43,7 @@
         ],
         "operationId": "listConversations",
         "summary": "List conversations",
-        "description": "Lists the workspace's conversations, or finds them by customer. The latest activity comes first; conversations without a message come last.\n\n`from` and `to` filter by `lastMessageAt`.",
+        "description": "Lists the workspace's conversations, or finds them by customer. The latest activity comes first; conversations without a message come last. A conversation that gets a message while you read the pages moves to the top, so you can miss it.\n\n`from` and `to` filter by `lastMessageAt`.",
         "security": [
           {
             "apiKey": [
@@ -253,7 +253,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: conversations:read"
+                    }
                   }
                 }
               }
@@ -411,7 +414,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: conversations:read"
+                    }
                   }
                 }
               }
@@ -716,7 +722,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: messages:read"
+                    }
                   }
                 }
               }
@@ -899,7 +908,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: messages:read"
+                    }
                   }
                 }
               }
@@ -1216,7 +1228,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: messages:read"
+                    }
                   }
                 }
               }
@@ -1284,7 +1299,7 @@
         ],
         "operationId": "sendMessage",
         "summary": "Send a template by id",
-        "description": "Sends an approved WhatsApp template by its id. The answer means WhatsApp accepted the message, not that it was delivered.\n\nThis route only sends WhatsApp templates. With another `channel`, or without `templateId`, it answers 201 and sends nothing.\n\nSending twice sends two messages. After a timeout or a 500, check the conversation before you retry.",
+        "description": "Sends an approved WhatsApp template by its id. The answer means WhatsApp accepted the message, not that it was delivered.\n\nThis route only sends WhatsApp templates. With another `channel`, or without `templateId`, it answers 201 and sends nothing.\n\nSending twice sends two messages. After a timeout or a 500 the message may have been sent, so check before you retry.",
         "security": [
           {
             "apiKey": [
@@ -1330,12 +1345,12 @@
                       ],
                       "additionalProperties": false
                     },
-                    "description": "Values for the body's variables. A template with a media header or a dynamic button takes `templateComponents` instead."
+                    "description": "Values for the body's variables. A template with a variable or media in its header, a dynamic URL button or a copy code button takes `templateComponents` instead."
                   },
                   "templateLanguage": {
                     "type": "string",
                     "pattern": "^[a-z]{2,3}(?:_[A-Z]{2})?$",
-                    "description": "The translation to send, such as `en_US`. Without it, the template's own language."
+                    "description": "The language code to send it in, such as `en_US`. Without it, the template's own."
                   },
                   "templateComponents": {
                     "type": "array",
@@ -1793,7 +1808,7 @@
                         },
                         "from": {
                           "type": "string",
-                          "description": "The WhatsApp number it was sent from."
+                          "description": "The WhatsApp number it was sent from. Absent when nothing was sent."
                         }
                       },
                       "required": [
@@ -1909,7 +1924,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: messages:send"
+                    }
                   },
                   "WHATSAPP_REAUTH_REQUIRED": {
                     "$ref": "#/components/examples/WHATSAPP_REAUTH_REQUIRED"
@@ -2006,7 +2024,7 @@
         ],
         "operationId": "sendWhatsappTemplate",
         "summary": "Send a template by name",
-        "description": "Sends an approved WhatsApp template by its name. The answer means WhatsApp accepted the message, not that it was delivered.\n\nSending twice sends two messages. After a timeout or a 500, check the conversation before you retry.",
+        "description": "Sends an approved WhatsApp template by its name. The answer means WhatsApp accepted the message, not that it was delivered.\n\nSending twice sends two messages. After a timeout or a 500 the message may have been sent, so check before you retry.",
         "security": [
           {
             "apiKey": [
@@ -2054,12 +2072,12 @@
                       ],
                       "additionalProperties": false
                     },
-                    "description": "Values for the body's variables. A template with a media header or a dynamic button takes `templateComponents` instead."
+                    "description": "Values for the body's variables. A template with a variable or media in its header, a dynamic URL button or a copy code button takes `templateComponents` instead."
                   },
                   "templateLanguage": {
                     "type": "string",
                     "pattern": "^[a-z]{2,3}(?:_[A-Z]{2})?$",
-                    "description": "The translation to send, such as `en_US`. Without it, the template's own language."
+                    "description": "The translation to send, such as `en_US`. Without it, the oldest approved template with this name, in its own language. If Chatwise doesn't have the translation, it asks WhatsApp to send the oldest one in this language."
                   },
                   "templateComponents": {
                     "type": "array",
@@ -2620,7 +2638,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: messages:send"
+                    }
                   },
                   "WHATSAPP_REAUTH_REQUIRED": {
                     "$ref": "#/components/examples/WHATSAPP_REAUTH_REQUIRED"
@@ -2775,7 +2796,7 @@
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 200
+              "maxLength": 100
             }
           },
           {
@@ -2954,7 +2975,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: templates:read"
+                    }
                   }
                 }
               }
@@ -3085,7 +3109,7 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 60,
-                                    "description": "The text, with at most one variable."
+                                    "description": "The text, with at most one variable, which can't be at its start or end."
                                   },
                                   "examples": {
                                     "type": "object",
@@ -3123,7 +3147,7 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 2048,
-                                    "description": "Meta's handle for a sample file."
+                                    "description": "Meta's handle for a sample file. This API can't create one."
                                   }
                                 },
                                 "required": [
@@ -3212,7 +3236,7 @@
                                     "phoneNumber": {
                                       "type": "string",
                                       "pattern": "^\\+?[1-9]\\d{7,14}$",
-                                      "description": "The number to call."
+                                      "description": "The number to call: 8 to 15 digits, with or without a `+`."
                                     }
                                   },
                                   "required": [
@@ -3517,7 +3541,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: templates:write"
+                    }
                   },
                   "TEMPLATE_NOT_AUTHORIZED": {
                     "$ref": "#/components/examples/TEMPLATE_NOT_AUTHORIZED"
@@ -3540,8 +3567,8 @@
                   "TEMPLATE_NO_CONNECTION": {
                     "$ref": "#/components/examples/TEMPLATE_NO_CONNECTION"
                   },
-                  "TEMPLATE_NOT_FOUND": {
-                    "$ref": "#/components/examples/TEMPLATE_NOT_FOUND"
+                  "TEMPLATE_DELETED": {
+                    "$ref": "#/components/examples/TEMPLATE_DELETED"
                   }
                 }
               }
@@ -3621,8 +3648,8 @@
                   "$ref": "#/components/schemas/Error"
                 },
                 "examples": {
-                  "SERVER_ERROR": {
-                    "$ref": "#/components/examples/SERVER_ERROR"
+                  "TEMPLATE_SERVER_ERROR": {
+                    "$ref": "#/components/examples/TEMPLATE_SERVER_ERROR"
                   }
                 }
               }
@@ -3671,7 +3698,7 @@
         ],
         "operationId": "getWhatsappTemplate",
         "summary": "Get a WhatsApp template",
-        "description": "Reads one WhatsApp template. Poll it after creating a template, until `sendable` is true.",
+        "description": "Reads one WhatsApp template. After creating one, poll it until `status` is no longer `PENDING`. `sendable` then says whether the send routes can send it.",
         "security": [
           {
             "apiKey": [
@@ -3787,7 +3814,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: templates:read"
+                    }
                   }
                 }
               }
@@ -3900,14 +3930,14 @@
                       "status": "ACTIVE",
                       "apiVersion": "2026-12-01",
                       "health": {
-                        "lastSuccessAt": "2026-11-30T10:05:00.000Z",
+                        "lastSuccessAt": "2026-11-12T09:21:08.000Z",
                         "lastFailureAt": null,
                         "consecutiveFailures": 0,
                         "disabledAt": null,
                         "disabledReason": null
                       },
-                      "createdAt": "2026-11-30T10:00:00.000Z",
-                      "updatedAt": "2026-11-30T10:05:00.000Z"
+                      "createdAt": "2026-11-02T10:00:00.000Z",
+                      "updatedAt": "2026-11-12T09:21:08.000Z"
                     }
                   ]
                 }
@@ -3944,7 +3974,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: webhooks:read"
+                    }
                   }
                 }
               }
@@ -4250,8 +4283,8 @@
                       "disabledAt": null,
                       "disabledReason": null
                     },
-                    "createdAt": "2026-11-30T10:00:00.000Z",
-                    "updatedAt": "2026-11-30T10:00:00.000Z",
+                    "createdAt": "2026-11-02T10:00:00.000Z",
+                    "updatedAt": "2026-11-02T10:00:00.000Z",
                     "signingSecret": "whsec_ZXhhbXBsZS1zZWNyZXQtZG8tbm90LXVzZS0wMDAwMDA="
                   }
                 }
@@ -4328,7 +4361,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: webhooks:write"
+                    }
                   }
                 }
               }
@@ -4450,14 +4486,14 @@
                     "status": "ACTIVE",
                     "apiVersion": "2026-12-01",
                     "health": {
-                      "lastSuccessAt": "2026-11-30T10:05:00.000Z",
+                      "lastSuccessAt": "2026-11-12T09:21:08.000Z",
                       "lastFailureAt": null,
                       "consecutiveFailures": 0,
                       "disabledAt": null,
                       "disabledReason": null
                     },
-                    "createdAt": "2026-11-30T10:00:00.000Z",
-                    "updatedAt": "2026-11-30T10:05:00.000Z"
+                    "createdAt": "2026-11-02T10:00:00.000Z",
+                    "updatedAt": "2026-11-12T09:21:08.000Z"
                   }
                 }
               }
@@ -4508,7 +4544,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: webhooks:read"
+                    }
                   }
                 }
               }
@@ -4576,7 +4615,7 @@
         ],
         "operationId": "updateWebhookEndpoint",
         "summary": "Update a webhook endpoint",
-        "description": "Changes an endpoint. Send only the fields to change, at least one.\n\n- `status: PAUSED` stops new deliveries: what happens while it is paused is never sent. Deliveries already waiting are sent once it is active again.\n- `status: ACTIVE` resumes it, also after Chatwise disabled it, and clears its failure count.\n- Removing an event cancels its deliveries that weren't sent yet.",
+        "description": "Changes an endpoint. Send only the fields to change, at least one.\n\n- `status: PAUSED` stops new deliveries: what happens while it is paused isn't sent. Deliveries already waiting are sent once it is active again.\n- `status: ACTIVE` resumes it, also after Chatwise disabled it, and clears its failure count.\n- Removing an event cancels its deliveries that weren't sent yet. Changing `accountIds` cancels none.\n- A new `url` also receives the deliveries that were already waiting.",
         "security": [
           {
             "apiKey": [
@@ -4649,7 +4688,7 @@
                       "pattern": "^[1-9]\\d{0,18}$"
                     },
                     "maxItems": 50,
-                    "description": "Only send events for these accounts. Leave out, or send an empty list, for every account."
+                    "description": "The accounts to send events for, instead of the ones it has. An empty list means every account. Leave out to keep them."
                   },
                   "status": {
                     "type": "string",
@@ -4696,14 +4735,14 @@
                     "status": "PAUSED",
                     "apiVersion": "2026-12-01",
                     "health": {
-                      "lastSuccessAt": "2026-11-30T10:05:00.000Z",
+                      "lastSuccessAt": "2026-11-12T09:21:08.000Z",
                       "lastFailureAt": null,
                       "consecutiveFailures": 0,
                       "disabledAt": null,
                       "disabledReason": null
                     },
-                    "createdAt": "2026-11-30T10:00:00.000Z",
-                    "updatedAt": "2026-11-30T11:20:00.000Z"
+                    "createdAt": "2026-11-02T10:00:00.000Z",
+                    "updatedAt": "2026-11-13T11:20:00.000Z"
                   }
                 }
               }
@@ -4776,7 +4815,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: webhooks:write"
+                    }
                   },
                   "CHANGE_NEEDS_MESSAGES": {
                     "$ref": "#/components/examples/CHANGE_NEEDS_MESSAGES"
@@ -4970,7 +5012,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: webhooks:write"
+                    }
                   }
                 }
               }
@@ -5170,7 +5215,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: webhooks:write"
+                    }
                   }
                 }
               }
@@ -5355,7 +5403,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: webhooks:write"
+                    }
                   },
                   "CHANGE_NEEDS_MESSAGES": {
                     "$ref": "#/components/examples/CHANGE_NEEDS_MESSAGES"
@@ -5625,7 +5676,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: webhooks:read"
+                    }
                   }
                 }
               }
@@ -5846,7 +5900,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: webhooks:read"
+                    }
                   },
                   "DELIVERY_NEEDS_MESSAGES": {
                     "$ref": "#/components/examples/DELIVERY_NEEDS_MESSAGES"
@@ -5919,7 +5976,7 @@
         ],
         "operationId": "redeliverWebhookDelivery",
         "summary": "Redeliver",
-        "description": "Sends a delivery again, with the same event id, starting from its first attempt. It can be delivered, failed, cancelled or waiting for a retry. A delivery to a paused endpoint waits until the endpoint is active.",
+        "description": "Sends a delivery again, with the same event id, starting from its first attempt. It can be delivered, failed, cancelled or waiting for a retry. A delivery to a paused or disabled endpoint waits until the endpoint is active.",
         "security": [
           {
             "apiKey": [
@@ -6086,7 +6143,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: webhooks:write"
+                    }
                   },
                   "DELIVERY_NEEDS_MESSAGES": {
                     "$ref": "#/components/examples/DELIVERY_NEEDS_MESSAGES"
@@ -6313,7 +6373,10 @@
                 },
                 "examples": {
                   "SCOPE_MISSING": {
-                    "$ref": "#/components/examples/SCOPE_MISSING"
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: webhooks:read"
+                    }
                   }
                 }
               }
@@ -6367,7 +6430,7 @@
       "post": {
         "operationId": "onMessageReceived",
         "summary": "A customer sent a message",
-        "description": "A customer sent a message.\n\nSent when a live message from a customer is saved, on any connected WhatsApp number, Instagram account, Messenger Page or Website Chat site.\n\nNot sent for reactions, edits, system messages or imported history, or when the message was deleted or hidden before the event was prepared.",
+        "description": "A customer sent a message.\n\nSent when a live message from a customer is saved, on any connected WhatsApp number, Instagram account, Messenger Page or Website Chat site.\n\nNot sent for reactions, edits, system messages or imported history, or when the message was deleted or hidden before the event was prepared.\n\n`data` is the message and conversation as they were when the event was prepared, after the message was saved. Every retry and redelivery sends the same.",
         "x-status": "available",
         "x-channels": [
           "WHATSAPP",
@@ -7622,7 +7685,7 @@
       "post": {
         "operationId": "onWebhookTest",
         "summary": "A test event",
-        "description": "You sent a test event, from the dashboard or with the API.\n\nSent right away when someone presses \"Send test event\" or calls [Send a test event](/docs/api/test-webhook-endpoint), also to a paused endpoint. Endpoints don't subscribe to it.\n\nIt is signed like every event. It is sent once: it isn't retried, and it isn't in the delivery log. Its `X-Chatwise-Delivery` header is always `wd_test`.",
+        "description": "You sent a test event, from the dashboard or with the API.\n\nSent when someone sends a test from the dashboard or calls [Send a test event](/docs/api/test-webhook-endpoint), also to a paused endpoint. Endpoints don't subscribe to it.\n\nIt is signed like every event. It is sent once: it isn't retried, and it isn't in the delivery log. Its `X-Chatwise-Delivery` header is always `wd_test`.",
         "x-status": "available",
         "x-channels": [],
         "x-subscribable": false,
@@ -7813,21 +7876,21 @@
                   "string",
                   "null"
                 ],
-                "description": "The customer's name, when known."
+                "description": "The customer's name. A placeholder, or on Website Chat their email, when Chatwise doesn't know it."
               },
               "channelId": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "description": "The customer's id on the channel: the WhatsApp number, or an Instagram or Messenger id."
+                "description": "The customer's id on the channel: the WhatsApp number, or an Instagram or Messenger id. Null on Website Chat."
               },
               "phoneNumber": {
                 "type": [
                   "string",
                   "null"
                 ],
-                "description": "The customer's phone number, digits only, on WhatsApp. Otherwise null."
+                "description": "The customer's phone number, digits only, on WhatsApp. Null on other channels, and when WhatsApp doesn't show it."
               },
               "instagramUsername": {
                 "type": [
@@ -7911,7 +7974,7 @@
               "string",
               "null"
             ],
-            "description": "The message's text or caption. Null for WhatsApp authentication templates, so a one-time code is never returned."
+            "description": "The text or caption. For other types, text that Chatwise makes of the message, such as JSON for a location or contacts. Null for WhatsApp authentication templates, so a one-time code is never returned."
           },
           "sentAt": {
             "type": "string",
@@ -7944,7 +8007,7 @@
                     "string",
                     "null"
                   ],
-                  "description": "The channel's id for the media, when there is one."
+                  "description": "The channel's id for the media, when Chatwise has it: usually on Instagram only."
                 }
               },
               "required": [
@@ -7952,7 +8015,7 @@
                 "mediaId"
               ]
             },
-            "description": "The message's attachments. Empty for WhatsApp authentication templates."
+            "description": "The message's attachments, at most 10. Always empty on Messenger and Website Chat, and for WhatsApp authentication templates."
           }
         },
         "required": [
@@ -8449,14 +8512,14 @@
                 "type": "null"
               }
             ],
-            "description": "The HTTP status your endpoint last answered."
+            "description": "The HTTP status the last attempt got. Null when there was no answer."
           },
           "lastError": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Why the last attempt failed, such as `http_500` or `timeout`."
+            "description": "Why the last attempt failed, such as `http_500` or `timeout`. `retry_exhausted` once the last of all attempts failed."
           },
           "lastDurationMs": {
             "anyOf": [
@@ -8569,14 +8632,14 @@
                 "type": "null"
               }
             ],
-            "description": "The HTTP status your endpoint last answered."
+            "description": "The HTTP status the last attempt got. Null when there was no answer."
           },
           "lastError": {
             "type": [
               "string",
               "null"
             ],
-            "description": "Why the last attempt failed, such as `http_500` or `timeout`."
+            "description": "Why the last attempt failed, such as `http_500` or `timeout`. `retry_exhausted` once the last of all attempts failed."
           },
           "lastDurationMs": {
             "anyOf": [
@@ -8679,7 +8742,7 @@
                 "error"
               ]
             },
-            "description": "Every attempt, except a success on the first try."
+            "description": "The attempts that were recorded: all but a success on the first try. After a redelivery the numbers start again and the earlier attempts stay, so sort by `startedAt`."
           }
         },
         "required": [
@@ -8866,7 +8929,7 @@
         }
       },
       "SERVER_ERROR_WITH_ID": {
-        "summary": "Something failed in Chatwise. Check whether the message was sent before you retry, and quote `errorId` to support.",
+        "summary": "Something failed in Chatwise. The message may have been sent, even if it isn't in the conversation. Quote `errorId` to support.",
         "value": {
           "message": "Internal server error",
           "errorId": "7b0c7f5e-2f0a-4c55-9a3e-0d8f4c1b2a6d"
@@ -8929,7 +8992,20 @@
           "field": "from",
           "message": "That WhatsApp number is not connected to this workspace",
           "data": {
-            "accounts": []
+            "accounts": [
+              {
+                "id": "11",
+                "channel": "WHATSAPP",
+                "connected": true,
+                "needsReconnect": false,
+                "phoneNumber": "+1 202-555-0199",
+                "name": "Example Store",
+                "waBusinessId": "100200300400500",
+                "username": null,
+                "pageId": null,
+                "websiteId": null
+              }
+            ]
           }
         }
       },
@@ -8952,7 +9028,7 @@
         }
       },
       "WHATSAPP_REAUTH_REQUIRED": {
-        "summary": "Meta no longer accepts Chatwise's access to the number. Reconnect it in the dashboard.",
+        "summary": "Meta no longer accepts Chatwise's access to the number. Reconnect it in the dashboard. `reason` is `expired`, `revoked` or `missing`, and the message depends on it.",
         "value": {
           "code": "WHATSAPP_REAUTH_REQUIRED",
           "message": "WhatsApp authorization has expired. Ask an administrator to reconnect WhatsApp in Settings.",
@@ -8967,10 +9043,22 @@
         }
       },
       "WHATSAPP_REFUSED": {
-        "summary": "WhatsApp refused the message. The text after the status is WhatsApp's answer.",
+        "summary": "WhatsApp didn't accept the message. The number is Meta's HTTP status, and after it comes Meta's answer when that was JSON. A 429 can be tried later, after a 5xx check first, and for other statuses fix what the answer names.",
         "value": {
           "message": "Internal server error: WhatsApp send failed: 400 {\"error\":{\"message\":\"(#132000) Number of parameters does not match the expected number of params\"}}",
           "errorId": "7b0c7f5e-2f0a-4c55-9a3e-0d8f4c1b2a6d"
+        }
+      },
+      "TEMPLATE_DELETED": {
+        "summary": "The template this submission created was deleted since. Use a new `Idempotency-Key`.",
+        "value": {
+          "message": "Template not found"
+        }
+      },
+      "TEMPLATE_SERVER_ERROR": {
+        "summary": "Something failed in Chatwise. Repeat the request with the same key and body.",
+        "value": {
+          "message": "Internal server error"
         }
       },
       "TEMPLATE_INVALID": {
@@ -9016,14 +9104,14 @@
         }
       },
       "TEMPLATE_SUBMISSION_IN_PROGRESS": {
-        "summary": "Wait, then repeat the request with the same key and body.",
+        "summary": "A submission of this name and language, with this key or another, is running or unconfirmed. Wait, then repeat the request with the key it was made with.",
         "value": {
           "code": "TEMPLATE_SUBMISSION_IN_PROGRESS",
           "message": "A submission for this template name and language is already in progress"
         }
       },
       "TEMPLATE_SUBMISSION_UNCONFIRMED_CONFLICT": {
-        "summary": "Repeat the request later with the same key and body.",
+        "summary": "Repeat the request later with the same key and body. If it keeps answering this, Meta doesn't have the template: submit it under another name.",
         "value": {
           "code": "TEMPLATE_SUBMISSION_UNCONFIRMED",
           "message": "Meta has not confirmed this submission. Retry using the same Idempotency-Key"
@@ -9177,6 +9265,7 @@
     }
   ],
   "x-rate-limit": {
+    "note": "The default. Follow Retry-After rather than counting requests.",
     "requestsPerMinute": 120,
     "retryAfterSeconds": 60
   },

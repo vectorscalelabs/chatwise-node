@@ -63,7 +63,8 @@ export class Messages {
    * that it was delivered. To send one by its name, use `whatsappTemplates.send`.
    *
    * Sending twice sends two messages, so this is retried only after a 429. After anything but a 4xx
-   * (a timeout, a connection error, an abort, a 5xx), check the conversation before you send again.
+   * (a timeout, a connection error, an abort, a 5xx) it may have been sent, even if the conversation
+   * doesn't show it, so check before you send again.
    *
    * Scope: `messages:send`.
    */

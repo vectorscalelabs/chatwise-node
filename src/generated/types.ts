@@ -39,11 +39,11 @@ export interface Conversation {
   status: Open<ConversationStatus>;
   /** The customer. */
   participant: {
-    /** The customer's name, when known. */
+    /** The customer's name. A placeholder, or on Website Chat their email, when Chatwise doesn't know it. */
     name: string | null;
-    /** The customer's id on the channel: the WhatsApp number, or an Instagram or Messenger id. */
+    /** The customer's id on the channel: the WhatsApp number, or an Instagram or Messenger id. Null on Website Chat. */
     channelId: string | null;
-    /** The customer's phone number, digits only, on WhatsApp. Otherwise null. */
+    /** The customer's phone number, digits only, on WhatsApp. Null on other channels, and when WhatsApp doesn't show it. */
     phoneNumber: string | null;
     /** The customer's Instagram username, when known. Null on WhatsApp. */
     instagramUsername: string | null;
@@ -65,7 +65,7 @@ export interface Message {
   direction: Open<MessageDirection>;
   /** The message's type, such as `text`, `image`, `audio`, `interactive` or `whatsapp_template`. */
   type: string;
-  /** The message's text or caption. Null for WhatsApp authentication templates, so a one-time code is never returned. */
+  /** The text or caption. For other types, text that Chatwise makes of the message, such as JSON for a location or contacts. Null for WhatsApp authentication templates, so a one-time code is never returned. */
   text: string | null;
   /** When the message was sent. ISO 8601, in UTC. */
   sentAt: string;
@@ -73,11 +73,11 @@ export interface Message {
   ingestedAt: string;
   /** The message this one replies to, if any and still visible. */
   replyToMessageId: string | null;
-  /** The message's attachments. Empty for WhatsApp authentication templates. */
+  /** The message's attachments, at most 10. Always empty on Messenger and Website Chat, and for WhatsApp authentication templates. */
   attachments: {
     /** The attachment's type, such as `image`, `video`, `audio` or `document`. */
     type: string;
-    /** The channel's id for the media, when there is one. */
+    /** The channel's id for the media, when Chatwise has it: usually on Instagram only. */
     mediaId: string | null;
   }[];
 }
@@ -203,9 +203,9 @@ export interface WebhookDelivery {
   status: Open<WebhookDeliveryStatus>;
   /** Attempts so far. Redelivering starts again from 0. */
   attempts: number;
-  /** The HTTP status your endpoint last answered. */
+  /** The HTTP status the last attempt got. Null when there was no answer. */
   lastStatusCode: number | null;
-  /** Why the last attempt failed, such as `http_500` or `timeout`. */
+  /** Why the last attempt failed, such as `http_500` or `timeout`. `retry_exhausted` once the last of all attempts failed. */
   lastError: string | null;
   /** How long the last attempt took, in milliseconds. */
   lastDurationMs: number | null;
@@ -230,9 +230,9 @@ export interface WebhookDeliveryDetails {
   status: Open<WebhookDeliveryStatus>;
   /** Attempts so far. Redelivering starts again from 0. */
   attempts: number;
-  /** The HTTP status your endpoint last answered. */
+  /** The HTTP status the last attempt got. Null when there was no answer. */
   lastStatusCode: number | null;
-  /** Why the last attempt failed, such as `http_500` or `timeout`. */
+  /** Why the last attempt failed, such as `http_500` or `timeout`. `retry_exhausted` once the last of all attempts failed. */
   lastError: string | null;
   /** How long the last attempt took, in milliseconds. */
   lastDurationMs: number | null;
@@ -246,7 +246,7 @@ export interface WebhookDeliveryDetails {
   endpointId: string;
   /** The event's `data`. Null until the event is prepared, and once its message was unsent, deleted or hidden. */
   payload: unknown;
-  /** Every attempt, except a success on the first try. */
+  /** The attempts that were recorded: all but a success on the first try. After a redelivery the numbers start again and the earlier attempts stay, so sort by `startedAt`. */
   attemptLog: {
     /** The attempt's number, from 1. */
     attemptNumber: number;
@@ -463,9 +463,9 @@ export interface SendMessageParams {
   to: string;
   /** The template's `id`. Needed to send. */
   templateId?: string | undefined;
-  /** Values for the body's variables. A template with a media header or a dynamic button takes `templateComponents` instead. */
+  /** Values for the body's variables. A template with a variable or media in its header, a dynamic URL button or a copy code button takes `templateComponents` instead. */
   templateParams?: WhatsappTemplateParam[] | undefined;
-  /** The translation to send, such as `en_US`. Without it, the template's own language. */
+  /** The language code to send it in, such as `en_US`. Without it, the template's own. */
   templateLanguage?: string | undefined;
   /** Values for the header, body and buttons, up to 12 components. Used instead of `templateParams`, except for authentication templates. */
   templateComponents?: (WhatsappTemplateComponent)[] | undefined;
@@ -479,7 +479,7 @@ export interface SendMessageParams {
 export interface SendMessageResult {
   /** A confirmation. */
   message: string;
-  /** The WhatsApp number it was sent from. */
+  /** The WhatsApp number it was sent from. Absent when nothing was sent. */
   from?: string;
 }
 
@@ -489,9 +489,9 @@ export interface SendWhatsappTemplateParams {
   phoneNumber: string;
   /** The template's exact name. */
   templateName: string;
-  /** Values for the body's variables. A template with a media header or a dynamic button takes `templateComponents` instead. */
+  /** Values for the body's variables. A template with a variable or media in its header, a dynamic URL button or a copy code button takes `templateComponents` instead. */
   templateParams?: WhatsappTemplateParam[] | undefined;
-  /** The translation to send, such as `en_US`. Without it, the template's own language. */
+  /** The translation to send, such as `en_US`. Without it, the oldest approved template with this name, in its own language. If Chatwise doesn't have the translation, it asks WhatsApp to send the oldest one in this language. */
   templateLanguage?: string | undefined;
   /** Values for the header, body and buttons, up to 12 components. Used instead of `templateParams`, except for authentication templates. */
   templateComponents?: (WhatsappTemplateComponent)[] | undefined;
@@ -549,14 +549,14 @@ export type CreateWhatsappTemplateParams = {
     header?: {
       /** The header's kind. */
       format: 'TEXT';
-      /** The text, with at most one variable. */
+      /** The text, with at most one variable, which can't be at its start or end. */
       text: string;
       /** A sample value for the variable, by its name or number. */
       examples?: Record<string, string> | undefined;
     } | {
       /** The header's kind. */
       format: 'IMAGE' | 'VIDEO' | 'DOCUMENT';
-      /** Meta's handle for a sample file. */
+      /** Meta's handle for a sample file. This API can't create one. */
       exampleMediaHandle: string;
     } | undefined;
     /** The message. */
@@ -579,7 +579,7 @@ export type CreateWhatsappTemplateParams = {
       type: 'PHONE_NUMBER';
       /** The button's label. */
       text: string;
-      /** The number to call. */
+      /** The number to call: 8 to 15 digits, with or without a `+`. */
       phoneNumber: string;
     } | {
       /** The button's kind. */
@@ -673,7 +673,7 @@ export interface UpdateWebhookEndpointParams {
   url?: string | undefined;
   /** The events to receive. `message.*` events also need the `messages:read` scope. */
   events?: WebhookEventType[] | undefined;
-  /** Only send events for these accounts. Leave out, or send an empty list, for every account. */
+  /** The accounts to send events for, instead of the ones it has. An empty list means every account. Leave out to keep them. */
   accountIds?: string[] | undefined;
   /** `PAUSED` to stop deliveries, `ACTIVE` to resume them. */
   status?: 'ACTIVE' | 'PAUSED' | undefined;
@@ -760,6 +760,8 @@ export interface WebhookTestEventData {
  * Sent when a live message from a customer is saved, on any connected WhatsApp number, Instagram account, Messenger Page or Website Chat site.
  *
  * Not sent for reactions, edits, system messages or imported history, or when the message was deleted or hidden before the event was prepared.
+ *
+ * `data` is the message and conversation as they were when the event was prepared, after the message was saved. Every retry and redelivery sends the same.
  */
 export interface MessageReceivedEvent {
   /** The event's id, the same on every retry and redelivery. Also the `webhook-id` header. */
@@ -879,7 +881,7 @@ export interface CommentReceivedEvent {
 /**
  * You sent a test event, from the dashboard or with the API.
  *
- * Sent right away when someone presses "Send test event" or calls Send a test event, also to a paused endpoint. Endpoints don't subscribe to it.
+ * Sent when someone sends a test from the dashboard or calls Send a test event, also to a paused endpoint. Endpoints don't subscribe to it.
  *
  * It is signed like every event. It is sent once: it isn't retried, and it isn't in the delivery log. Its `X-Chatwise-Delivery` header is always `wd_test`.
  */

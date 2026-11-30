@@ -50,7 +50,8 @@ export class WebhookEndpoints {
 
   /**
    * Changes an endpoint: only the fields you pass, at least one. `status: 'PAUSED'` stops new
-   * deliveries, and `status: 'ACTIVE'` resumes them, also after Chatwise disabled the endpoint.
+   * deliveries, and `status: 'ACTIVE'` resumes them, also after Chatwise disabled the endpoint. A new
+   * `url` also receives the deliveries that were already waiting.
    *
    * Scope: `webhooks:write`, and `messages:read` if the endpoint has `message.*` events before or after the change.
    */

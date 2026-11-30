@@ -12,7 +12,8 @@ export class Conversations {
   }
 
   /**
-   * Lists conversations, or finds them by customer. The latest activity comes first.
+   * Lists conversations, or finds them by customer. The latest activity comes first. One that gets a
+   * message while you read the pages moves to the top, so you can miss it.
    *
    * Scope: `conversations:read`.
    */
