@@ -11,11 +11,13 @@ app.post('/webhooks/chatwise', express.raw({ type: () => true, limit: '300kb' })
     event = verifyWebhook({ payload: request.body ?? '', headers: request.headers, secret: process.env.CHATWISE_WEBHOOK_SECRET });
   } catch (error) {
     if (!(error instanceof WebhookVerificationError)) throw error; // A 500, so Chatwise tries again.
+    console.error(error.message); // After a 400 it doesn't, so watch for these.
     response.status(400).send(error.code);
     return;
   }
 
-  // Answer within 10 seconds, then do the work.
+  // Answer within 10 seconds. An event that was answered isn't sent again, so first put work that must not
+  // be lost in a queue.
   response.sendStatus(204);
 
   if (event.type === 'message.received') {

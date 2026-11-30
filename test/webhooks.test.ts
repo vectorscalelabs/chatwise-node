@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import { describe, it } from 'node:test';
 import { inspect } from 'node:util';
+import { runInNewContext } from 'node:vm';
 import { ChatwiseError, verifyWebhook, WebhookVerificationError, type WebhookHeaders } from '@chatwise/node';
 import { problems, read, spec } from './support/spec.js';
 import { thrown } from './support/fake-api.js';
@@ -107,6 +108,21 @@ describe('verifyWebhook', () => {
   it('verifies a body that is a part of a larger buffer', () => {
     const whole = Buffer.from(`xxx${BODY}yyy`);
     assert.equal(verifyWebhook({ payload: whole.subarray(3, 3 + BODY.length), headers: signed(), secret: SECRET }).id, ID);
+  });
+
+  it('takes bytes of any kind, also from another realm, as test runners and sandboxes have them', () => {
+    const bytes = Buffer.from(BODY);
+    const shared = new Uint8Array(new SharedArrayBuffer(bytes.length));
+    shared.set(bytes);
+    // A view of a part of something larger: only the part is the body.
+    const part = new Uint8Array([1, 2, ...bytes, 3]).subarray(2, bytes.length + 2);
+    class OwnBytes extends Uint8Array {}
+    for (const payload of [bytes, new Uint8Array(bytes), shared, part, new OwnBytes(bytes), runInNewContext('Uint8Array.from(bytes)', { bytes: [...bytes] }) as Uint8Array]) {
+      assert.equal(verifyWebhook({ payload, headers: signed(), secret: SECRET }).id, 'evt_1');
+      const changed = Uint8Array.from(payload);
+      changed[10]! ^= 1;
+      assert.throws(() => verifyWebhook({ payload: changed, headers: signed(), secret: SECRET }), { code: 'signature_mismatch' });
+    }
   });
 
   it('verifies bytes that are not UTF-8 as they are', () => {
@@ -262,8 +278,23 @@ describe('verifyWebhook', () => {
       });
     }
 
-    for (const payload of [JSON.parse(BODY) as unknown, undefined, null, 42, [], new ArrayBuffer(8)]) {
+    for (const payload of [JSON.parse(BODY) as unknown, undefined, null, 42, [], new ArrayBuffer(8), new DataView(new ArrayBuffer(8)), new Uint16Array(4), Object.create(Uint8Array.prototype),
+      { [Symbol.toStringTag]: 'Uint8Array', length: 1, 0: 1 }]) {
       it(`a payload that is not the raw body: ${inspect(payload).slice(0, 20)}`, async () => assert.match(await mistake({ payload }), /raw request body/));
+    }
+
+    it('bytes that still have to be wrapped', async () => {
+      for (const payload of [new ArrayBuffer(8), new SharedArrayBuffer(8), runInNewContext('new ArrayBuffer(8)')]) {
+        assert.match(await mistake({ payload }), /Of an ArrayBuffer, pass `new Uint8Array\(payload\)`/);
+      }
+    });
+
+    for (const options of [undefined, null, BODY, 42]) {
+      it(`no options: ${JSON.stringify(options)?.slice(0, 10)}`, async () => {
+        const error = await thrown(() => verifyWebhook(options as never));
+        assert.ok(error instanceof ChatwiseError && !(error instanceof WebhookVerificationError), error.name);
+        assert.match(error.message, /^Pass verifyWebhook an object/);
+      });
     }
 
     it('no headers', async () => {

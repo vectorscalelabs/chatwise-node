@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { describe, it } from 'node:test';
+import type { Node, Symbol } from 'typescript';
 import { operations, problems, ROOT, spec, success } from './support/spec.js';
 
 const ts = createRequire(import.meta.url)('typescript') as typeof import('typescript');
@@ -66,6 +67,27 @@ describe('the types', () => {
       assert.deepEqual(compile(`${header}type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
 export const same: Same<keyof Chatwise.${name}, ${keys}> = true;`), [], name);
     }
+  });
+
+  it('are all exported, so that declarations can name them', () => {
+    const index = path.join(ROOT, 'dist/esm/index.d.ts');
+    const program = ts.createProgram([index], { module: ts.ModuleKind.NodeNext, moduleResolution: ts.ModuleResolutionKind.NodeNext, types: [], lib: ['lib.es2022.d.ts'] });
+    const checker = program.getTypeChecker();
+    const own = (symbol: Symbol) => symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+    const exported = new Set(checker.getExportsOfModule(checker.getSymbolAtLocation(program.getSourceFile(index)!)!).map(own));
+    assert.ok(exported.size > 60);
+    const unnamed = new Set<string>();
+    const visit = (node: Node): void => {
+      const name = ts.isTypeReferenceNode(node) ? node.typeName : ts.isExpressionWithTypeArguments(node) ? node.expression : ts.isTypeQueryNode(node) ? node.exprName : undefined;
+      const found = name && checker.getSymbolAtLocation(name);
+      const symbol = found && own(found);
+      const isOurs = symbol?.declarations?.some((declaration) => declaration.getSourceFile().fileName.includes('/dist/esm/') && !ts.isTypeParameterDeclaration(declaration));
+      if (symbol && isOurs && !exported.has(symbol)) unnamed.add(symbol.name);
+      ts.forEachChild(node, visit);
+    };
+    for (const symbol of exported) symbol.declarations?.forEach(visit);
+    // The generated one, which the package's own SendMessageParams is an Omit<…> of. Declarations use that name.
+    assert.deepEqual([...unnamed], ['SendMessageParams']);
   });
 
   it('allow null exactly where the spec does', () => {

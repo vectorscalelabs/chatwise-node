@@ -98,8 +98,10 @@ export function list<Item>(
   params: { cursor?: string | undefined },
   options: RequestOptions | undefined,
 ): PagePromise<Item> {
-  // A copy, so that changing the filters afterwards doesn't change what the next page is of.
-  const query = { ...params };
+  // A copy, so that changing the filters afterwards, or one of their dates, doesn't change what the next
+  // page is of.
+  const query = Object.fromEntries(Object.entries({ ...params }).map(([name, value]: [string, unknown]) =>
+    [name, value instanceof Date ? new Date(value) : value])) as typeof params;
   const load = async (cursor: string | undefined): Promise<Page<Item>> => {
     const operation = { method: 'GET', path: path(), query: { ...query, cursor } } as const;
     const { data, pagination } = await request(operation, options);

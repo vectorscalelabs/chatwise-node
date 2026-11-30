@@ -117,6 +117,18 @@ describe('lists', () => {
     assert.ok(requests.every(({ url }) => url.searchParams.get('status') === 'open'));
   });
 
+  it('are not affected when a date in their filters is changed afterwards', async () => {
+    const { client, requests } = pagedApi();
+    const from = new Date('2026-11-01T00:00:00Z');
+    const list = client.conversations.list({ from });
+    from.setUTCFullYear(2020);
+    const first = await list;
+    from.setTime(0);
+    await ids(first);
+    assert.deepEqual([...new Set(requests.map(({ url }) => url.searchParams.get('from')))], ['2026-11-01T00:00:00.000Z']);
+    assert.equal(requests.length, 3);
+  });
+
   it('stop when the API gives the same cursor again', async () => {
     const { client, requests } = fakeApi({ body: { data: [{ id: '1' }], pagination: { nextCursor: 'same' } } });
     await assert.rejects(ids(client.conversations.list()), { name: 'ChatwiseError', message: /same page again/ });

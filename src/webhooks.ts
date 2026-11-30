@@ -1,9 +1,13 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { types } from 'node:util';
 import { ChatwiseError } from './core/errors.js';
 import type { KnownWebhookEvent } from './generated/types.js';
 
-/** Not a value that is ever sent: it stands for every type this version doesn't know. */
-declare enum UnknownWebhookEventType {
+/**
+ * Not a value that is ever sent: it stands for every type this version doesn't know. It is exported so that
+ * TypeScript can name it in the declarations of code that uses an event's `type`.
+ */
+export declare enum UnknownWebhookEventType {
   Unknown = 'a type this version does not know',
 }
 
@@ -116,9 +120,17 @@ function readHeader(headers: WebhookHeaders, name: string): string {
  *
  * Pass the body exactly as received. The same event can arrive more than once, with the same `id`.
  */
-export function verifyWebhook({ payload, headers, secret, toleranceSeconds = 300, now }: VerifyWebhookOptions): WebhookEvent {
+export function verifyWebhook(options: VerifyWebhookOptions): WebhookEvent {
+  if (typeof options !== 'object' || (options as unknown) === null) {
+    throw new ChatwiseError('Pass verifyWebhook an object with the request\'s payload and headers, and the secret.');
+  }
+  const { payload, headers, secret, toleranceSeconds = 300, now } = options;
   const keys = readSecrets(secret);
-  if (typeof payload !== 'string' && !(payload instanceof Uint8Array)) {
+  // Not instanceof, which refuses bytes from another realm, as tests and sandboxes have them.
+  if (typeof payload !== 'string' && !types.isUint8Array(payload)) {
+    if (types.isAnyArrayBuffer(payload)) {
+      throw new ChatwiseError('payload must be the raw request body, as a string or bytes. Of an ArrayBuffer, pass `new Uint8Array(payload)`.');
+    }
     throw new ChatwiseError('payload must be the raw request body, as a string or bytes. It looks parsed: verify the request before anything parses its body.');
   }
   if (typeof headers !== 'object' || headers === null) throw new ChatwiseError('headers must be the request\'s headers.');

@@ -17,9 +17,9 @@ export {
   RequestTimeoutError,
   ServerError,
 } from './core/errors.js';
-export type { FieldError } from './core/errors.js';
+export type { APIErrorDetails, FieldError } from './core/errors.js';
 export { verifyWebhook, WebhookVerificationError } from './webhooks.js';
-export type { UnknownWebhookEvent, VerifyWebhookOptions, WebhookEvent, WebhookHeaders, WebhookVerificationErrorCode } from './webhooks.js';
+export type { UnknownWebhookEvent, UnknownWebhookEventType, VerifyWebhookOptions, WebhookEvent, WebhookHeaders, WebhookVerificationErrorCode } from './webhooks.js';
 export { VERSION } from './version.js';
 export type { Conversations } from './resources/conversations.js';
 export type { Messages, SendMessageParams } from './resources/messages.js';

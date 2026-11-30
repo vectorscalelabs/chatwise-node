@@ -3,6 +3,7 @@ import { createServer, type IncomingMessage, type ServerResponse } from 'node:ht
 import type { AddressInfo } from 'node:net';
 import { after, describe, it } from 'node:test';
 import { inspect } from 'node:util';
+import { gzipSync } from 'node:zlib';
 import { Chatwise, ChatwiseError, ConnectionError, RequestTimeoutError, type ChatwiseOptions } from '@chatwise/node';
 import { API_KEY, thrown } from './support/fake-api.js';
 
@@ -288,5 +289,122 @@ describe('the API key', () => {
     const { client } = await serve((_request, response) => json(response, 500, {}));
     await thrown(client.webhookEndpoints.list());
     assert.deepEqual(written, []);
+  });
+});
+
+describe('how much of an answer is read', () => {
+  const MB = 1024 * 1024;
+  const compressed = (status: number, body: Buffer) => (_request: IncomingMessage, response: ServerResponse) =>
+    void response.writeHead(status, { 'content-type': 'application/json', 'content-encoding': 'gzip' }).end(gzipSync(body));
+
+  it('a page as large as it may be', async () => {
+    const text = 'é'.repeat(15 * MB);
+    const { client } = await serve((_request, response) => json(response, 200, { data: { id: text } }));
+    assert.equal((await client.conversations.get('1')).id, text);
+  });
+
+  it('characters that arrive in pieces, and not the mark of their encoding', async () => {
+    const bytes = Buffer.from('\ufeff{"data":{"id":"Zoë 👋"}}');
+    const { client } = await serve(async (_request, response) => {
+      response.writeHead(200, { 'content-type': 'application/json' });
+      for (const byte of bytes) await new Promise((resolve) => response.write(Buffer.from([byte]), resolve));
+      response.end();
+    });
+    assert.equal((await client.conversations.get('1')).id, 'Zoë 👋');
+  });
+
+  it('an error of up to a megabyte', async () => {
+    const { client } = await serve((_request, response) => json(response, 400, { message: 'No.', detail: 'a'.repeat(MB - 40) }));
+    await assert.rejects(client.conversations.get('1'), { name: 'BadRequestError', message: 'No.' });
+  });
+
+  for (const status of [400, 401, 429, 500]) {
+    it(`nothing of a ${status} that is larger: it is still that error`, async () => {
+      const { client } = await serve(compressed(status, Buffer.alloc(200 * MB, 'a')));
+      const before = process.memoryUsage().rss;
+      const error = await thrown(client.conversations.get('1')) as Error & { status: number; body: unknown };
+      assert.equal(error.status, status);
+      assert.equal(error.body, '');
+      assert.match(error.message, new RegExp(`^Chatwise answered ${status} to GET`));
+      const grown = (process.memoryUsage().rss - before) / MB;
+      assert.ok(grown < 100, `it took ${grown} MB`);
+    });
+  }
+
+  it('nothing of a success that is larger: it may have been carried out', async () => {
+    const { client, requests } = await serve(compressed(200, Buffer.alloc(200 * MB, ' ')), { maxRetries: 2 });
+    const error = await thrown(client.messages.send({ to: '12025550147', templateId: '1' }));
+    assert.equal(error.name, 'ConnectionError');
+    assert.match(error.message, /with more than the API answers/);
+    assert.equal(requests.length, 1, 'a send is not repeated');
+  });
+
+  it('stops receiving it', async () => {
+    let closed!: () => void;
+    const ended = new Promise<void>((resolve) => { closed = resolve; });
+    const { client } = await serve((_request, response) => {
+      response.on('close', closed);
+      response.writeHead(500, { 'content-type': 'application/json' });
+      const more = () => { while (!response.destroyed && response.write(Buffer.alloc(64 * 1024, 'a'))); };
+      response.on('drain', more);
+      more();
+    }, { timeoutMs: 20_000 });
+    await assert.rejects(client.conversations.get('1'), { name: 'ServerError', status: 500 });
+    await ended;
+  });
+
+  it('never shows the key, also when it is where the answer is cut off', async () => {
+    for (const shift of [0, 1, 7, 20, API_KEY.length - 1]) {
+      const { client } = await serve((_request, response) => response.writeHead(400).end(API_KEY.repeat(MB / API_KEY.length + 2).slice(shift)));
+      const shown = inspect(await thrown(client.conversations.get('1')), { showHidden: true, depth: 9 });
+      for (let start = 0; start + 8 <= API_KEY.length; start++) assert.ok(!shown.includes(API_KEY.slice(start, start + 8)));
+    }
+  });
+
+  describe('of a fetch of one\'s own', () => {
+    const own = (response: object) => new Chatwise({ apiKey: API_KEY, maxRetries: 0, fetch: async () => ({ status: 200, headers: new Headers(), ...response }) as never });
+    const text = async () => '{"data":{"id":"1"}}';
+
+    it('that has only text()', async () => {
+      for (const body of [undefined, null, {}, 'stream', { pipe: () => undefined }]) assert.equal((await own({ text, body }).conversations.get('1')).id, '1');
+    });
+
+    it('that read the answer itself, to log it', async () => {
+      const response = new Response('{"data":{"id":"2"}}');
+      const read = await response.text();
+      assert.equal((await own({ text: async () => read, body: response.body }).conversations.get('1')).id, '2');
+    });
+
+    it('with more than is read', async () => {
+      await assert.rejects(own({ text: async () => ' '.repeat(33 * MB) }).conversations.get('1'), { name: 'ConnectionError', message: /more than the API answers/ });
+    });
+
+    it('whose stream breaks, or isn\'t one of bytes', async () => {
+      const broken = new ReadableStream({ pull(controller) { controller.error(new Error(`broke ${API_KEY}`)); } });
+      const strings = new ReadableStream({ start(controller) { controller.enqueue('{"data":{}}'); controller.close(); } });
+      for (const body of [broken, strings]) {
+        const error = await thrown(own({ text, body }).conversations.get('1'));
+        assert.equal(error.name, 'ConnectionError');
+        assert.ok(!inspect(error).includes(API_KEY));
+      }
+    });
+
+    it('whose stream never ends, and can\'t be canceled', async () => {
+      const unhandled: unknown[] = [];
+      const listen = (reason: unknown) => unhandled.push(reason);
+      process.on('unhandledRejection', listen);
+      process.on('uncaughtException', listen);
+      const cancels = [() => new Promise(() => undefined), () => Promise.reject(new Error('no')), () => { throw new Error('no'); }, () => undefined];
+      for (const cancel of cancels) {
+        let canceled = 0;
+        const body = { getReader: () => ({ read: () => new Promise(() => undefined), cancel: () => { canceled += 1; return cancel(); } }) };
+        await assert.rejects(own({ text, body }).conversations.get('1', { timeoutMs: 20 }), { name: 'RequestTimeoutError' });
+        await new Promise((resolve) => setTimeout(resolve, 5));
+        assert.equal(canceled, 1);
+      }
+      process.off('unhandledRejection', listen);
+      process.off('uncaughtException', listen);
+      assert.deepEqual(unhandled, []);
+    });
   });
 });

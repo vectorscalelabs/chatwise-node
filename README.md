@@ -183,11 +183,13 @@ app.post('/webhooks/chatwise', express.raw({ type: () => true, limit: '300kb' })
     event = verifyWebhook({ payload: request.body ?? '', headers: request.headers, secret: process.env.CHATWISE_WEBHOOK_SECRET });
   } catch (error) {
     if (!(error instanceof WebhookVerificationError)) throw error; // A 500, so Chatwise tries again.
+    console.error(error.message); // After a 400 it doesn't, so watch for these.
     response.status(400).send(error.code);
     return;
   }
 
-  // Answer within 10 seconds, then do the work.
+  // Answer within 10 seconds. An event that was answered isn't sent again, so first put work that must not
+  // be lost in a queue.
   response.sendStatus(204);
 
   if (event.type === 'message.received') {
@@ -218,6 +220,7 @@ export async function POST(request: Request): Promise<Response> {
     event = verifyWebhook({ payload: await request.text(), headers: request.headers, secret: process.env.CHATWISE_WEBHOOK_SECRET });
   } catch (error) {
     if (!(error instanceof WebhookVerificationError)) throw error; // A 500, so Chatwise tries again.
+    console.error(error.message); // After a 400 it doesn't, so watch for these.
     return new Response(error.code, { status: 400 });
   }
 
@@ -250,6 +253,7 @@ app.post('/webhooks/chatwise', limit, async (c) => {
     event = verifyWebhook({ payload: await c.req.text(), headers: c.req.raw.headers, secret: process.env.CHATWISE_WEBHOOK_SECRET });
   } catch (error) {
     if (!(error instanceof WebhookVerificationError)) throw error; // A 500, so Chatwise tries again.
+    console.error(error.message); // After a 400 it doesn't, so watch for these.
     return c.text(error.code, 400);
   }
 
@@ -267,6 +271,8 @@ serve({ fetch: app.fetch, port: 3000 });
 
 - a `WebhookVerificationError` if the request isn't a valid webhook. Answer 400. Its `code` is `missing_header`, `malformed_header`, `timestamp_too_old`, `timestamp_too_new`, `signature_mismatch` or `invalid_payload`;
 - another `ChatwiseError` if your own code has to change: no secret, or a body that was already parsed. Let it become a 500, and Chatwise tries again once you fixed it.
+
+**A delivery you answer with a 400 is not sent again.** Chatwise retries after no answer, a 408, 425, 429 or 5xx. Anything else that isn't a 2xx, a 400, 401 or 413 too, fails the delivery at once. So a wrong secret, or a clock that is off by more than five minutes, loses deliveries until you notice: log these errors, and watch `health` of the endpoint. Once it is fixed, send the failed deliveries of the last 30 days again, as [redeliver-failed.ts](https://github.com/vectorscalelabs/chatwise-node/blob/main/examples/redeliver-failed.ts) does.
 
 **The same event can arrive more than once**, with the same `event.id`. Remember the ids you handled.
 
@@ -387,6 +393,8 @@ try {
 | `ConnectionError` | There was no complete answer. `RequestTimeoutError` is one, when it took too long. |
 | `RequestAbortedError` | Your `signal` aborted the request. |
 | `WebhookVerificationError` | `verifyWebhook` refused the request. |
+
+An answer far larger than the API's isn't read to its end: an error then has an empty `body`, and a success is a `ConnectionError`.
 
 Every `APIError` has `status`, `message`, `code`, `fieldErrors`, `errorId`, `retryAfterMs`, `method`, `path` and `body`. No error contains your API key.
 

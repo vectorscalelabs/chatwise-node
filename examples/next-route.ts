@@ -15,6 +15,7 @@ export async function POST(request: Request): Promise<Response> {
     event = verifyWebhook({ payload: await request.text(), headers: request.headers, secret: process.env.CHATWISE_WEBHOOK_SECRET });
   } catch (error) {
     if (!(error instanceof WebhookVerificationError)) throw error; // A 500, so Chatwise tries again.
+    console.error(error.message); // After a 400 it doesn't, so watch for these.
     return new Response(error.code, { status: 400 });
   }
 

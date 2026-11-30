@@ -142,6 +142,11 @@ describe('retries', () => {
   });
 
   it('do not wait for minutes: the call fails instead, and says how long to wait', async () => {
+    for (const seconds of ['90.1', '9999999999', '9'.repeat(400)]) {
+      const long = fakeApi([limited(seconds), { body: { data: [] } }]);
+      await assert.rejects(long.client.webhookEndpoints.list(), { name: 'RateLimitError' });
+      assert.equal(long.requests.length, 1, seconds);
+    }
     const { client, requests } = fakeApi([limited('91'), { body: { data: [] } }]);
     const error = await thrown(client.webhookEndpoints.list());
     assert.equal((error as Error & { retryAfterMs: number }).retryAfterMs, 91_000);

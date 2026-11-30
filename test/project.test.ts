@@ -20,12 +20,12 @@ describe('the package', () => {
     for (const script of ['preinstall', 'install', 'postinstall', 'prepare', 'prepublish', 'prepack']) assert.ok(!(script in (manifest.scripts as object)), script);
   });
 
-  it('imports nothing but Node\'s crypto', () => {
+  it('imports nothing but Node\'s crypto and util', () => {
     const files = readdirSync(path.join(ROOT, 'dist'), { recursive: true, encoding: 'utf8' }).filter((file) => /\.js$|\.d\.ts$/.test(file));
     assert.ok(files.length > 20);
     const imports = files.flatMap((file) => [...read(`dist/${file}`).matchAll(/(?:\bfrom |\brequire\(|\bimport\(?)['"]([^'"]+)['"]/g)].map((match) => match[1]!))
       .filter((name) => !name.startsWith('.'));
-    assert.deepEqual([...new Set(imports)], ['node:crypto']);
+    assert.deepEqual([...new Set(imports)], ['node:crypto', 'node:util']);
   });
 
   it('has the repository npm checks a release against', () => {
@@ -82,6 +82,7 @@ describe('the workflows', () => {
     assert.equal(text.match(/id-token: write/g)?.length, 1);
     assert.equal(text.match(/npm publish/g)?.length, 1);
     assert.match(text, /environment: npm/);
+    assert.match(text, /npm publish .*--provenance/, 'a release without provenance must fail');
   });
 });
 

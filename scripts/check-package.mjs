@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 /** The largest the package may be when installed. Raise it knowingly. */
-const MAX_UNPACKED_BYTES = 256 * 1024;
+const MAX_UNPACKED_BYTES = 288 * 1024;
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const work = mkdtempSync(path.join(tmpdir(), 'chatwise-node-'));
@@ -95,14 +95,45 @@ try {
     // @ts-expect-error: an id is a string
     export const wrong = (chatwise: Chatwise) => chatwise.conversations.get(1);`;
   for (const extension of ['mts', 'cts', 'ts']) write(`typed.${extension}`, source);
+  // What a program or library with `declaration` or `composite` writes: TypeScript has to be able to name every type.
+  const declared = `
+    import { APIError, Chatwise, verifyWebhook, type WebhookEvent } from '${manifest.name}';
+    export function typeOf(event: WebhookEvent) { return event.type; }
+    export const arrow = (event: WebhookEvent) => ({ type: event.type, data: event.data });
+    export class Handler {
+      constructor(private readonly event: WebhookEvent) {}
+      get type() { return this.event.type; }
+    }
+    export const received = (payload: string) => {
+      const event = verifyWebhook({ payload, headers: {}, secret: 'x' });
+      return event.type === 'message.received' ? event.data : event.type;
+    };
+    export const details = (...[details]: ConstructorParameters<typeof APIError>) => details;
+    export class OwnError extends APIError {}
+    export const client = new Chatwise({ apiKey: 'cw_test_made_up' });
+    export const options = (...args: ConstructorParameters<typeof Chatwise>) => args;
+    export const listed = client.messages.list();
+    export const page = async () => (await listed).data;
+    export const each = async () => { for await (const message of listed) return message; };
+    export const send = (...args: Parameters<typeof client.messages.send>) => client.messages.send(...args);
+    export const create = (...args: Parameters<typeof client.whatsappTemplates.create>) => client.whatsappTemplates.create(...args);
+    export const endpoints = async () => [await client.webhookEndpoints.list(), await client.webhookDeliveries.get('wd_1')] as const;
+    export const { conversations, whatsappTemplates, webhookEventTypes } = client;`;
+  for (const extension of ['mts', 'cts', 'ts']) write(`declared.${extension}`, declared);
   // Without Node's types and the DOM's, and with library types checked.
-  const strict = ['--noEmit', '--strict', '--exactOptionalPropertyTypes', '--skipLibCheck', 'false', '--target', 'es2022', '--lib', 'es2022'];
+  const strict = ['--strict', '--exactOptionalPropertyTypes', '--skipLibCheck', 'false', '--target', 'es2022', '--lib', 'es2022'];
   for (const name of ['typescript5', 'typescript', 'typescript7']) {
     const { version } = JSON.parse(readFileSync(path.join(root, 'node_modules', name, 'package.json'), 'utf8'));
     step(`TypeScript ${version}: node16 (ES modules and CommonJS) and bundler`);
     const tsc = (...args) => node(path.join(root, 'node_modules', name, 'bin/tsc'), ...strict, ...args);
-    tsc('--module', 'node16', '--moduleResolution', 'node16', 'typed.mts', 'typed.cts');
-    tsc('--module', 'esnext', '--moduleResolution', 'bundler', 'typed.ts');
+    for (const [module, resolution, extensions] of [['node16', 'node16', ['mts', 'cts']], ['esnext', 'bundler', ['ts']]]) {
+      const as = ['--module', module, '--moduleResolution', resolution];
+      const files = (kind) => extensions.map((extension) => `${kind}.${extension}`);
+      tsc('--noEmit', ...as, ...files('typed'));
+      tsc('--declaration', '--emitDeclarationOnly', '--outDir', `out-${name}`, ...as, ...files('declared'));
+      // They are for others, so they have to compile too.
+      tsc('--noEmit', ...as, ...extensions.map((extension) => `out-${name}/declared.d.${extension}`));
+    }
   }
 
   step('bundled: what is not used is left out');

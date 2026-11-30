@@ -32,8 +32,9 @@ describe('API errors', () => {
     assert.deepEqual(error.fieldErrors, [{ path: 'body.name', message: 'Required' }, { path: 'body.url', message: 'Invalid url' }]);
   });
 
-  for (const [value, expected] of [['60', 60_000], ['0', 0], [' 5 ', 5000], ['soon', undefined], ['-1', undefined], ['', undefined]] as const) {
-    it(`read Retry-After: ${value}`, async () => {
+  for (const [value, expected] of [['60', 60_000], ['0', 0], [' 5 ', 5000], ['1.5', 1500], ['0.0004', 1], ['9999999999', 9_999_999_999_000], ['9'.repeat(400), Number.MAX_SAFE_INTEGER],
+    ['soon', undefined], ['-1', undefined], ['', undefined], ['1.', undefined], ['.5', undefined], ['1e3', undefined], ['5, 5', undefined], ['0x10', undefined]] as const) {
+    it(`read Retry-After: ${value.slice(0, 20)}`, async () => {
       assert.equal((await errorFor(429, {}, { 'retry-after': value })).retryAfterMs, expected);
     });
   }

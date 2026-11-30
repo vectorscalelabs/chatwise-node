@@ -16,6 +16,7 @@ app.post('/webhooks/chatwise', limit, async (c) => {
     event = verifyWebhook({ payload: await c.req.text(), headers: c.req.raw.headers, secret: process.env.CHATWISE_WEBHOOK_SECRET });
   } catch (error) {
     if (!(error instanceof WebhookVerificationError)) throw error; // A 500, so Chatwise tries again.
+    console.error(error.message); // After a 400 it doesn't, so watch for these.
     return c.text(error.code, 400);
   }
 

@@ -31,6 +31,16 @@ describe('new Chatwise()', () => {
     assert.equal(await authorization({ apiKey: API_KEY }), `Bearer ${API_KEY}`);
   });
 
+  for (const options of [null, 'cw_test_made_up', 42, () => undefined]) {
+    it(`refuses ${typeof options} for its options, and does not take the environment's key instead`, (t) => {
+      const before = process.env.CHATWISE_API_KEY;
+      t.after(() => { if (before === undefined) delete process.env.CHATWISE_API_KEY; else process.env.CHATWISE_API_KEY = before; });
+      process.env.CHATWISE_API_KEY = 'cw_test_from_the_environment';
+      assert.throws(() => new Chatwise(options as never), (error: Error) =>
+        error instanceof ChatwiseError && /^Pass the options as an object/.test(error.message) && !error.message.includes('cw_test'));
+    });
+  }
+
   for (const apiKey of [undefined, '', '  ', null, 42]) {
     it(`refuses to start with the key ${JSON.stringify(apiKey)}`, () => {
       assert.throws(() => new Chatwise({ apiKey: apiKey as string }), { name: 'ChatwiseError', message: /CHATWISE_API_KEY/ });
@@ -130,6 +140,24 @@ describe('requests', () => {
     await assert.rejects(async () => client.messages.list({ q: ['a'] as never }), { name: 'ChatwiseError', message: /^q / });
     await assert.rejects(client.webhookEndpoints.update('we_1', { accountIds: [1n as never] }), { name: 'ChatwiseError', message: /BigInt/ });
     assert.equal(requests.length, 0);
+  });
+
+  it('refuses null for a filter, which left out would answer with everything', async () => {
+    const { client, requests } = fakeApi({ body: { data: [], pagination: { nextCursor: null } } });
+    const nothing = null as never;
+    for (const [name, list] of [
+      ['conversationId', () => client.messages.list({ conversationId: nothing })],
+      ['direction', () => client.messages.listInConversation('1', { direction: nothing })],
+      ['cursor', () => client.conversations.list({ cursor: nothing })],
+      ['name', () => client.whatsappTemplates.list({ name: nothing })],
+      ['status', () => client.webhookDeliveries.list('we_1', { status: nothing })],
+    ] as const) {
+      await assert.rejects(async () => list(), { name: 'ChatwiseError', message: new RegExp(`^${name} is null`) });
+    }
+    assert.equal(requests.length, 0);
+    // In a body, null is a value: the API's to judge.
+    await client.webhookEndpoints.update('we_1', { accountIds: nothing });
+    assert.deepEqual(requests[0]!.body, { accountIds: null });
   });
 
   it('keeps ids larger than a JavaScript number as they are', async () => {

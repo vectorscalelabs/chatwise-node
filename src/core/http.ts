@@ -15,6 +15,8 @@ export interface AbortSignalLike {
 export interface ResponseLike {
   readonly status: number;
   readonly headers: { get(name: string): string | null };
+  /** A `ReadableStream`. An answer without one is read with `text()`, however long it is. */
+  readonly body?: unknown;
   text(): Promise<string>;
 }
 
@@ -84,6 +86,9 @@ const DEFAULT_MAX_RETRIES = 2;
 const MAX_TIMEOUT_MS = 2_147_483_647;
 /** Chatwise asks for 60 seconds. A call doesn't wait for much longer than that: it fails instead. */
 const MAX_RETRY_AFTER_MS = 90_000;
+/** The most that is read of an answer. The API's are far smaller: compressed, a few hundred KB can hold 300 MB. */
+const MAX_BODY_BYTES = 33_554_432; // 32 MB. Not a multiplication, which bundlers keep when nothing uses it.
+const MAX_ERROR_BODY_BYTES = 1_048_576;
 const REDACTED = '[redacted]';
 
 function checkTimeout(value: number): number {
@@ -161,7 +166,9 @@ export function path(strings: TemplateStringsArray, ...ids: string[]): string {
 function queryString(query: object = {}): string {
   const search = new URLSearchParams();
   for (const [name, value] of Object.entries(query) as [string, unknown][]) {
-    if (value === undefined || value === null) continue;
+    if (value === undefined) continue;
+    // Leaving it out would answer with everything, when one conversation's messages were wanted.
+    if (value === null) throw new ChatwiseError(`${name} is null. Leave it out, or pass undefined, not to filter by it.`);
     if (value instanceof Date) {
       if (Number.isNaN(value.getTime())) throw new ChatwiseError(`${name} is not a valid date.`);
       search.set(name, value.toISOString());
@@ -187,10 +194,12 @@ function serialize(body: object): string {
 
 /** `Retry-After` in milliseconds: it is a number of seconds or a date. */
 function parseRetryAfter(value: string | null): number | undefined {
-  if (!value) return undefined;
-  if (/^\d{1,9}$/.test(value.trim())) return Number(value) * 1000;
+  const text = value?.trim();
+  if (!text) return undefined;
+  // However long: one that isn't read would be a retry right away.
+  if (/^\d+(?:\.\d+)?$/.test(text)) return Math.min(Math.ceil(Number(text) * 1000), Number.MAX_SAFE_INTEGER);
   // Date.parse reads some numbers as dates too.
-  const date = /\bGMT$/.test(value.trim()) ? Date.parse(value) : NaN;
+  const date = /\bGMT$/.test(text) ? Date.parse(text) : NaN;
   return Number.isNaN(date) ? undefined : Math.max(0, date - Date.now());
 }
 
@@ -211,6 +220,41 @@ function retryDelay(error: unknown, attempt: number, { method, idempotent = fals
   }
   const backoff = Math.min(8000, 500 * 2 ** attempt);
   return Math.ceil(backoff * (0.75 + Math.random() * 0.25));
+}
+
+interface StreamReader {
+  read(): Promise<{ done: boolean; value?: Uint8Array }>;
+  cancel(): Promise<void>;
+}
+
+/** An answer's text, or undefined if it has more than `maxBytes`. The rest isn't read then. */
+async function readText(response: ResponseLike, maxBytes: number, signal: AbortSignal): Promise<string | undefined> {
+  const stream = response.body as { locked?: boolean; getReader?: () => StreamReader } | null | undefined;
+  // Locked: a custom fetch read it, to log it for example, and answers with a text() of its own.
+  if (typeof stream?.getReader !== 'function' || stream.locked) {
+    const text = await response.text();
+    return text.length > maxBytes ? undefined : text;
+  }
+  const reader = stream.getReader();
+  // Not awaited: a stream that doesn't end its cancellation can't hold the call up.
+  const cancel = () => void Promise.resolve().then(() => reader.cancel()).catch(() => undefined);
+  signal.addEventListener('abort', cancel);
+  try {
+    const decoder = new TextDecoder();
+    let text = '';
+    let bytes = 0;
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      bytes += chunk.value!.byteLength;
+      if (bytes > maxBytes) {
+        cancel();
+        return undefined;
+      }
+      text += decoder.decode(chunk.value, { stream: true });
+    }
+    return text + decoder.decode();
+  } finally {
+    signal.removeEventListener('abort', cancel);
+  }
 }
 
 function aborted(signal: AbortSignalLike): RequestAbortedError {
@@ -236,6 +280,8 @@ function sleep(ms: number, signal: AbortSignalLike | undefined): Promise<void> {
  * object, so printing a client can't show it.
  */
 export function createRequester(options: ChatwiseOptions): Requester {
+  // A key that is passed by itself would be ignored, for the environment's.
+  if (typeof options !== 'object' || (options as unknown) === null) throw new ChatwiseError('Pass the options as an object, such as `{ apiKey }`.');
   const apiKey = checkKey(options.apiKey ?? environmentKey());
   const baseUrl = checkBaseUrl(options.baseUrl ?? DEFAULT_BASE_URL);
   const defaultTimeoutMs = checkTimeout(options.timeoutMs ?? DEFAULT_TIMEOUT_MS);
@@ -324,7 +370,9 @@ export function createRequester(options: ChatwiseOptions): Requester {
           redirect: 'manual',
           signal: controller.signal,
         });
-        return { status: response.status, retryAfter: response.headers.get('retry-after'), text: await response.text() };
+        const { status } = response;
+        const maxBytes = status >= 200 && status < 300 ? MAX_BODY_BYTES : MAX_ERROR_BODY_BYTES;
+        return { status, retryAfter: response.headers.get('retry-after'), text: await readText(response, maxBytes, controller.signal) };
       };
       return await Promise.race([send(), interrupted]);
     } catch (error) {
@@ -353,12 +401,15 @@ export function createRequester(options: ChatwiseOptions): Requester {
       try {
         const { status, retryAfter, text } = await attempt(operation, requestPath, url, requestBody, timeout, signal);
         if (status >= 200 && status < 300) {
+          if (text === undefined) {
+            throw new ConnectionError(`Chatwise answered ${status} to ${method} ${requestPath}, but with more than the API answers.`);
+          }
           const { body, isJson } = parse(text);
           if (isJson && typeof body === 'object' && body !== null && 'data' in body) return body as Record<string, unknown>;
           // It was carried out, or it seems so. The answer is cut off, or not from the API.
           throw new ConnectionError(`Chatwise answered ${status} to ${method} ${requestPath}, but the answer is incomplete or not the API's.`);
         }
-        const { body } = parse(redact(text));
+        const { body } = parse(redact(text ?? ''));
         throw apiError({ status, method, path: requestPath, body: redactBody(body), retryAfterMs: parseRetryAfter(retryAfter) });
       } catch (error) {
         const delay = count < retries ? retryDelay(error, count, operation) : undefined;
