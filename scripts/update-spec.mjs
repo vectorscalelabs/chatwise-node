@@ -1,28 +1,20 @@
 // npm run spec:update [-- <url or file>]
-// Copies the public OpenAPI spec into spec/openapi.json. With --if-published it doesn't mind that there
-// is no spec at the address yet.
+// Copies the public OpenAPI spec into spec/openapi.json.
 import { readFileSync, writeFileSync } from 'node:fs';
 
 const PUBLIC_SPEC = 'https://chatwise.so/docs/openapi.json';
 const TARGET = new URL('../spec/openapi.json', import.meta.url);
 
-const args = process.argv.slice(2);
-const source = args.find((arg) => !arg.startsWith('--')) ?? PUBLIC_SPEC;
+const source = process.argv[2] ?? PUBLIC_SPEC;
 
 async function read(from) {
   if (!/^https:\/\//.test(from)) return readFileSync(from, 'utf8');
   const response = await fetch(from, { redirect: 'error', signal: AbortSignal.timeout(30_000) });
-  if (response.status === 404 && args.includes('--if-published')) return null;
   if (!response.ok) throw new Error(`${from} answered ${response.status}`);
   return response.text();
 }
 
-const found = await read(source);
-if (found === null) {
-  console.log(`${source} is not published yet.`);
-  process.exit();
-}
-const spec = JSON.parse(found);
+const spec = JSON.parse(await read(source));
 if (!/^3\.1\./.test(spec.openapi) || !spec.paths || !spec.components?.schemas) {
   throw new Error(`${source} is not the Chatwise OpenAPI 3.1 spec`);
 }

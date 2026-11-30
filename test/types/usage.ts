@@ -4,6 +4,7 @@ import {
   APIError, Chatwise, RateLimitError, verifyWebhook, WebhookVerificationError,
   type Conversation, type FetchLike, type KnownWebhookEventType, type Message, type MessageReceivedEvent, type Page, type PagePromise,
   type UnknownWebhookEvent, type WebhookEndpoint, type WebhookEvent, type WebhookEventType, type WebhookHeaders, type WhatsappTemplate,
+  type WhatsappTemplateComponent,
 } from '@chatwise/node';
 
 type Same<A, B> = (<T>() => T extends A ? 1 : 2) extends (<T>() => T extends B ? 1 : 2) ? true : false;
@@ -71,7 +72,11 @@ export async function sending(chatwise: Chatwise) {
     templateComponents: [
       { type: 'header', parameters: [{ type: 'image', image: { link: 'https://example.com/a.png' } }] },
       { type: 'body', parameters: [{ type: 'currency', currency: { fallbackValue: '$12.50', code: 'USD', amount1000: 12500 } }] },
+      { type: 'header', parameters: [{ type: 'document', document: { id: '1', filename: 'invoice.pdf' } }] },
+      { type: 'header', parameters: [{ type: 'video', video: { link: 'https://example.com/a.mp4', id: undefined } }] },
       { type: 'button', subType: 'url', index: 0, parameters: [{ type: 'text', text: 'a-1042' }] },
+      { type: 'button', subType: 'quick_reply', index: 1, parameters: [{ type: 'payload', payload: 'yes' }] },
+      { type: 'button', subType: 'copy_code', index: 2, parameters: [{ type: 'coupon_code', couponCode: 'SAVE10' }] },
     ],
   });
   same<typeof sent.from, string>(true);
@@ -86,6 +91,23 @@ export async function sending(chatwise: Chatwise) {
   await chatwise.whatsappTemplates.send({ phoneNumber: '1', templateName: 'a' }, { idempotencyKey: 'x' });
 }
 
+export function components(): WhatsappTemplateComponent[] {
+  return [
+    // @ts-expect-error: an image needs a link or an id
+    { type: 'header', parameters: [{ type: 'image', image: {} }] },
+    // @ts-expect-error: undefined is neither
+    { type: 'header', parameters: [{ type: 'video', video: { link: undefined } }] },
+    // @ts-expect-error: a file name is neither
+    { type: 'header', parameters: [{ type: 'document', document: { filename: 'invoice.pdf' } }] },
+    // @ts-expect-error: a URL button takes text
+    { type: 'button', subType: 'url', index: 0, parameters: [{ type: 'payload', payload: 'yes' }] },
+    // @ts-expect-error: a quick reply takes a payload
+    { type: 'button', subType: 'quick_reply', index: 0, parameters: [{ type: 'text', text: 'yes' }] },
+    // @ts-expect-error: a copy code button takes a coupon code
+    { type: 'button', subType: 'copy_code', index: 0, parameters: [{ type: 'text', text: 'SAVE10' }] },
+  ];
+}
+
 export async function endpoints(chatwise: Chatwise) {
   const created = await chatwise.webhookEndpoints.create({ name: 'a', url: 'https://example.com', events: ['message.received', 'a.newer.event'] });
   same<typeof created.signingSecret, string>(true);
@@ -96,7 +118,7 @@ export async function endpoints(chatwise: Chatwise) {
   await chatwise.webhookEndpoints.update(endpoint.id, { events: [...endpoint.events, 'message.sent'], accountIds: endpoint.accountIds, status: 'PAUSED' });
   const type: WebhookEventType = 'message.received' satisfies KnownWebhookEventType;
   const { payload, eventType } = await chatwise.webhookDeliveries.get('wd_1');
-  same<typeof payload, unknown>(true);
+  same<typeof payload, Record<string, unknown> | null>(true);
   return [type, eventType === 'message.received'];
 }
 

@@ -83,20 +83,22 @@
             "name": "from",
             "in": "query",
             "required": false,
-            "description": "Only conversations with a latest message at or after this time. ISO 8601 with a time zone.",
+            "description": "Only conversations with a latest message at or after this time. ISO 8601 with a time zone, at most milliseconds.",
             "schema": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "pattern": "^[^.]*(?:\\.\\d{1,3}[Z+-][^.]*)?$"
             }
           },
           {
             "name": "to",
             "in": "query",
             "required": false,
-            "description": "Only conversations with a latest message before this time. ISO 8601 with a time zone.",
+            "description": "Only conversations with a latest message before this time, which must be after `from`. ISO 8601 with a time zone, at most milliseconds.",
             "schema": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "pattern": "^[^.]*(?:\\.\\d{1,3}[Z+-][^.]*)?$"
             }
           },
           {
@@ -132,11 +134,12 @@
             "name": "q",
             "in": "query",
             "required": false,
-            "description": "Text in the customer's name, WhatsApp number or Instagram username (with or without `@`), in any case.",
+            "description": "Text in the customer's name, WhatsApp number or Instagram username (with or without `@`), in any case. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates.",
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 200
+              "maxLength": 200,
+              "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$"
             }
           }
         ],
@@ -330,7 +333,7 @@
             "description": "The conversation's id.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9]\\d{0,18}$"
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
             },
             "example": "1234"
           }
@@ -506,7 +509,7 @@
             "description": "The conversation's id.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9]\\d{0,18}$"
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
             },
             "example": "1234"
           },
@@ -538,10 +541,11 @@
             "name": "from",
             "in": "query",
             "required": false,
-            "description": "Only messages at or after this time. ISO 8601 with a time zone.",
+            "description": "Only messages at or after this time. ISO 8601 with a time zone, at most milliseconds.",
             "schema": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "pattern": "^[^.]*(?:\\.\\d{1,3}[Z+-][^.]*)?$"
             },
             "example": "2026-11-12T00:00:00Z"
           },
@@ -549,10 +553,11 @@
             "name": "to",
             "in": "query",
             "required": false,
-            "description": "Only messages before this time. ISO 8601 with a time zone.",
+            "description": "Only messages before this time, which must be after `from`. ISO 8601 with a time zone, at most milliseconds.",
             "schema": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "pattern": "^[^.]*(?:\\.\\d{1,3}[Z+-][^.]*)?$"
             }
           },
           {
@@ -814,7 +819,7 @@
             "description": "The conversation's id.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9]\\d{0,18}$"
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
             },
             "example": "1234"
           },
@@ -825,7 +830,7 @@
             "description": "The message's id.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9]\\d{0,18}$"
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
             },
             "example": "5678"
           }
@@ -1021,20 +1026,22 @@
             "name": "from",
             "in": "query",
             "required": false,
-            "description": "Only messages at or after this time. ISO 8601 with a time zone.",
+            "description": "Only messages at or after this time. ISO 8601 with a time zone, at most milliseconds.",
             "schema": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "pattern": "^[^.]*(?:\\.\\d{1,3}[Z+-][^.]*)?$"
             }
           },
           {
             "name": "to",
             "in": "query",
             "required": false,
-            "description": "Only messages before this time. ISO 8601 with a time zone.",
+            "description": "Only messages before this time, which must be after `from`. ISO 8601 with a time zone, at most milliseconds.",
             "schema": {
               "type": "string",
-              "format": "date-time"
+              "format": "date-time",
+              "pattern": "^[^.]*(?:\\.\\d{1,3}[Z+-][^.]*)?$"
             }
           },
           {
@@ -1082,11 +1089,12 @@
             "name": "q",
             "in": "query",
             "required": false,
-            "description": "Text the message contains, in any case. Every character counts as itself: there are no wildcards.",
+            "description": "Text the message contains, in any case. Every character counts as itself: there are no wildcards. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates.",
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 200
+              "maxLength": 200,
+              "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$"
             },
             "example": "blue"
           },
@@ -1097,7 +1105,7 @@
             "description": "Only messages in this conversation.",
             "schema": {
               "type": "string",
-              "pattern": "^[1-9]\\d{0,18}$"
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
             }
           },
           {
@@ -1343,14 +1351,14 @@
                         "parameter_name",
                         "text"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
-                    "description": "Values for the body's variables. A template with a variable or media in its header, a dynamic URL button or a copy code button takes `templateComponents` instead."
+                    "description": "Values for the body's variables. A template with a variable or media in its header, a dynamic URL button or a copy code button takes `templateComponents` instead. Keys other than `parameter_name` and `text` are ignored."
                   },
                   "templateLanguage": {
                     "type": "string",
                     "pattern": "^[a-z]{2,3}(?:_[A-Z]{2})?$",
-                    "description": "The language code to send it in, such as `en_US`. Without it, the template's own."
+                    "description": "The language code to send it in, such as `en_US`. Without it, the template's own. Spaces around it are ignored."
                   },
                   "templateComponents": {
                     "type": "array",
@@ -1385,7 +1393,8 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "description": "The variable's name, for templates with named variables."
+                                        "pattern": "\\S",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
                                       }
                                     },
                                     "required": [
@@ -1413,10 +1422,23 @@
                                           "id": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "description": "The image's Meta media id."
+                                            "pattern": "\\S",
+                                            "description": "The image's Meta media id. Spaces around it are ignored. Can't be blank."
                                           }
                                         },
                                         "additionalProperties": false,
+                                        "anyOf": [
+                                          {
+                                            "required": [
+                                              "link"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "id"
+                                            ]
+                                          }
+                                        ],
                                         "description": "An image, by `link` or Meta media `id`."
                                       }
                                     },
@@ -1445,10 +1467,23 @@
                                           "id": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "description": "The video's Meta media id."
+                                            "pattern": "\\S",
+                                            "description": "The video's Meta media id. Spaces around it are ignored. Can't be blank."
                                           }
                                         },
                                         "additionalProperties": false,
+                                        "anyOf": [
+                                          {
+                                            "required": [
+                                              "link"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "id"
+                                            ]
+                                          }
+                                        ],
                                         "description": "A video, by `link` or Meta media `id`."
                                       }
                                     },
@@ -1477,7 +1512,8 @@
                                           "id": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "description": "The document's Meta media id."
+                                            "pattern": "\\S",
+                                            "description": "The document's Meta media id. Spaces around it are ignored. Can't be blank."
                                           },
                                           "filename": {
                                             "type": "string",
@@ -1487,6 +1523,18 @@
                                           }
                                         },
                                         "additionalProperties": false,
+                                        "anyOf": [
+                                          {
+                                            "required": [
+                                              "link"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "id"
+                                            ]
+                                          }
+                                        ],
                                         "description": "A document, by `link` or Meta media `id`."
                                       }
                                     },
@@ -1538,7 +1586,8 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "description": "The variable's name, for templates with named variables."
+                                        "pattern": "\\S",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
                                       }
                                     },
                                     "required": [
@@ -1559,7 +1608,8 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "description": "The variable's name, for templates with named variables."
+                                        "pattern": "\\S",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
                                       },
                                       "currency": {
                                         "type": "object",
@@ -1572,7 +1622,7 @@
                                           "code": {
                                             "type": "string",
                                             "pattern": "^[A-Z]{3}$",
-                                            "description": "The ISO 4217 currency code."
+                                            "description": "The ISO 4217 currency code. Spaces around it are ignored."
                                           },
                                           "amount1000": {
                                             "type": "integer",
@@ -1606,7 +1656,8 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "description": "The variable's name, for templates with named variables."
+                                        "pattern": "\\S",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
                                       },
                                       "dateTime": {
                                         "type": "object",
@@ -1652,11 +1703,7 @@
                             },
                             "subType": {
                               "type": "string",
-                              "enum": [
-                                "url",
-                                "quick_reply",
-                                "copy_code"
-                              ],
+                              "const": "url",
                               "description": "The button's kind: `url` takes a `text` parameter, `quick_reply` a `payload`, `copy_code` a `coupon_code`."
                             },
                             "index": {
@@ -1668,76 +1715,141 @@
                             "parameters": {
                               "type": "array",
                               "items": {
-                                "anyOf": [
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "type": {
-                                        "type": "string",
-                                        "const": "text",
-                                        "description": "The kind of value."
-                                      },
-                                      "text": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "description": "The text."
-                                      },
-                                      "parameterName": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "maxLength": 64,
-                                        "description": "The variable's name, for templates with named variables."
-                                      }
-                                    },
-                                    "required": [
-                                      "type",
-                                      "text"
-                                    ],
-                                    "additionalProperties": false
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "text",
+                                    "description": "The kind of value."
                                   },
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "type": {
-                                        "type": "string",
-                                        "const": "payload",
-                                        "description": "The kind of value."
-                                      },
-                                      "payload": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "maxLength": 256,
-                                        "description": "What a quick reply button sends back."
-                                      }
-                                    },
-                                    "required": [
-                                      "type",
-                                      "payload"
-                                    ],
-                                    "additionalProperties": false
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "The text."
                                   },
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "type": {
-                                        "type": "string",
-                                        "const": "coupon_code",
-                                        "description": "The kind of value."
-                                      },
-                                      "couponCode": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "maxLength": 15,
-                                        "description": "The code a copy code button copies."
-                                      }
-                                    },
-                                    "required": [
-                                      "type",
-                                      "couponCode"
-                                    ],
-                                    "additionalProperties": false
+                                  "parameterName": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64,
+                                    "pattern": "\\S",
+                                    "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
                                   }
-                                ]
+                                },
+                                "required": [
+                                  "type",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "minItems": 1,
+                              "maxItems": 1,
+                              "description": "The component's values: one for a header or a button, one or more for a body."
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "subType",
+                            "index",
+                            "parameters"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "button",
+                              "description": "`header`, `body` or `button`."
+                            },
+                            "subType": {
+                              "type": "string",
+                              "const": "quick_reply",
+                              "description": "The button's kind: `url` takes a `text` parameter, `quick_reply` a `payload`, `copy_code` a `coupon_code`."
+                            },
+                            "index": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9,
+                              "description": "The button's position, from 0."
+                            },
+                            "parameters": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "payload",
+                                    "description": "The kind of value."
+                                  },
+                                  "payload": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256,
+                                    "description": "What a quick reply button sends back."
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "payload"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "minItems": 1,
+                              "maxItems": 1,
+                              "description": "The component's values: one for a header or a button, one or more for a body."
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "subType",
+                            "index",
+                            "parameters"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "button",
+                              "description": "`header`, `body` or `button`."
+                            },
+                            "subType": {
+                              "type": "string",
+                              "const": "copy_code",
+                              "description": "The button's kind: `url` takes a `text` parameter, `quick_reply` a `payload`, `copy_code` a `coupon_code`."
+                            },
+                            "index": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9,
+                              "description": "The button's position, from 0."
+                            },
+                            "parameters": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "coupon_code",
+                                    "description": "The kind of value."
+                                  },
+                                  "couponCode": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 15,
+                                    "description": "The code a copy code button copies."
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "couponCode"
+                                ],
+                                "additionalProperties": false
                               },
                               "minItems": 1,
                               "maxItems": 1,
@@ -1755,7 +1867,7 @@
                       ]
                     },
                     "maxItems": 12,
-                    "description": "Values for the header, body and buttons, up to 12 components. Used instead of `templateParams`, except for authentication templates."
+                    "description": "Values for the header, body and buttons, up to 12 components. Used instead of `templateParams`, except for authentication templates. At most one header and one body, and no two buttons with the same `subType` and `index`."
                   },
                   "channel": {
                     "type": "string",
@@ -2070,14 +2182,14 @@
                         "parameter_name",
                         "text"
                       ],
-                      "additionalProperties": false
+                      "additionalProperties": true
                     },
-                    "description": "Values for the body's variables. A template with a variable or media in its header, a dynamic URL button or a copy code button takes `templateComponents` instead."
+                    "description": "Values for the body's variables. A template with a variable or media in its header, a dynamic URL button or a copy code button takes `templateComponents` instead. Keys other than `parameter_name` and `text` are ignored."
                   },
                   "templateLanguage": {
                     "type": "string",
                     "pattern": "^[a-z]{2,3}(?:_[A-Z]{2})?$",
-                    "description": "The translation to send, such as `en_US`. Without it, the oldest approved template with this name, in its own language. If Chatwise doesn't have the translation, it asks WhatsApp to send the oldest one in this language."
+                    "description": "The translation to send, such as `en_US`. Without it, the oldest approved template with this name, in its own language. If Chatwise doesn't have the translation, it asks WhatsApp to send the oldest one in this language. Spaces around it are ignored."
                   },
                   "templateComponents": {
                     "type": "array",
@@ -2112,7 +2224,8 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "description": "The variable's name, for templates with named variables."
+                                        "pattern": "\\S",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
                                       }
                                     },
                                     "required": [
@@ -2140,10 +2253,23 @@
                                           "id": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "description": "The image's Meta media id."
+                                            "pattern": "\\S",
+                                            "description": "The image's Meta media id. Spaces around it are ignored. Can't be blank."
                                           }
                                         },
                                         "additionalProperties": false,
+                                        "anyOf": [
+                                          {
+                                            "required": [
+                                              "link"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "id"
+                                            ]
+                                          }
+                                        ],
                                         "description": "An image, by `link` or Meta media `id`."
                                       }
                                     },
@@ -2172,10 +2298,23 @@
                                           "id": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "description": "The video's Meta media id."
+                                            "pattern": "\\S",
+                                            "description": "The video's Meta media id. Spaces around it are ignored. Can't be blank."
                                           }
                                         },
                                         "additionalProperties": false,
+                                        "anyOf": [
+                                          {
+                                            "required": [
+                                              "link"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "id"
+                                            ]
+                                          }
+                                        ],
                                         "description": "A video, by `link` or Meta media `id`."
                                       }
                                     },
@@ -2204,7 +2343,8 @@
                                           "id": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "description": "The document's Meta media id."
+                                            "pattern": "\\S",
+                                            "description": "The document's Meta media id. Spaces around it are ignored. Can't be blank."
                                           },
                                           "filename": {
                                             "type": "string",
@@ -2214,6 +2354,18 @@
                                           }
                                         },
                                         "additionalProperties": false,
+                                        "anyOf": [
+                                          {
+                                            "required": [
+                                              "link"
+                                            ]
+                                          },
+                                          {
+                                            "required": [
+                                              "id"
+                                            ]
+                                          }
+                                        ],
                                         "description": "A document, by `link` or Meta media `id`."
                                       }
                                     },
@@ -2265,7 +2417,8 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "description": "The variable's name, for templates with named variables."
+                                        "pattern": "\\S",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
                                       }
                                     },
                                     "required": [
@@ -2286,7 +2439,8 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "description": "The variable's name, for templates with named variables."
+                                        "pattern": "\\S",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
                                       },
                                       "currency": {
                                         "type": "object",
@@ -2299,7 +2453,7 @@
                                           "code": {
                                             "type": "string",
                                             "pattern": "^[A-Z]{3}$",
-                                            "description": "The ISO 4217 currency code."
+                                            "description": "The ISO 4217 currency code. Spaces around it are ignored."
                                           },
                                           "amount1000": {
                                             "type": "integer",
@@ -2333,7 +2487,8 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "description": "The variable's name, for templates with named variables."
+                                        "pattern": "\\S",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
                                       },
                                       "dateTime": {
                                         "type": "object",
@@ -2379,11 +2534,7 @@
                             },
                             "subType": {
                               "type": "string",
-                              "enum": [
-                                "url",
-                                "quick_reply",
-                                "copy_code"
-                              ],
+                              "const": "url",
                               "description": "The button's kind: `url` takes a `text` parameter, `quick_reply` a `payload`, `copy_code` a `coupon_code`."
                             },
                             "index": {
@@ -2395,76 +2546,141 @@
                             "parameters": {
                               "type": "array",
                               "items": {
-                                "anyOf": [
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "type": {
-                                        "type": "string",
-                                        "const": "text",
-                                        "description": "The kind of value."
-                                      },
-                                      "text": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "description": "The text."
-                                      },
-                                      "parameterName": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "maxLength": 64,
-                                        "description": "The variable's name, for templates with named variables."
-                                      }
-                                    },
-                                    "required": [
-                                      "type",
-                                      "text"
-                                    ],
-                                    "additionalProperties": false
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "text",
+                                    "description": "The kind of value."
                                   },
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "type": {
-                                        "type": "string",
-                                        "const": "payload",
-                                        "description": "The kind of value."
-                                      },
-                                      "payload": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "maxLength": 256,
-                                        "description": "What a quick reply button sends back."
-                                      }
-                                    },
-                                    "required": [
-                                      "type",
-                                      "payload"
-                                    ],
-                                    "additionalProperties": false
+                                  "text": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "description": "The text."
                                   },
-                                  {
-                                    "type": "object",
-                                    "properties": {
-                                      "type": {
-                                        "type": "string",
-                                        "const": "coupon_code",
-                                        "description": "The kind of value."
-                                      },
-                                      "couponCode": {
-                                        "type": "string",
-                                        "minLength": 1,
-                                        "maxLength": 15,
-                                        "description": "The code a copy code button copies."
-                                      }
-                                    },
-                                    "required": [
-                                      "type",
-                                      "couponCode"
-                                    ],
-                                    "additionalProperties": false
+                                  "parameterName": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 64,
+                                    "pattern": "\\S",
+                                    "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
                                   }
-                                ]
+                                },
+                                "required": [
+                                  "type",
+                                  "text"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "minItems": 1,
+                              "maxItems": 1,
+                              "description": "The component's values: one for a header or a button, one or more for a body."
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "subType",
+                            "index",
+                            "parameters"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "button",
+                              "description": "`header`, `body` or `button`."
+                            },
+                            "subType": {
+                              "type": "string",
+                              "const": "quick_reply",
+                              "description": "The button's kind: `url` takes a `text` parameter, `quick_reply` a `payload`, `copy_code` a `coupon_code`."
+                            },
+                            "index": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9,
+                              "description": "The button's position, from 0."
+                            },
+                            "parameters": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "payload",
+                                    "description": "The kind of value."
+                                  },
+                                  "payload": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 256,
+                                    "description": "What a quick reply button sends back."
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "payload"
+                                ],
+                                "additionalProperties": false
+                              },
+                              "minItems": 1,
+                              "maxItems": 1,
+                              "description": "The component's values: one for a header or a button, one or more for a body."
+                            }
+                          },
+                          "required": [
+                            "type",
+                            "subType",
+                            "index",
+                            "parameters"
+                          ],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "type": {
+                              "type": "string",
+                              "const": "button",
+                              "description": "`header`, `body` or `button`."
+                            },
+                            "subType": {
+                              "type": "string",
+                              "const": "copy_code",
+                              "description": "The button's kind: `url` takes a `text` parameter, `quick_reply` a `payload`, `copy_code` a `coupon_code`."
+                            },
+                            "index": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9,
+                              "description": "The button's position, from 0."
+                            },
+                            "parameters": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "type": {
+                                    "type": "string",
+                                    "const": "coupon_code",
+                                    "description": "The kind of value."
+                                  },
+                                  "couponCode": {
+                                    "type": "string",
+                                    "minLength": 1,
+                                    "maxLength": 15,
+                                    "description": "The code a copy code button copies."
+                                  }
+                                },
+                                "required": [
+                                  "type",
+                                  "couponCode"
+                                ],
+                                "additionalProperties": false
                               },
                               "minItems": 1,
                               "maxItems": 1,
@@ -2482,7 +2698,7 @@
                       ]
                     },
                     "maxItems": 12,
-                    "description": "Values for the header, body and buttons, up to 12 components. Used instead of `templateParams`, except for authentication templates."
+                    "description": "Values for the header, body and buttons, up to 12 components. Used instead of `templateParams`, except for authentication templates. At most one header and one body, and no two buttons with the same `subType` and `index`."
                   },
                   "from": {
                     "type": "string",
@@ -2781,29 +2997,31 @@
             "name": "q",
             "in": "query",
             "required": false,
-            "description": "Text in the template's name, in any case.",
+            "description": "Text in the template's name, in any case. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates.",
             "schema": {
               "type": "string",
               "minLength": 1,
-              "maxLength": 200
+              "maxLength": 200,
+              "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$"
             }
           },
           {
             "name": "name",
             "in": "query",
             "required": false,
-            "description": "The exact name, in any case. Finds every translation of a template.",
+            "description": "The exact name, in any case. Finds every translation of a template. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates.",
             "schema": {
               "type": "string",
+              "maxLength": 100,
               "minLength": 1,
-              "maxLength": 100
+              "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$"
             }
           },
           {
             "name": "language",
             "in": "query",
             "required": false,
-            "description": "The language code, such as `en_US`.",
+            "description": "The language code, such as `en_US`. Spaces around it are ignored.",
             "schema": {
               "type": "string",
               "pattern": "^[a-z]{2,3}(?:_[A-Z]{2})?$"
@@ -2828,7 +3046,7 @@
             "name": "status",
             "in": "query",
             "required": false,
-            "description": "Meta's review status, such as `APPROVED` or `PENDING`, in any case.",
+            "description": "Meta's review status, such as `APPROVED` or `PENDING`, in any case. Spaces around it are ignored.",
             "schema": {
               "type": "string",
               "pattern": "^[a-zA-Z_]{1,64}$"
@@ -3068,12 +3286,12 @@
                         "type": "string",
                         "maxLength": 100,
                         "pattern": "^[a-z0-9][a-z0-9_]*$",
-                        "description": "Lowercase letters, digits and underscores, up to 100 characters."
+                        "description": "Lowercase letters, digits and underscores, up to 100 characters. Spaces around it are ignored."
                       },
                       "language": {
                         "type": "string",
                         "pattern": "^[a-z]{2,3}(?:_[A-Z]{2})?$",
-                        "description": "The language code, such as `en_US`. Each translation is a template of its own."
+                        "description": "The language code, such as `en_US`. Each translation is a template of its own. Spaces around it are ignored."
                       },
                       "category": {
                         "type": "string",
@@ -3109,18 +3327,21 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 60,
-                                    "description": "The text, with at most one variable, which can't be at its start or end."
+                                    "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                    "description": "The text, with at most one variable, which can't be at its start or end. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                   },
                                   "examples": {
                                     "type": "object",
                                     "additionalProperties": {
                                       "type": "string",
                                       "minLength": 1,
-                                      "maxLength": 1024
+                                      "maxLength": 1024,
+                                      "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$"
                                     },
                                     "propertyNames": {
                                       "pattern": "^(?:[a-z][a-z0-9_]{0,63}|[1-9]\\d*)$"
                                     },
+                                    "maxProperties": 100,
                                     "default": {},
                                     "description": "A sample value for the variable, by its name or number."
                                   }
@@ -3147,7 +3368,8 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 2048,
-                                    "description": "Meta's handle for a sample file. This API can't create one."
+                                    "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                    "description": "Meta's handle for a sample file. This API can't create one. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                   }
                                 },
                                 "required": [
@@ -3166,18 +3388,21 @@
                                 "type": "string",
                                 "minLength": 1,
                                 "maxLength": 1024,
-                                "description": "The text. Variables must be inside it, not at its start or end."
+                                "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                "description": "The text. Variables must be inside it, not at its start or end. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                               },
                               "examples": {
                                 "type": "object",
                                 "additionalProperties": {
                                   "type": "string",
                                   "minLength": 1,
-                                  "maxLength": 1024
+                                  "maxLength": 1024,
+                                  "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$"
                                 },
                                 "propertyNames": {
                                   "pattern": "^(?:[a-z][a-z0-9_]{0,63}|[1-9]\\d*)$"
                                 },
+                                "maxProperties": 100,
                                 "default": {},
                                 "description": "A sample value for each variable, by its name or number."
                               }
@@ -3192,7 +3417,8 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 60,
-                            "description": "Fixed text below the body."
+                            "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                            "description": "Fixed text below the body. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                           },
                           "buttons": {
                             "type": "array",
@@ -3210,7 +3436,8 @@
                                       "type": "string",
                                       "minLength": 1,
                                       "maxLength": 25,
-                                      "description": "The button's label."
+                                      "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                      "description": "The button's label. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                     }
                                   },
                                   "required": [
@@ -3231,7 +3458,8 @@
                                       "type": "string",
                                       "minLength": 1,
                                       "maxLength": 25,
-                                      "description": "The button's label."
+                                      "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                      "description": "The button's label. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                     },
                                     "phoneNumber": {
                                       "type": "string",
@@ -3258,19 +3486,22 @@
                                       "type": "string",
                                       "minLength": 1,
                                       "maxLength": 25,
-                                      "description": "The button's label."
+                                      "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                      "description": "The button's label. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                     },
                                     "url": {
                                       "type": "string",
                                       "minLength": 1,
                                       "maxLength": 2000,
-                                      "description": "The page to open. It may end with one variable."
+                                      "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                      "description": "The page to open. It may end with one variable. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                     },
                                     "exampleUrl": {
                                       "type": "string",
                                       "minLength": 1,
                                       "maxLength": 2000,
-                                      "description": "A complete sample URL, when the URL has a variable."
+                                      "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                      "description": "A complete sample URL, when the URL has a variable. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                     }
                                   },
                                   "required": [
@@ -3309,12 +3540,12 @@
                         "type": "string",
                         "maxLength": 100,
                         "pattern": "^[a-z0-9][a-z0-9_]*$",
-                        "description": "Lowercase letters, digits and underscores, up to 100 characters."
+                        "description": "Lowercase letters, digits and underscores, up to 100 characters. Spaces around it are ignored."
                       },
                       "language": {
                         "type": "string",
                         "pattern": "^[a-z]{2,3}(?:_[A-Z]{2})?$",
-                        "description": "The language code, such as `en_US`. Each translation is a template of its own."
+                        "description": "The language code, such as `en_US`. Each translation is a template of its own. Spaces around it are ignored."
                       },
                       "category": {
                         "type": "string",
@@ -3339,8 +3570,9 @@
                             "type": "string",
                             "minLength": 1,
                             "maxLength": 25,
+                            "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
                             "default": "Copy Code",
-                            "description": "The copy button's label."
+                            "description": "The copy button's label. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                           }
                         },
                         "required": [
@@ -3714,10 +3946,12 @@
             "name": "templateId",
             "in": "path",
             "required": true,
-            "description": "The template's id: Meta's, or Chatwise's own numeric id.",
+            "description": "The template's id: Meta's, or Chatwise's own numeric id. Not `.` or `..`, which a URL can't carry.",
             "schema": {
               "type": "string",
-              "pattern": "^[A-Za-z0-9._-]{1,128}$"
+              "pattern": "^(?:[A-Za-z0-9._-]*[A-Za-z0-9_-][A-Za-z0-9._-]*|\\.{3,})$",
+              "minLength": 1,
+              "maxLength": 128
             },
             "example": "123456789012345"
           }
@@ -4058,13 +4292,14 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 80,
-                    "description": "A name for the endpoint, 1 to 80 characters."
+                    "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\s\\x00-\\x1f\\x7f][^\\x00-\\x1f\\x7f]*$",
+                    "description": "A name for the endpoint, 1 to 80 characters. Spaces around it are ignored. Can't be blank, or contain control characters or unpaired surrogates."
                   },
                   "url": {
                     "type": "string",
                     "format": "uri",
                     "maxLength": 2048,
-                    "description": "Where to send events: a public `https://` URL on port 443, without a username, password or `#fragment`."
+                    "description": "Where to send events: a public `https://` URL on port 443, without a username, password or `#fragment`. Spaces around it are ignored."
                   },
                   "events": {
                     "type": "array",
@@ -4087,7 +4322,7 @@
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "pattern": "^[1-9]\\d{0,18}$"
+                      "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
                     },
                     "maxItems": 50,
                     "description": "Only send events for these accounts. Leave out, or send an empty list, for every account."
@@ -4656,13 +4891,14 @@
                     "type": "string",
                     "minLength": 1,
                     "maxLength": 80,
-                    "description": "A name for the endpoint, 1 to 80 characters."
+                    "pattern": "^[^\\x00-\\x1f\\x7f]*[^\\s\\x00-\\x1f\\x7f][^\\x00-\\x1f\\x7f]*$",
+                    "description": "A name for the endpoint, 1 to 80 characters. Spaces around it are ignored. Can't be blank, or contain control characters or unpaired surrogates."
                   },
                   "url": {
                     "type": "string",
                     "format": "uri",
                     "maxLength": 2048,
-                    "description": "Where to send events: a public `https://` URL on port 443, without a username, password or `#fragment`."
+                    "description": "Where to send events: a public `https://` URL on port 443, without a username, password or `#fragment`. Spaces around it are ignored."
                   },
                   "events": {
                     "type": "array",
@@ -4685,7 +4921,7 @@
                     "type": "array",
                     "items": {
                       "type": "string",
-                      "pattern": "^[1-9]\\d{0,18}$"
+                      "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
                     },
                     "maxItems": 50,
                     "description": "The accounts to send events for, instead of the ones it has. An empty list means every account. Leave out to keep them."
@@ -4699,7 +4935,8 @@
                     "description": "`PAUSED` to stop deliveries, `ACTIVE` to resume them."
                   }
                 },
-                "additionalProperties": false
+                "additionalProperties": false,
+                "minProperties": 1
               },
               "example": {
                 "status": "PAUSED"
@@ -8688,6 +8925,15 @@
             "description": "The endpoint it is for."
           },
           "payload": {
+            "anyOf": [
+              {
+                "type": "object",
+                "additionalProperties": {}
+              },
+              {
+                "type": "null"
+              }
+            ],
             "description": "The event's `data`. Null until the event is prepared, and once its message was unsent, deleted or hidden."
           },
           "attemptLog": {
@@ -8759,6 +9005,7 @@
           "deliveredAt",
           "createdAt",
           "endpointId",
+          "payload",
           "attemptLog"
         ]
       },

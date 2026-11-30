@@ -32,8 +32,8 @@ const ENUM_NAMES = [
 
 const KNOWN_KEYWORDS = new Set([
   '$ref', 'additionalProperties', 'anyOf', 'const', 'default', 'description', 'enum', 'example', 'examples', 'format', 'items',
-  'maxItems', 'maxLength', 'maximum', 'minItems', 'minLength', 'minProperties', 'minimum', 'pattern', 'properties', 'propertyNames',
-  'required', 'type',
+  'maxItems', 'maxLength', 'maxProperties', 'maximum', 'minItems', 'minLength', 'minProperties', 'minimum', 'pattern', 'properties',
+  'propertyNames', 'required', 'type',
 ]);
 
 const spec = JSON.parse(readFileSync(SPEC, 'utf8'));
@@ -95,7 +95,15 @@ function type(schema, side) {
     const orNull = schema.enum.includes(null) ? ' | null' : '';
     return (side === 'request' ? union : `Open<${union}>`) + orNull;
   }
-  if (schema.anyOf) return [...new Set(schema.anyOf.map((option) => type(option, side)))].join(' | ');
+  if (schema.anyOf) {
+    const { anyOf, ...rest } = schema;
+    // An object of which some fields have to be there, such as an image's `link` or `id`.
+    if (rest.properties) return `${type(rest, side)} & (${anyOf.map((option) => requiredFields(rest, option, side)).join(' | ')})`;
+    if (['type', 'items', 'required', 'additionalProperties'].some((key) => key in rest)) {
+      throw new Error(`anyOf next to something this can't combine it with, in ${JSON.stringify(schema).slice(0, 200)}`);
+    }
+    return [...new Set(anyOf.map((option) => type(option, side)))].join(' | ');
+  }
   if (Array.isArray(schema.type)) return schema.type.map((one) => (one === 'null' ? 'null' : type({ ...schema, type: one }, side))).join(' | ');
   switch (schema.type) {
     case 'string':
@@ -127,22 +135,27 @@ function type(schema, side) {
   }
 }
 
+function requiredFields(object, option, side) {
+  const { required, ...others } = option;
+  if (!required?.length || Object.keys(others).length || required.some((key) => !object.properties[key])) {
+    throw new Error(`Unknown kind of anyOf in an object: ${JSON.stringify(option).slice(0, 200)}`);
+  }
+  return `{ ${required.map((key) => `${key}: ${type(object.properties[key], side)}`).join('; ')} }`;
+}
+
 function members(schema, side) {
   const required = new Set(schema.required ?? []);
   return Object.entries(schema.properties).map(([key, value]) => {
     const name = /^[A-Za-z_$][\w$]*$/.test(key) ? key : quote(key);
-    const optional = !required.has(key) && !(side === 'response' && isAnything(value));
+    const optional = !required.has(key);
     // `| undefined` lets callers pass undefined under exactOptionalPropertyTypes.
     const written = type(value, side);
     return `${doc(value.description, side === 'response' ? [] : limits(value))}${name}${optional ? '?' : ''}: ${written}${optional && side !== 'response' ? ' | undefined' : ''};\n`;
   }).join('');
 }
 
-/** A value of any type. The spec can't say it is always there, because `undefined` would fit it too. */
-const isAnything = (schema) => !('type' in schema) && !('$ref' in schema) && !('anyOf' in schema) && !('const' in schema) && !('enum' in schema);
-
 function declare(name, schema, side, description = schema.description) {
-  if (schema.type === 'object' && schema.properties && Object.keys(schema.properties).length) {
+  if (schema.type === 'object' && !schema.anyOf && schema.properties && Object.keys(schema.properties).length) {
     return `${doc(description)}export interface ${name} {\n${indent(members(schema, side))}}\n`;
   }
   return `${doc(description)}export type ${name} = ${type(schema, side)};\n`;

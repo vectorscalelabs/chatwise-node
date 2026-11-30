@@ -245,7 +245,7 @@ export interface WebhookDeliveryDetails {
   /** The endpoint it is for. */
   endpointId: string;
   /** The event's `data`. Null until the event is prepared, and once its message was unsent, deleted or hidden. */
-  payload: unknown;
+  payload: Record<string, unknown> | null;
   /** The attempts that were recorded: all but a success on the first try. After a redelivery the numbers start again and the earlier attempts stay, so sort by `startedAt`. */
   attemptLog: {
     /** The attempt's number, from 1. */
@@ -277,7 +277,7 @@ export type WhatsappTemplateComponent = {
     type: 'text';
     /** The text. */
     text: string;
-    /** The variable's name, for templates with named variables. */
+    /** The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank. */
     parameterName?: string | undefined;
   } | {
     /** The kind of value. */
@@ -286,9 +286,9 @@ export type WhatsappTemplateComponent = {
     image: {
       /** The image's public URL. */
       link?: string | undefined;
-      /** The image's Meta media id. */
+      /** The image's Meta media id. Spaces around it are ignored. Can't be blank. */
       id?: string | undefined;
-    };
+    } & ({ link: string } | { id: string });
   } | {
     /** The kind of value. */
     type: 'video';
@@ -296,9 +296,9 @@ export type WhatsappTemplateComponent = {
     video: {
       /** The video's public URL. */
       link?: string | undefined;
-      /** The video's Meta media id. */
+      /** The video's Meta media id. Spaces around it are ignored. Can't be blank. */
       id?: string | undefined;
-    };
+    } & ({ link: string } | { id: string });
   } | {
     /** The kind of value. */
     type: 'document';
@@ -306,11 +306,11 @@ export type WhatsappTemplateComponent = {
     document: {
       /** The document's public URL. */
       link?: string | undefined;
-      /** The document's Meta media id. */
+      /** The document's Meta media id. Spaces around it are ignored. Can't be blank. */
       id?: string | undefined;
       /** The file name the customer sees. */
       filename?: string | undefined;
-    };
+    } & ({ link: string } | { id: string });
   })[];
 } | {
   /** `header`, `body` or `button`. */
@@ -321,18 +321,18 @@ export type WhatsappTemplateComponent = {
     type: 'text';
     /** The text. */
     text: string;
-    /** The variable's name, for templates with named variables. */
+    /** The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank. */
     parameterName?: string | undefined;
   } | {
     /** The kind of value. */
     type: 'currency';
-    /** The variable's name, for templates with named variables. */
+    /** The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank. */
     parameterName?: string | undefined;
     /** An amount of money. */
     currency: {
       /** The amount as text, such as `$12.50`. */
       fallbackValue: string;
-      /** The ISO 4217 currency code. */
+      /** The ISO 4217 currency code. Spaces around it are ignored. */
       code: string;
       /** The amount times 1000. */
       amount1000: number;
@@ -340,7 +340,7 @@ export type WhatsappTemplateComponent = {
   } | {
     /** The kind of value. */
     type: 'date_time';
-    /** The variable's name, for templates with named variables. */
+    /** The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank. */
     parameterName?: string | undefined;
     /** A date or time. */
     dateTime: {
@@ -352,28 +352,46 @@ export type WhatsappTemplateComponent = {
   /** `header`, `body` or `button`. */
   type: 'button';
   /** The button's kind: `url` takes a `text` parameter, `quick_reply` a `payload`, `copy_code` a `coupon_code`. */
-  subType: 'url' | 'quick_reply' | 'copy_code';
+  subType: 'url';
   /** The button's position, from 0. */
   index: number;
   /** The component's values: one for a header or a button, one or more for a body. */
-  parameters: ({
+  parameters: {
     /** The kind of value. */
     type: 'text';
     /** The text. */
     text: string;
-    /** The variable's name, for templates with named variables. */
+    /** The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank. */
     parameterName?: string | undefined;
-  } | {
+  }[];
+} | {
+  /** `header`, `body` or `button`. */
+  type: 'button';
+  /** The button's kind: `url` takes a `text` parameter, `quick_reply` a `payload`, `copy_code` a `coupon_code`. */
+  subType: 'quick_reply';
+  /** The button's position, from 0. */
+  index: number;
+  /** The component's values: one for a header or a button, one or more for a body. */
+  parameters: {
     /** The kind of value. */
     type: 'payload';
     /** What a quick reply button sends back. */
     payload: string;
-  } | {
+  }[];
+} | {
+  /** `header`, `body` or `button`. */
+  type: 'button';
+  /** The button's kind: `url` takes a `text` parameter, `quick_reply` a `payload`, `copy_code` a `coupon_code`. */
+  subType: 'copy_code';
+  /** The button's position, from 0. */
+  index: number;
+  /** The component's values: one for a header or a button, one or more for a body. */
+  parameters: {
     /** The kind of value. */
     type: 'coupon_code';
     /** The code a copy code button copies. */
     couponCode: string;
-  })[];
+  }[];
 };
 
 /** The filters of "List conversations". */
@@ -385,15 +403,15 @@ export interface ListConversationsParams {
   limit?: number | undefined;
   /** The previous page's `pagination.nextCursor`. Repeat the same filters and order with it. */
   cursor?: string | undefined;
-  /** Only conversations with a latest message at or after this time. ISO 8601 with a time zone. */
+  /** Only conversations with a latest message at or after this time. ISO 8601 with a time zone, at most milliseconds. */
   from?: Date | string | undefined;
-  /** Only conversations with a latest message before this time. ISO 8601 with a time zone. */
+  /** Only conversations with a latest message before this time, which must be after `from`. ISO 8601 with a time zone, at most milliseconds. */
   to?: Date | string | undefined;
   /** Only conversations on this channel. Without it, every channel, Website Chat included. */
   channel?: 'WHATSAPP' | 'INSTAGRAM' | 'MESSENGER' | undefined;
   /** Only open or only resolved conversations. Leave out for both. */
   status?: ConversationStatus | undefined;
-  /** Text in the customer's name, WhatsApp number or Instagram username (with or without `@`), in any case. */
+  /** Text in the customer's name, WhatsApp number or Instagram username (with or without `@`), in any case. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
   q?: string | undefined;
 }
 
@@ -406,9 +424,9 @@ export interface ListConversationMessagesParams {
   limit?: number | undefined;
   /** The previous page's `pagination.nextCursor`. Repeat the same filters and order with it. */
   cursor?: string | undefined;
-  /** Only messages at or after this time. ISO 8601 with a time zone. */
+  /** Only messages at or after this time. ISO 8601 with a time zone, at most milliseconds. */
   from?: Date | string | undefined;
-  /** Only messages before this time. ISO 8601 with a time zone. */
+  /** Only messages before this time, which must be after `from`. ISO 8601 with a time zone, at most milliseconds. */
   to?: Date | string | undefined;
   /** `inbound` from the customer, `outbound` from the workspace. Leave out for both. */
   direction?: MessageDirection | undefined;
@@ -433,9 +451,9 @@ export interface ListMessagesParams {
   limit?: number | undefined;
   /** The previous page's `pagination.nextCursor`. Repeat the same filters and order with it. */
   cursor?: string | undefined;
-  /** Only messages at or after this time. ISO 8601 with a time zone. */
+  /** Only messages at or after this time. ISO 8601 with a time zone, at most milliseconds. */
   from?: Date | string | undefined;
-  /** Only messages before this time. ISO 8601 with a time zone. */
+  /** Only messages before this time, which must be after `from`. ISO 8601 with a time zone, at most milliseconds. */
   to?: Date | string | undefined;
   /** `inbound` from the customer, `outbound` from the workspace. Leave out for both. */
   direction?: MessageDirection | undefined;
@@ -449,7 +467,7 @@ export interface ListMessagesParams {
    * @defaultValue 'desc'
    */
   order?: 'asc' | 'desc' | undefined;
-  /** Text the message contains, in any case. Every character counts as itself: there are no wildcards. */
+  /** Text the message contains, in any case. Every character counts as itself: there are no wildcards. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
   q?: string | undefined;
   /** Only messages in this conversation. */
   conversationId?: string | undefined;
@@ -463,11 +481,11 @@ export interface SendMessageParams {
   to: string;
   /** The template's `id`. Needed to send. */
   templateId?: string | undefined;
-  /** Values for the body's variables. A template with a variable or media in its header, a dynamic URL button or a copy code button takes `templateComponents` instead. */
+  /** Values for the body's variables. A template with a variable or media in its header, a dynamic URL button or a copy code button takes `templateComponents` instead. Keys other than `parameter_name` and `text` are ignored. */
   templateParams?: WhatsappTemplateParam[] | undefined;
-  /** The language code to send it in, such as `en_US`. Without it, the template's own. */
+  /** The language code to send it in, such as `en_US`. Without it, the template's own. Spaces around it are ignored. */
   templateLanguage?: string | undefined;
-  /** Values for the header, body and buttons, up to 12 components. Used instead of `templateParams`, except for authentication templates. */
+  /** Values for the header, body and buttons, up to 12 components. Used instead of `templateParams`, except for authentication templates. At most one header and one body, and no two buttons with the same `subType` and `index`. */
   templateComponents?: (WhatsappTemplateComponent)[] | undefined;
   /** Use `WHATSAPP`. */
   channel: 'WHATSAPP' | 'INSTAGRAM';
@@ -489,11 +507,11 @@ export interface SendWhatsappTemplateParams {
   phoneNumber: string;
   /** The template's exact name. */
   templateName: string;
-  /** Values for the body's variables. A template with a variable or media in its header, a dynamic URL button or a copy code button takes `templateComponents` instead. */
+  /** Values for the body's variables. A template with a variable or media in its header, a dynamic URL button or a copy code button takes `templateComponents` instead. Keys other than `parameter_name` and `text` are ignored. */
   templateParams?: WhatsappTemplateParam[] | undefined;
-  /** The translation to send, such as `en_US`. Without it, the oldest approved template with this name, in its own language. If Chatwise doesn't have the translation, it asks WhatsApp to send the oldest one in this language. */
+  /** The translation to send, such as `en_US`. Without it, the oldest approved template with this name, in its own language. If Chatwise doesn't have the translation, it asks WhatsApp to send the oldest one in this language. Spaces around it are ignored. */
   templateLanguage?: string | undefined;
-  /** Values for the header, body and buttons, up to 12 components. Used instead of `templateParams`, except for authentication templates. */
+  /** Values for the header, body and buttons, up to 12 components. Used instead of `templateParams`, except for authentication templates. At most one header and one body, and no two buttons with the same `subType` and `index`. */
   templateComponents?: (WhatsappTemplateComponent)[] | undefined;
   /** The connected WhatsApp number to send from, digits only. Without it: the number on the template's WhatsApp Business Account the customer last wrote to, else the oldest number there. */
   from?: string | undefined;
@@ -516,15 +534,15 @@ export interface ListWhatsappTemplatesParams {
   limit?: number | undefined;
   /** The previous page's `pagination.nextCursor`. Repeat the same filters and order with it. */
   cursor?: string | undefined;
-  /** Text in the template's name, in any case. */
+  /** Text in the template's name, in any case. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
   q?: string | undefined;
-  /** The exact name, in any case. Finds every translation of a template. */
+  /** The exact name, in any case. Finds every translation of a template. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
   name?: string | undefined;
-  /** The language code, such as `en_US`. */
+  /** The language code, such as `en_US`. Spaces around it are ignored. */
   language?: string | undefined;
   /** Only templates in this category. */
   category?: WhatsappTemplateCategory | undefined;
-  /** Meta's review status, such as `APPROVED` or `PENDING`, in any case. */
+  /** Meta's review status, such as `APPROVED` or `PENDING`, in any case. Spaces around it are ignored. */
   status?: string | undefined;
   /** `true` for templates the send routes can send, `false` for the others. Leave out for both. */
   sendable?: boolean | undefined;
@@ -532,9 +550,9 @@ export interface ListWhatsappTemplatesParams {
 
 /** The body of "Create a WhatsApp template". */
 export type CreateWhatsappTemplateParams = {
-  /** Lowercase letters, digits and underscores, up to 100 characters. */
+  /** Lowercase letters, digits and underscores, up to 100 characters. Spaces around it are ignored. */
   name: string;
-  /** The language code, such as `en_US`. Each translation is a template of its own. */
+  /** The language code, such as `en_US`. Each translation is a template of its own. Spaces around it are ignored. */
   language: string;
   /** `UTILITY`, `MARKETING` or `AUTHENTICATION`. */
   category: 'UTILITY' | 'MARKETING';
@@ -549,53 +567,53 @@ export type CreateWhatsappTemplateParams = {
     header?: {
       /** The header's kind. */
       format: 'TEXT';
-      /** The text, with at most one variable, which can't be at its start or end. */
+      /** The text, with at most one variable, which can't be at its start or end. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
       text: string;
       /** A sample value for the variable, by its name or number. */
       examples?: Record<string, string> | undefined;
     } | {
       /** The header's kind. */
       format: 'IMAGE' | 'VIDEO' | 'DOCUMENT';
-      /** Meta's handle for a sample file. This API can't create one. */
+      /** Meta's handle for a sample file. This API can't create one. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
       exampleMediaHandle: string;
     } | undefined;
     /** The message. */
     body: {
-      /** The text. Variables must be inside it, not at its start or end. */
+      /** The text. Variables must be inside it, not at its start or end. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
       text: string;
       /** A sample value for each variable, by its name or number. */
       examples?: Record<string, string> | undefined;
     };
-    /** Fixed text below the body. */
+    /** Fixed text below the body. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
     footer?: string | undefined;
     /** Up to 10 buttons. */
     buttons?: ({
       /** The button's kind. */
       type: 'QUICK_REPLY';
-      /** The button's label. */
+      /** The button's label. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
       text: string;
     } | {
       /** The button's kind. */
       type: 'PHONE_NUMBER';
-      /** The button's label. */
+      /** The button's label. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
       text: string;
       /** The number to call: 8 to 15 digits, with or without a `+`. */
       phoneNumber: string;
     } | {
       /** The button's kind. */
       type: 'URL';
-      /** The button's label. */
+      /** The button's label. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
       text: string;
-      /** The page to open. It may end with one variable. */
+      /** The page to open. It may end with one variable. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
       url: string;
-      /** A complete sample URL, when the URL has a variable. */
+      /** A complete sample URL, when the URL has a variable. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
       exampleUrl?: string | undefined;
     })[] | undefined;
   };
 } | {
-  /** Lowercase letters, digits and underscores, up to 100 characters. */
+  /** Lowercase letters, digits and underscores, up to 100 characters. Spaces around it are ignored. */
   name: string;
-  /** The language code, such as `en_US`. Each translation is a template of its own. */
+  /** The language code, such as `en_US`. Each translation is a template of its own. Spaces around it are ignored. */
   language: string;
   /** `UTILITY`, `MARKETING` or `AUTHENTICATION`. */
   category: 'AUTHENTICATION';
@@ -609,7 +627,7 @@ export type CreateWhatsappTemplateParams = {
      */
     addSecurityRecommendation?: boolean | undefined;
     /**
-     * The copy button's label.
+     * The copy button's label. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates.
      * @defaultValue 'Copy Code'
      */
     buttonText?: string | undefined;
@@ -618,9 +636,9 @@ export type CreateWhatsappTemplateParams = {
 
 /** The body of "Create a webhook endpoint". */
 export interface CreateWebhookEndpointParams {
-  /** A name for the endpoint, 1 to 80 characters. */
+  /** A name for the endpoint, 1 to 80 characters. Spaces around it are ignored. Can't be blank, or contain control characters or unpaired surrogates. */
   name: string;
-  /** Where to send events: a public `https://` URL on port 443, without a username, password or `#fragment`. */
+  /** Where to send events: a public `https://` URL on port 443, without a username, password or `#fragment`. Spaces around it are ignored. */
   url: string;
   /** The events to receive. `message.*` events also need the `messages:read` scope. */
   events: WebhookEventType[];
@@ -667,9 +685,9 @@ export interface WebhookEndpointWithSecret {
 
 /** The body of "Update a webhook endpoint". */
 export interface UpdateWebhookEndpointParams {
-  /** A name for the endpoint, 1 to 80 characters. */
+  /** A name for the endpoint, 1 to 80 characters. Spaces around it are ignored. Can't be blank, or contain control characters or unpaired surrogates. */
   name?: string | undefined;
-  /** Where to send events: a public `https://` URL on port 443, without a username, password or `#fragment`. */
+  /** Where to send events: a public `https://` URL on port 443, without a username, password or `#fragment`. Spaces around it are ignored. */
   url?: string | undefined;
   /** The events to receive. `message.*` events also need the `messages:read` scope. */
   events?: WebhookEventType[] | undefined;
