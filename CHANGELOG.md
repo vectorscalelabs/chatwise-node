@@ -9,4 +9,4 @@ The first version.
 - A client for every route of the Chatwise API: conversations, messages, WhatsApp templates, webhook endpoints, deliveries and event types.
 - Lists you can iterate over or read page by page.
 - Typed errors, timeouts, abort signals, and retries only where repeating a request is safe.
-- `verifyWebhook`, which checks a webhook's signature and returns a typed event.
+- `verifyWebhook`, which checks a webhook's signature and returns a typed event: messages received, sent, delivered, read and failed, and comments on Instagram posts.

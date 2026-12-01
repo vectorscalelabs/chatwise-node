@@ -43,7 +43,8 @@ async function refusal(options: Partial<Parameters<typeof verifyWebhook>[0]>): P
 }
 
 describe('verifyWebhook with requests the API signed', () => {
-  assert.ok(vectors.length >= 15 && published.length >= 2);
+  assert.ok(vectors.length >= 19 && published.length >= 2);
+  assert.deepEqual(Object.keys(spec.webhooks).filter((type) => !vectors.some(({ headers }) => headers['X-Chatwise-Event'] === type)), []);
 
   for (const vector of [...vectors, ...published]) {
     const { name, secret, previousSecret, headers, body } = vector;

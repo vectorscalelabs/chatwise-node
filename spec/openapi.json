@@ -4168,7 +4168,8 @@
                         "lastFailureAt": null,
                         "consecutiveFailures": 0,
                         "disabledAt": null,
-                        "disabledReason": null
+                        "disabledReason": null,
+                        "backoffUntil": null
                       },
                       "createdAt": "2026-11-02T10:00:00.000Z",
                       "updatedAt": "2026-11-12T09:21:08.000Z"
@@ -4455,6 +4456,19 @@
                                 "null"
                               ],
                               "description": "Why Chatwise disabled it."
+                            },
+                            "backoffUntil": {
+                              "anyOf": [
+                                {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "description": "Until when Chatwise sends it nothing, because it is unavailable. Null when it isn't waiting. ISO 8601, in UTC."
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "Until when Chatwise sends it nothing, because it is unavailable. Null when it isn't waiting. ISO 8601, in UTC."
                             }
                           },
                           "required": [
@@ -4462,7 +4476,8 @@
                             "lastFailureAt",
                             "consecutiveFailures",
                             "disabledAt",
-                            "disabledReason"
+                            "disabledReason",
+                            "backoffUntil"
                           ],
                           "description": "How its deliveries are going."
                         },
@@ -4516,7 +4531,8 @@
                       "lastFailureAt": null,
                       "consecutiveFailures": 0,
                       "disabledAt": null,
-                      "disabledReason": null
+                      "disabledReason": null,
+                      "backoffUntil": null
                     },
                     "createdAt": "2026-11-02T10:00:00.000Z",
                     "updatedAt": "2026-11-02T10:00:00.000Z",
@@ -4725,7 +4741,8 @@
                       "lastFailureAt": null,
                       "consecutiveFailures": 0,
                       "disabledAt": null,
-                      "disabledReason": null
+                      "disabledReason": null,
+                      "backoffUntil": null
                     },
                     "createdAt": "2026-11-02T10:00:00.000Z",
                     "updatedAt": "2026-11-12T09:21:08.000Z"
@@ -4850,7 +4867,7 @@
         ],
         "operationId": "updateWebhookEndpoint",
         "summary": "Update a webhook endpoint",
-        "description": "Changes an endpoint. Send only the fields to change, at least one.\n\n- `status: PAUSED` stops new deliveries: what happens while it is paused isn't sent. Deliveries already waiting are sent once it is active again.\n- `status: ACTIVE` resumes it, also after Chatwise disabled it, and clears its failure count.\n- Removing an event cancels its deliveries that weren't sent yet. Changing `accountIds` cancels none.\n- A new `url` also receives the deliveries that were already waiting.",
+        "description": "Changes an endpoint. Send only the fields to change, at least one.\n\n- `status: PAUSED` stops new deliveries: what happens while it is paused isn't sent. Deliveries already waiting are sent once it is active again.\n- `status: ACTIVE` resumes it, also after Chatwise disabled it, and clears its failures and any wait (`health.backoffUntil`). A new `url` clears them too.\n- Removing an event cancels its deliveries that weren't sent yet. Changing `accountIds` cancels none.\n- A new `url` also receives the deliveries that were already waiting.",
         "security": [
           {
             "apiKey": [
@@ -4976,7 +4993,8 @@
                       "lastFailureAt": null,
                       "consecutiveFailures": 0,
                       "disabledAt": null,
-                      "disabledReason": null
+                      "disabledReason": null,
+                      "backoffUntil": null
                     },
                     "createdAt": "2026-11-02T10:00:00.000Z",
                     "updatedAt": "2026-11-13T11:20:00.000Z"
@@ -5322,7 +5340,7 @@
         ],
         "operationId": "testWebhookEndpoint",
         "summary": "Send a test event",
-        "description": "Sends a signed [`webhook.test`](/docs/webhooks/events/webhook-test) event now and answers with what your endpoint did. It also works while the endpoint is paused. Tests aren't retried and don't appear in the delivery log.",
+        "description": "Sends a signed [`webhook.test`](/docs/webhooks/events/webhook-test) event now and answers with what your endpoint did. It also works while the endpoint is paused. Tests aren't retried and don't appear in the delivery log. If Chatwise is waiting before it tries the endpoint again (`health.backoffUntil`), a test that succeeds ends the wait.",
         "security": [
           {
             "apiKey": [
@@ -6213,7 +6231,7 @@
         ],
         "operationId": "redeliverWebhookDelivery",
         "summary": "Redeliver",
-        "description": "Sends a delivery again, with the same event id, starting from its first attempt. It can be delivered, failed, cancelled or waiting for a retry. A delivery to a paused or disabled endpoint waits until the endpoint is active.",
+        "description": "Sends a delivery again, with the same event id, starting from its first attempt. It can be delivered, failed, cancelled or waiting for a retry. A delivery to a paused or disabled endpoint waits until the endpoint is active. If Chatwise was waiting before it tries the endpoint again, the wait ends.",
         "security": [
           {
             "apiKey": [
@@ -6345,6 +6363,9 @@
                   },
                   "REDELIVER_REMOVED": {
                     "$ref": "#/components/examples/REDELIVER_REMOVED"
+                  },
+                  "REDELIVER_COMMENT_REMOVED": {
+                    "$ref": "#/components/examples/REDELIVER_COMMENT_REMOVED"
                   }
                 }
               }
@@ -6456,7 +6477,7 @@
         ],
         "operationId": "listWebhookEventTypes",
         "summary": "List event types",
-        "description": "Lists the events an endpoint can subscribe to and the channels each covers. Some are listed before they are sent: see [events](/docs/webhooks/events).",
+        "description": "Lists the events an endpoint can subscribe to and the channels each covers. Each has [its own page](/docs/webhooks/events).",
         "security": [
           {
             "apiKey": [
@@ -6536,7 +6557,7 @@
                     },
                     {
                       "type": "message.sent",
-                      "description": "The workspace sent a message: from the dashboard, the mobile app, the API, MCP, a flow, Comment to DM, or the native WhatsApp Business or Instagram app.",
+                      "description": "The workspace sent a message: from the dashboard, the mobile app, the API, MCP, a flow, Comment to DM, Website Chat's AI agent, or the native WhatsApp Business, Instagram or Messenger app.",
                       "channels": [
                         "WHATSAPP",
                         "INSTAGRAM",
@@ -6890,8 +6911,8 @@
       "post": {
         "operationId": "onMessageSent",
         "summary": "The workspace sent a message",
-        "description": "**Coming soon.** Endpoints can subscribe to this event, but nothing is sent for it yet, and its payload may change before it is.\n\nThe workspace sent a message: from the dashboard, the mobile app, the API, MCP, a flow, Comment to DM, or the native WhatsApp Business or Instagram app.",
-        "x-status": "coming-soon",
+        "description": "The workspace sent a message: from the dashboard, the mobile app, the API, MCP, a flow, Comment to DM, Website Chat's AI agent, or the native WhatsApp Business, Instagram or Messenger app.\n\nSent when a message from the workspace is saved: after the channel accepted it, or when the channel reports a message sent in its own app. On WhatsApp that needs a number that is also used in the WhatsApp Business app.\n\nIt says the channel accepted the message, not that it arrived: see [message.delivered](/docs/webhooks/events/message-delivered) and [message.failed](/docs/webhooks/events/message-failed). A send the channel refuses makes no event.\n\nNot sent for reactions, edits, system messages or imported history, or when the message was deleted or hidden before the event was prepared. `text` is null for WhatsApp authentication templates.",
+        "x-status": "available",
         "x-channels": [
           "WHATSAPP",
           "INSTAGRAM",
@@ -7054,7 +7075,7 @@
               "example": {
                 "id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
                 "type": "message.sent",
-                "timestamp": "2026-11-12T09:25:36.000Z",
+                "timestamp": "2026-11-12T09:31:02.000Z",
                 "apiVersion": "2026-12-01",
                 "workspaceId": "42",
                 "data": {
@@ -7113,8 +7134,8 @@
       "post": {
         "operationId": "onMessageDelivered",
         "summary": "A message was delivered",
-        "description": "**Coming soon.** Endpoints can subscribe to this event, but nothing is sent for it yet, and its payload may change before it is.\n\nThe channel reported an outgoing message was delivered.",
-        "x-status": "coming-soon",
+        "description": "The channel reported an outgoing message was delivered.\n\nSent once for each message the workspace sent, when the channel first reports it. `timestamp` is when that happened. The statuses of a message can arrive in any order, and some never do.\n\nSome channels report everything up to a point at once. Each message it covers makes an event, if it was sent in the 7 days before.",
+        "x-status": "available",
         "x-channels": [
           "WHATSAPP",
           "MESSENGER"
@@ -7275,7 +7296,7 @@
               "example": {
                 "id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
                 "type": "message.delivered",
-                "timestamp": "2026-11-12T09:25:36.000Z",
+                "timestamp": "2026-11-12T09:31:04.000Z",
                 "apiVersion": "2026-12-01",
                 "workspaceId": "42",
                 "data": {
@@ -7334,8 +7355,8 @@
       "post": {
         "operationId": "onMessageRead",
         "summary": "A message was read",
-        "description": "**Coming soon.** Endpoints can subscribe to this event, but nothing is sent for it yet, and its payload may change before it is.\n\nThe channel reported the customer read an outgoing message.",
-        "x-status": "coming-soon",
+        "description": "The channel reported the customer read an outgoing message.\n\nSent once for each message the workspace sent, when the channel first reports it. `timestamp` is when that happened. The statuses of a message can arrive in any order, and some never do.\n\nSome channels report everything up to a point at once. Each message it covers makes an event, if it was sent in the 7 days before.\n\nChannels report a message read only when the customer's settings allow it. On WhatsApp, read receipts can be off.",
+        "x-status": "available",
         "x-channels": [
           "WHATSAPP",
           "INSTAGRAM",
@@ -7497,7 +7518,7 @@
               "example": {
                 "id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
                 "type": "message.read",
-                "timestamp": "2026-11-12T09:25:36.000Z",
+                "timestamp": "2026-11-12T09:33:10.000Z",
                 "apiVersion": "2026-12-01",
                 "workspaceId": "42",
                 "data": {
@@ -7556,8 +7577,8 @@
       "post": {
         "operationId": "onMessageFailed",
         "summary": "A message couldn't be delivered",
-        "description": "**Coming soon.** Endpoints can subscribe to this event, but nothing is sent for it yet, and its payload may change before it is.\n\nThe channel reported an outgoing message could not be delivered.",
-        "x-status": "coming-soon",
+        "description": "The channel reported an outgoing message could not be delivered.\n\nSent once for each message the workspace sent, when the channel first reports it. `timestamp` is when that happened. The statuses of a message can arrive in any order, and some never do.\n\n`error` is what WhatsApp reported. Its codes are in [Meta's documentation](https://developers.facebook.com/docs/whatsapp/cloud-api/support/error-codes).\n\nA send the channel refuses outright makes no event: the request that sent it fails instead.",
+        "x-status": "available",
         "x-channels": [
           "WHATSAPP"
         ],
@@ -7695,12 +7716,52 @@
                           }
                         ],
                         "description": "The account the conversation is on, such as a WhatsApp number or an Instagram account."
+                      },
+                      "error": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "code": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The channel's error code, such as `131026` on WhatsApp."
+                              },
+                              "title": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "What the channel calls the error."
+                              },
+                              "details": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "What the channel says about it."
+                              }
+                            },
+                            "required": [
+                              "code",
+                              "title",
+                              "details"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "Why it couldn't be delivered, as the channel reported it. Null when it gave no reason."
                       }
                     },
                     "required": [
                       "message",
                       "conversation",
-                      "account"
+                      "account",
+                      "error"
                     ],
                     "description": "What happened."
                   }
@@ -7717,7 +7778,7 @@
               "example": {
                 "id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
                 "type": "message.failed",
-                "timestamp": "2026-11-12T09:25:36.000Z",
+                "timestamp": "2026-11-12T09:31:05.000Z",
                 "apiVersion": "2026-12-01",
                 "workspaceId": "42",
                 "data": {
@@ -7749,6 +7810,11 @@
                   "account": {
                     "id": "11",
                     "channel": "WHATSAPP"
+                  },
+                  "error": {
+                    "code": "131026",
+                    "title": "Message undeliverable",
+                    "details": "Message Undeliverable."
                   }
                 }
               }
@@ -7776,8 +7842,8 @@
       "post": {
         "operationId": "onCommentReceived",
         "summary": "Someone commented on a post",
-        "description": "**Coming soon.** Endpoints can subscribe to this event, but nothing is sent for it yet, and its payload may change before it is.\n\nSomeone commented on a post of a connected Instagram account.",
-        "x-status": "coming-soon",
+        "description": "Someone commented on a post of a connected Instagram account.\n\nSent for each comment, and each reply to a comment, on a connected Instagram account's posts and reels. Not for what the account itself writes, nor for imported comments.\n\nNot sent when the comment was hidden before the event was prepared. An edit makes no event, unless the comment was first stored in the 10 minutes before. Chatwise isn't told of deletions.",
+        "x-status": "available",
         "x-channels": [
           "INSTAGRAM"
         ],
@@ -7876,8 +7942,119 @@
                   },
                   "data": {
                     "type": "object",
-                    "properties": {},
-                    "additionalProperties": true,
+                    "properties": {
+                      "comment": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The comment's id on Instagram."
+                          },
+                          "text": {
+                            "type": "string",
+                            "description": "The comment. Empty for one without text, such as a GIF."
+                          },
+                          "parentCommentId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The comment this one replies to. Null for a comment on the post itself."
+                          },
+                          "author": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "The commenter's id on Instagram."
+                              },
+                              "username": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The commenter's username, when Instagram gives it."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "username"
+                            ],
+                            "description": "Who wrote it."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When it was written, or when it reached Chatwise if Instagram doesn't say. ISO 8601, in UTC."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "text",
+                          "parentCommentId",
+                          "author",
+                          "createdAt"
+                        ],
+                        "description": "The comment."
+                      },
+                      "post": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The post's id on Instagram."
+                          },
+                          "type": {
+                            "type": "string",
+                            "description": "`IMAGE`, `VIDEO` or `CAROUSEL_ALBUM`."
+                          },
+                          "caption": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The post's caption, if any."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "type",
+                          "caption"
+                        ],
+                        "description": "The post it is on."
+                      },
+                      "account": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "The account's id. The same as in `accountIds`."
+                              },
+                              "channel": {
+                                "type": "string",
+                                "const": "INSTAGRAM",
+                                "description": "Always `INSTAGRAM`."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "channel"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The Instagram account whose post it is."
+                      }
+                    },
+                    "required": [
+                      "comment",
+                      "post",
+                      "account"
+                    ],
                     "description": "What happened."
                   }
                 },
@@ -7896,7 +8073,27 @@
                 "timestamp": "2026-11-12T09:25:36.000Z",
                 "apiVersion": "2026-12-01",
                 "workspaceId": "42",
-                "data": {}
+                "data": {
+                  "comment": {
+                    "id": "17900000000000001",
+                    "text": "Is this available in blue?",
+                    "parentCommentId": null,
+                    "author": {
+                      "id": "17841400000000002",
+                      "username": "asha.example"
+                    },
+                    "createdAt": "2026-11-12T09:25:36.000Z"
+                  },
+                  "post": {
+                    "id": "17900000000000003",
+                    "type": "IMAGE",
+                    "caption": "New colours are here."
+                  },
+                  "account": {
+                    "id": "12",
+                    "channel": "INSTAGRAM"
+                  }
+                }
               }
             }
           }
@@ -8661,6 +8858,19 @@
                   "null"
                 ],
                 "description": "Why Chatwise disabled it."
+              },
+              "backoffUntil": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "Until when Chatwise sends it nothing, because it is unavailable. Null when it isn't waiting. ISO 8601, in UTC."
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "Until when Chatwise sends it nothing, because it is unavailable. Null when it isn't waiting. ISO 8601, in UTC."
               }
             },
             "required": [
@@ -8668,7 +8878,8 @@
               "lastFailureAt",
               "consecutiveFailures",
               "disabledAt",
-              "disabledReason"
+              "disabledReason",
+              "backoffUntil"
             ],
             "description": "How its deliveries are going."
           },
@@ -8934,7 +9145,7 @@
                 "type": "null"
               }
             ],
-            "description": "The event's `data`. Null until the event is prepared, and once its message was unsent, deleted or hidden."
+            "description": "The event's `data`. Null until the event is prepared, and once its message was unsent, deleted or hidden, or its comment hidden or no longer stored."
           },
           "attemptLog": {
             "type": "array",
@@ -9470,6 +9681,14 @@
           "object": "Webhook delivery",
           "field": "id",
           "message": "The message was unsent, deleted or hidden, so it can't be sent again."
+        }
+      },
+      "REDELIVER_COMMENT_REMOVED": {
+        "summary": "It is for a comment that was hidden since, or whose account is no longer the workspace's.",
+        "value": {
+          "object": "Webhook delivery",
+          "field": "id",
+          "message": "The comment was hidden or is no longer stored, so it can't be sent again."
         }
       }
     }

@@ -289,6 +289,14 @@ export function handle(event: WebhookEvent): string {
       const { message, conversation } = event.data;
       return `${conversation.participant.name ?? 'Someone'} on ${message.channel}: ${message.text ?? message.type}`;
     }
+    case 'message.failed': {
+      const { message, error } = event.data;
+      return `${message.id} wasn't delivered: ${error?.title ?? error?.code ?? 'no reason given'}`;
+    }
+    case 'comment.received': {
+      const { comment, post } = event.data;
+      return `${comment.author.username ?? 'Someone'} commented on ${post.id}: ${comment.text}`;
+    }
     case 'webhook.test':
       return event.data.message;
     default:
@@ -307,17 +315,17 @@ console.log(handle({
 }));
 ```
 
-| Event | When it is sent | |
+| Event | When it is sent | `data` |
 | --- | --- | --- |
-| `message.received` | A customer sent a message, on any channel. | Available |
-| `message.sent` | The workspace sent a message. | Coming soon |
-| `message.delivered` | An outgoing message was delivered. | Coming soon |
-| `message.read` | The customer read an outgoing message. | Coming soon |
-| `message.failed` | An outgoing message couldn't be delivered. | Coming soon |
-| `comment.received` | Someone commented on a post of a connected Instagram account. | Coming soon |
-| `webhook.test` | You sent a test event. | Available |
+| `message.received` | A customer sent a message, on any channel. | `message`, `conversation`, `account` |
+| `message.sent` | The workspace sent a message, and the channel accepted it. | `message`, `conversation`, `account` |
+| `message.delivered` | The channel says that a message from the workspace was delivered. | `message`, `conversation`, `account` |
+| `message.read` | The channel says that the customer read it. | `message`, `conversation`, `account` |
+| `message.failed` | The channel says that it couldn't be delivered. | `message`, `conversation`, `account`, `error` |
+| `comment.received` | Someone commented on a post of a connected Instagram account. | `comment`, `post`, `account` |
+| `webhook.test` | You sent a test event. | `endpointId`, `message` |
 
-You can subscribe to an event that is coming soon, but nothing is sent for it yet, and its payload may change before it is.
+Each [event's page](https://chatwise.so/docs/webhooks/events) says when exactly it is sent, and when not. **Don't rely on the order.** A message's events can arrive in any order, and some never do: `message.read` can come before `message.delivered`, or not at all, when the customer turned read receipts off.
 
 ### Test, rotate and redeliver
 
@@ -342,9 +350,10 @@ for await (const delivery of chatwise.webhookDeliveries.list(endpointId, { statu
   await chatwise.webhookDeliveries.redeliver(delivery.id);
 }
 
-// How its deliveries are going.
+// How its deliveries are going. Chatwise leaves an endpoint that is unavailable alone for a while: until
+// backoffUntil, which is null when it isn't waiting. A test that succeeds ends the wait.
 const { status, health } = await chatwise.webhookEndpoints.get(endpointId);
-console.log(status, health.consecutiveFailures, health.lastSuccessAt);
+console.log(status, health.consecutiveFailures, health.lastSuccessAt, health.backoffUntil);
 
 // Pause it, and delete it.
 await chatwise.webhookEndpoints.update(endpointId, { status: 'PAUSED' });

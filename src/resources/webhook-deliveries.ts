@@ -31,7 +31,9 @@ export class WebhookDeliveries {
   }
 
   /**
-   * Sends a delivery again, with the same event id, starting from its first attempt.
+   * Sends a delivery again, with the same event id, starting from its first attempt. If Chatwise was
+   * waiting before it tries the endpoint again, the wait ends. A `BadRequestError` says that it can't be
+   * sent again: its message was unsent, deleted or hidden, or its comment hidden or no longer stored.
    *
    * Scope: `webhooks:write`, and `messages:read` if it is for a `message.*` event.
    */

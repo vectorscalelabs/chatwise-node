@@ -30,6 +30,7 @@ export type { CreateWhatsappTemplateOptions, WhatsappTemplates } from './resourc
 export type {
   Channel,
   CommentReceivedEvent,
+  CommentReceivedEventData,
   Conversation,
   ConversationStatus,
   CreateWebhookEndpointParams,
@@ -47,6 +48,7 @@ export type {
   MessageDirection,
   MessageEventData,
   MessageFailedEvent,
+  MessageFailedEventData,
   MessageReadEvent,
   MessageReceivedEvent,
   MessageSentEvent,

@@ -2,7 +2,8 @@
 import type { IncomingMessage } from 'node:http';
 import {
   APIError, Chatwise, RateLimitError, verifyWebhook, WebhookVerificationError,
-  type Conversation, type FetchLike, type KnownWebhookEventType, type Message, type MessageReceivedEvent, type Page, type PagePromise,
+  type CommentReceivedEventData, type Conversation, type FetchLike, type KnownWebhookEventType, type Message, type MessageEventData,
+  type MessageFailedEventData, type MessageReceivedEvent, type Page, type PagePromise,
   type UnknownWebhookEvent, type WebhookEndpoint, type WebhookEvent, type WebhookEventType, type WebhookHeaders, type WhatsappTemplate,
   type WhatsappTemplateComponent,
 } from '@chatwise/node';
@@ -114,6 +115,11 @@ export async function endpoints(chatwise: Chatwise) {
   const endpoint = await chatwise.webhookEndpoints.get(created.id);
   // @ts-expect-error: a secret is returned only once
   void endpoint.signingSecret;
+  for (const { health } of [endpoint, created, ...await chatwise.webhookEndpoints.list()]) {
+    same<typeof health.backoffUntil, string | null>(true);
+    // @ts-expect-error: it is a time, and null when Chatwise isn't waiting
+    void health.backoffUntil.length;
+  }
   // What was read can be sent back.
   await chatwise.webhookEndpoints.update(endpoint.id, { events: [...endpoint.events, 'message.sent'], accountIds: endpoint.accountIds, status: 'PAUSED' });
   const type: WebhookEventType = 'message.received' satisfies KnownWebhookEventType;
@@ -132,11 +138,32 @@ export function handle(event: WebhookEvent): string {
     case 'message.sent':
     case 'message.delivered':
     case 'message.read':
-    case 'message.failed':
+      same<typeof event.data, MessageEventData>(true);
+      // @ts-expect-error: only a message that failed has an error
+      void event.data.error;
       return event.data.message.id;
-    case 'comment.received':
-      same<typeof event.data, Record<string, unknown>>(true);
-      return '';
+    case 'message.failed': {
+      same<typeof event.data, MessageFailedEventData>(true);
+      const { error, message, conversation, account } = event.data;
+      same<typeof error, { code: string | null; title: string | null; details: string | null } | null>(true);
+      // @ts-expect-error: the channel may have given no reason
+      void error.code;
+      // What handles any message's data takes a failed one's too.
+      const any: MessageEventData = event.data;
+      return `${any.message.id} ${message.id} ${conversation.id} ${account?.channel ?? ''} ${error?.title ?? error?.code ?? error?.details ?? ''}`;
+    }
+    case 'comment.received': {
+      same<typeof event.data, CommentReceivedEventData>(true);
+      const { comment, post, account } = event.data;
+      same<typeof comment, { id: string; text: string; parentCommentId: string | null; author: { id: string; username: string | null }; createdAt: string }>(true);
+      same<typeof post, { id: string; type: string; caption: string | null }>(true);
+      same<typeof account, { id: string; channel: 'INSTAGRAM' } | null>(true);
+      // @ts-expect-error: the account may have been disconnected
+      void account.id;
+      // @ts-expect-error: a comment is not a message
+      void event.data.message;
+      return comment.parentCommentId ?? comment.author.username ?? post.caption ?? '';
+    }
     case 'webhook.test':
       return event.data.endpointId;
     default: {

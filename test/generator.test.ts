@@ -76,22 +76,26 @@ describe('the generated types', () => {
   it('give an event with data of its own a name for it', () => {
     const data = (copy: typeof spec, type: string) => copy.webhooks[type].post.requestBody.content['application/json'].schema.properties.data;
     const { code, refusal } = generate((copy) => {
-      data(copy, 'message.failed').properties.error = {
+      data(copy, 'message.read').properties.by = {
         anyOf: [{ type: 'object', properties: { code: { type: 'integer' }, title: { type: 'string' } }, required: ['code', 'title'] }, { type: 'null' }],
       };
-      data(copy, 'message.failed').required.push('error');
-      copy.webhooks['comment.received'].post.requestBody.content['application/json'].schema.properties.data = {
-        type: 'object', properties: { comment: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } }, required: ['comment'],
-      };
+      data(copy, 'message.read').required.push('by');
     });
     assert.equal(refusal, undefined);
     assertOnlyTypes(code!);
-    for (const [event, name] of [['MessageReceived', 'Message'], ['MessageSent', 'Message'], ['MessageRead', 'Message'], ['MessageFailed', 'MessageFailed'],
-      ['CommentReceived', 'CommentReceived'], ['WebhookTest', 'WebhookTest']]) {
+    for (const [event, name] of [['MessageReceived', 'Message'], ['MessageSent', 'Message'], ['MessageDelivered', 'Message'], ['MessageRead', 'MessageRead'],
+      ['MessageFailed', 'MessageFailed'], ['CommentReceived', 'CommentReceived'], ['WebhookTest', 'WebhookTest']]) {
       assert.match(code!, new RegExp(`export interface ${event}Event \\{\n(  .*\n)*  data: ${name}EventData;\n`));
       assert.equal(code!.match(new RegExp(`^export interface ${name}EventData `, 'gm'))?.length, 1);
     }
-    assert.match(code!, /export interface MessageFailedEventData \{(.|\n)*?\n {2}error: \{\n(.|\n)*?\n {2}\} \| null;\n\}/);
+    assert.match(code!, /export interface MessageReadEventData \{(.|\n)*?\n {2}by: \{\n(.|\n)*?\n {2}\} \| null;\n\}/);
+  });
+
+  it('say of an event that it is coming, until it is sent', () => {
+    const soon = (code?: string) => code?.match(/coming soon/gi)?.length ?? 0;
+    assert.equal(soon(generate(() => undefined).code), Object.values<any>(spec.webhooks).filter(({ post }) => post['x-status'] !== 'available').length); // eslint-disable-line @typescript-eslint/no-explicit-any
+    const { code } = generate((copy) => { copy.webhooks['message.read'].post['x-status'] = 'coming-soon'; });
+    assert.match(code!, /^ \* - `message\.read` \(coming soon: nothing is sent for it yet\)$/m);
   });
 
   const END = `*/ ${CODE}; /*`;

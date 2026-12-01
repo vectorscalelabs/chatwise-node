@@ -64,12 +64,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W105",
         "webhook-timestamp": "1796040005",
-        "webhook-signature": "v1,w6+GfmAM3HgZzln9eXFgW2tW0AdGZTFltBFon0yZ0EE=",
+        "webhook-signature": "v1,8nxloq6+t043eNWrNgKtQ5EewBucmYtOe3yaKFMeW2c=",
         "X-Chatwise-Event": "message.failed",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000005",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W105\",\"type\":\"message.failed\",\"timestamp\":\"2026-11-30T12:00:03.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W105\",\"type\":\"message.failed\",\"timestamp\":\"2026-11-30T12:00:03.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"},\"error\":{\"code\":\"131026\",\"title\":\"Message undeliverable\",\"details\":\"Message Undeliverable.\"}}}"
     },
     {
       "name": "comment.received",
@@ -78,12 +78,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W106",
         "webhook-timestamp": "1796040006",
-        "webhook-signature": "v1,Smgxb2/RMF4LYwqID7kuNonxHR58tiIF/MKcD9UEbk8=",
+        "webhook-signature": "v1,J5UkgwkiQbu8T8OluY6+JfIXkc+p7dIfVlNUrv9YNBc=",
         "X-Chatwise-Event": "comment.received",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000006",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W106\",\"type\":\"comment.received\",\"timestamp\":\"2026-11-30T12:00:04.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W106\",\"type\":\"comment.received\",\"timestamp\":\"2026-11-30T12:00:04.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"comment\":{\"id\":\"17900000000000001\",\"text\":\"Is this available in blue?\",\"parentCommentId\":null,\"author\":{\"id\":\"17841400000000002\",\"username\":\"asha.example\"},\"createdAt\":\"2026-11-12T09:25:36.000Z\"},\"post\":{\"id\":\"17900000000000003\",\"type\":\"IMAGE\",\"caption\":\"New colours are here.\"},\"account\":{\"id\":\"12\",\"channel\":\"INSTAGRAM\"}}}"
     },
     {
       "name": "webhook.test",
@@ -211,6 +211,62 @@
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
       "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W115\",\"type\":\"conversation.assigned\",\"timestamp\":\"2026-11-30T12:00:13.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"conversation\":{\"id\":\"9223372036854775807\",\"newField\":[1,{\"deep\":true}]}}}"
+    },
+    {
+      "name": "a failure without a reason",
+      "secret": "whsec_bWFkZS11cC1zZWNyZXQtZm9yLXRlc3RzLW9ubHktMDA=",
+      "headers": {
+        "Content-Type": "application/json",
+        "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W116",
+        "webhook-timestamp": "1796040016",
+        "webhook-signature": "v1,f9S+XwQRSMA7vhCpg1Tk0RSTakRL//ogOBwQ6fq21/M=",
+        "X-Chatwise-Event": "message.failed",
+        "X-Chatwise-Delivery": "wd_00000000000000000000000000000016",
+        "User-Agent": "Chatwise-Webhooks/1.0"
+      },
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W116\",\"type\":\"message.failed\",\"timestamp\":\"2026-11-30T12:00:14.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"},\"error\":null}}"
+    },
+    {
+      "name": "a failure with part of a reason",
+      "secret": "whsec_bWFkZS11cC1zZWNyZXQtZm9yLXRlc3RzLW9ubHktMDA=",
+      "headers": {
+        "Content-Type": "application/json",
+        "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W117",
+        "webhook-timestamp": "1796040017",
+        "webhook-signature": "v1,7iLz2/UuHLeUIUx+ewtZHGXsFC+5ppqncjsMsUeoa74=",
+        "X-Chatwise-Event": "message.failed",
+        "X-Chatwise-Delivery": "wd_00000000000000000000000000000017",
+        "User-Agent": "Chatwise-Webhooks/1.0"
+      },
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W117\",\"type\":\"message.failed\",\"timestamp\":\"2026-11-30T12:00:15.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"},\"error\":{\"code\":\"131000\",\"title\":null,\"details\":null}}}"
+    },
+    {
+      "name": "a reply to a comment, on a post without a caption",
+      "secret": "whsec_bWFkZS11cC1zZWNyZXQtZm9yLXRlc3RzLW9ubHktMDA=",
+      "headers": {
+        "Content-Type": "application/json",
+        "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W118",
+        "webhook-timestamp": "1796040018",
+        "webhook-signature": "v1,Nmv22LzDzpNT/3sCYNCAD00eAZZ0/D8tdEjqu7wX/os=",
+        "X-Chatwise-Event": "comment.received",
+        "X-Chatwise-Delivery": "wd_00000000000000000000000000000018",
+        "User-Agent": "Chatwise-Webhooks/1.0"
+      },
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W118\",\"type\":\"comment.received\",\"timestamp\":\"2026-11-30T12:00:16.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"comment\":{\"id\":\"17900000000000001\",\"text\":\"Is this available in blue?\",\"parentCommentId\":\"17900000000000009\",\"author\":{\"id\":\"17841400000000002\",\"username\":null},\"createdAt\":\"2026-11-12T09:25:36.000Z\"},\"post\":{\"id\":\"17900000000000003\",\"type\":\"IMAGE\",\"caption\":null},\"account\":{\"id\":\"12\",\"channel\":\"INSTAGRAM\"}}}"
+    },
+    {
+      "name": "a comment of an account that was disconnected, without text",
+      "secret": "whsec_bWFkZS11cC1zZWNyZXQtZm9yLXRlc3RzLW9ubHktMDA=",
+      "headers": {
+        "Content-Type": "application/json",
+        "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W119",
+        "webhook-timestamp": "1796040019",
+        "webhook-signature": "v1,Hfc8SFJ14InbYOTJ7Kkt+LKoa8w/9vj/XE/0x2oOUqw=",
+        "X-Chatwise-Event": "comment.received",
+        "X-Chatwise-Delivery": "wd_00000000000000000000000000000019",
+        "User-Agent": "Chatwise-Webhooks/1.0"
+      },
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W119\",\"type\":\"comment.received\",\"timestamp\":\"2026-11-30T12:00:17.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"comment\":{\"id\":\"17900000000000001\",\"text\":\"\",\"parentCommentId\":null,\"author\":{\"id\":\"17841400000000002\",\"username\":\"asha.example\"},\"createdAt\":\"2026-11-12T09:25:36.000Z\"},\"post\":{\"id\":\"17900000000000003\",\"type\":\"IMAGE\",\"caption\":\"New colours are here.\"},\"account\":null}}"
     }
   ]
 }

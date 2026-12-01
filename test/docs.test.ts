@@ -93,8 +93,12 @@ async function checkReceiver(post: (body: string, headers: Record<string, string
   assert.deepEqual(await post(large, headers(large)), { status: 204, text: '' });
 
   const body = JSON.stringify(event);
-  for (const unknown of ['{"id":"evt_1","type":"something.new","data":{}}', '{"id":"evt_1","type":"comment.received","data":{}}']) {
-    assert.equal((await post(unknown, headers(unknown))).status, 204);
+  // Every event, and one that is not known yet.
+  const all = Object.values<any>(spec.webhooks).map((webhook) => webhook.post.requestBody.content['application/json'].example); // eslint-disable-line @typescript-eslint/no-explicit-any
+  assert.ok(all.length >= 7);
+  for (const other of [...all, { id: 'evt_1', type: 'something.new', data: {} }]) {
+    const text = JSON.stringify(other);
+    assert.equal((await post(text, headers(text))).status, 204, other.type);
   }
   assert.deepEqual(await post(body.replace('blue', 'read'), headers(body)), { status: 400, text: 'signature_mismatch' });
   assert.deepEqual(await post(body, headers(body, now - 400)), { status: 400, text: 'timestamp_too_old' });
@@ -242,10 +246,14 @@ describe('the README', () => {
     });
   }
 
-  it('says which events are sent today', () => {
-    const rows = [...readme.matchAll(/^\| `([a-z.]+)` \| .* \| (Available|Coming soon) \|$/gm)].map((match) => [match[1], match[2]]);
-    assert.deepEqual(rows, Object.entries<{ post: Record<string, string> }>(spec.webhooks)
-      .map(([type, { post }]) => [type, post['x-status'] === 'available' ? 'Available' : 'Coming soon']));
+  it('has every event with its data, and says which are not sent yet', () => {
+    const rows = [...readme.matchAll(/^\| `([a-z.]+)` \| (.*) \| ((?:`\w+`(?:, )?)+) \|$/gm)]
+      .map(([, type, when, data]) => [type, /coming soon/i.test(when!), [...data!.matchAll(/`(\w+)`/g)].map((match) => match[1])]);
+    assert.deepEqual(rows, Object.entries<any>(spec.webhooks).map(([type, { post }]) => // eslint-disable-line @typescript-eslint/no-explicit-any
+      [type, post['x-status'] !== 'available', Object.keys(post.requestBody.content['application/json'].schema.properties.data.properties)]));
+    // Nothing says it of an event that is sent.
+    const soon = Object.values<any>(spec.webhooks).some(({ post }) => post['x-status'] !== 'available'); // eslint-disable-line @typescript-eslint/no-explicit-any
+    for (const file of ['README.md', 'src/generated/types.ts']) assert.equal(/coming soon/i.test(read(file)), soon, file);
   });
 
   it('has the spec\'s numbers', () => {
