@@ -133,7 +133,7 @@ The answer means the channel accepted the message, not that it was delivered. A 
 | `MEDIA_DOWNLOAD_FAILED` | Call it again after a minute, and the file is downloaded again. For another address, use a new key. |
 | Any other 4xx | Fix what it names first: until then it fails again. Other content, such as another file, needs a new key. |
 
-**An error is about the last request of the call.** If an earlier one got no answer, a 401, 403, 404, 429, `MEDIA_PROCESSING` or `MEDIA_BUSY` doesn't say that nothing was sent, so don't go on with another `idempotencyKey`. The same goes for a new API key, such as after `SEND_NOT_PERMITTED`: first make sure that it wasn't sent.
+**An error is about the last request of the call.** If an earlier one got no answer, a 401, 403, 404 or 429 doesn't say that nothing was sent, so don't go on with another `idempotencyKey`. With a file no error says so while the earlier request is still running, because that one can send the file later: wait a minute and make the call once more first. The same goes for a new API key, such as after `SEND_NOT_PERMITTED`: first make sure that it wasn't sent.
 
 A file can take minutes to prepare. The call waits for it, for ten minutes unless `mediaTimeoutMs` says otherwise: see [retries](#retries-and-timeouts). [examples/reply.ts](https://github.com/vectorscalelabs/chatwise-node/blob/main/examples/reply.ts) answers a message and handles what can go wrong.
 

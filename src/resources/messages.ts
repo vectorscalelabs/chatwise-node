@@ -123,9 +123,9 @@ export class Messages {
    * After `SEND_OUTCOME_UNKNOWN` a repeat sends nothing. The message may have been sent, also if the
    * conversation doesn't show it, so let a person decide whether to send it again with a new key.
    *
-   * An error is about the last request. If an earlier one got no answer, 401, 403, 404, 429,
-   * `MEDIA_PROCESSING` and `MEDIA_BUSY` don't say that nothing was sent, so don't go on with another
-   * `idempotencyKey` or API key.
+   * An error is about the last request. If an earlier one got no answer, 401, 403, 404 and 429 don't say
+   * that nothing was sent, and with a file no error does while that one is still running. So don't go on with
+   * another `idempotencyKey` or API key.
    *
    * Scope: `messages:reply`.
    */
