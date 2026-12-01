@@ -20,7 +20,7 @@
     },
     {
       "name": "Messages",
-      "description": "Read and search messages, and send approved WhatsApp templates."
+      "description": "Read and search messages, download their files, reply in conversations, and send approved WhatsApp templates."
     },
     {
       "name": "WhatsApp templates",
@@ -266,7 +266,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -442,7 +442,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -752,7 +752,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -787,6 +787,507 @@
                     "$ref": "#/components/examples/SERVER_ERROR"
                   }
                 }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "sendReply",
+        "summary": "Reply in a conversation",
+        "description": "Sends a reply in a WhatsApp, Instagram or Messenger conversation, from the account the conversation is on: a text, or on WhatsApp and Instagram a file. A request sends one message. If the conversation's WhatsApp number was disconnected, or it has none, and the workspace has exactly one connected, the reply leaves from that one. The answer means the channel accepted the message, not that it was delivered.\n\nFor a file, give the https address it can be downloaded from, on the usual port and without a redirect or a sign-in. Chatwise downloads it, up to 100 MB, and prepares it for the channel:\n\n- **Images** are JPEG, PNG, WebP, GIF, TIFF or AVIF, and are sent as JPEG or PNG. They can have 50 megapixels as JPEG (24 if progressive), 40 as PNG, 5 as AVIF and 16 otherwise, and are made smaller to fit 5 MB on WhatsApp and 8 MB on Instagram. HEIC isn't taken, and an animation is sent as a still.\n- **Videos** can have pictures of up to 4096 × 2304, and are made smaller to fit 16 MB on WhatsApp and 25 MB on Instagram. Converting one has 4 minutes, which is enough for about a minute of 1080p, or a quarter of one of 4K. An MP4 with H.264 (Main or Baseline profile, without B-frames) and AAC that fits is only copied, so it can be longer.\n- **Audio** is made smaller to fit 16 MB on WhatsApp and 25 MB on Instagram, which is enough for about an hour.\n- **Documents** are sent as they are: on WhatsApp PDF, Word, Excel, PowerPoint and plain text files up to 100 MB, and on Instagram PDFs up to 25 MB. A CSV file is taken only if its server calls it plain text.\n\nThe request waits up to 25 seconds for its file. After that it answers `MEDIA_PROCESSING`, the file is prepared meanwhile, and nothing is sent until you repeat the request. A prepared file that isn't sent is kept for 7 days. A file that couldn't be downloaded or prepared is tried again when you repeat the request after a minute; what the channel doesn't take isn't. A key can send 200 files an hour, and a workspace can have a few in preparation at a time.\n\nThe channels allow replies for 24 hours after the customer's latest message. After that, send a [WhatsApp template](/docs/api/send-whatsapp-template); on Instagram and Messenger, wait until the customer writes again.\n\nUse a new `Idempotency-Key` for each message, and the same one, with the same body, when you repeat a request. For 30 days after the first request a repeat doesn't send the message again: it answers 200 with the first message, `SEND_IN_PROGRESS` while that is being sent and for up to 5 minutes if it was interrupted, or `SEND_OUTCOME_UNKNOWN` if it isn't clear whether it was sent. A repeat that gets 401, 403, 404 or 429 says nothing about the first request. Only what the channel or Chatwise definitely refused is tried again. After a timeout, a dropped connection or a 5xx, repeat the request with the same key rather than a new one.\n\nAn `Idempotency-Key` belongs to the API key it was used with: with another API key, the same request sends another message.\n\nThe reply is sent for the person who created the API key, who must be an admin or owner of the workspace when it is sent. It doesn't mark the conversation read, or assign, resolve or reopen it.\n\nBesides the limit on requests, by default a key can send 60 replies a minute, a workspace 180, and a conversation can get 10 a minute and 60 an hour. The last three count what AI clients send through MCP too, and not what people send in the dashboard. A reply the channel refuses counts. A repeat that isn't sent doesn't, unless it comes while the first request is under way.",
+        "security": [
+          {
+            "apiKey": [
+              "messages:reply"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "messages:reply"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "The conversation's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            },
+            "example": "1234"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A key you choose for this message: 8 to 128 letters, digits, dots, underscores, hyphens or colons.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "example": "reply-5678-1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "type": "string",
+                    "maxLength": 8192,
+                    "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                    "description": "The message. At most 4,096 characters on WhatsApp, 2,000 on Messenger, and 1,000 bytes of UTF-8 on Instagram. Send either this or `media`. Can't be blank, or contain NUL characters or unpaired surrogates."
+                  },
+                  "media": {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "maxLength": 2048,
+                        "format": "uri",
+                        "description": "The https address of the file, which must answer without a redirect or a sign-in."
+                      },
+                      "fileName": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 255,
+                        "pattern": "^[^\\x00]*$",
+                        "description": "The name a document is shown with on WhatsApp, up to 120 characters. Its ending is the document's own. Without it, the one the file's server gives. Word, Excel and PowerPoint files from before 2007 look the same inside, so their name, or the type their server gives, has to say which they are. Can't contain NUL characters or unpaired surrogates."
+                      },
+                      "caption": {
+                        "type": "string",
+                        "maxLength": 2048,
+                        "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                        "description": "A text shown with the file: on WhatsApp, for an image, a video or a document. At most 1,024 characters. It is refused elsewhere; send the text as a message of its own there. Can't be blank, or contain NUL characters or unpaired surrogates."
+                      }
+                    },
+                    "required": [
+                      "url"
+                    ],
+                    "additionalProperties": false,
+                    "description": "A file to send instead of a text."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {
+                "text": "Yes, it is available in blue."
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A repeat: this message was already sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "The message's id."
+                        },
+                        "conversationId": {
+                          "type": "string",
+                          "description": "The conversation's id."
+                        },
+                        "channel": {
+                          "type": "string",
+                          "enum": [
+                            "WHATSAPP",
+                            "INSTAGRAM",
+                            "MESSENGER"
+                          ],
+                          "description": "The conversation's channel."
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": "What kind of message it is, such as `text`."
+                        },
+                        "sentAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When the channel accepted it. ISO 8601, in UTC."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "conversationId",
+                        "channel",
+                        "type",
+                        "sentAt"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "id": "5680",
+                    "conversationId": "1234",
+                    "channel": "WHATSAPP",
+                    "type": "text",
+                    "sentAt": "2026-11-12T09:31:02.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The channel accepted the message.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "description": "The message's id."
+                        },
+                        "conversationId": {
+                          "type": "string",
+                          "description": "The conversation's id."
+                        },
+                        "channel": {
+                          "type": "string",
+                          "enum": [
+                            "WHATSAPP",
+                            "INSTAGRAM",
+                            "MESSENGER"
+                          ],
+                          "description": "The conversation's channel."
+                        },
+                        "type": {
+                          "type": "string",
+                          "description": "What kind of message it is, such as `text`."
+                        },
+                        "sentAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When the channel accepted it. ISO 8601, in UTC."
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "conversationId",
+                        "channel",
+                        "type",
+                        "sentAt"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "id": "5680",
+                    "conversationId": "1234",
+                    "channel": "WHATSAPP",
+                    "type": "text",
+                    "sentAt": "2026-11-12T09:31:02.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrors"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FieldError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "BODY_NOT_JSON": {
+                    "$ref": "#/components/examples/BODY_NOT_JSON"
+                  },
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  },
+                  "REPLY_TOO_LONG": {
+                    "$ref": "#/components/examples/REPLY_TOO_LONG"
+                  },
+                  "REPLY_NO_CAPTION": {
+                    "$ref": "#/components/examples/REPLY_NO_CAPTION"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Sending is paused for the workspace, or its subscription needs attention.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedError"
+                },
+                "examples": {
+                  "SERVICES_BLOCKED": {
+                    "$ref": "#/components/examples/SERVICES_BLOCKED"
+                  },
+                  "BILLING_INACTIVE": {
+                    "$ref": "#/components/examples/BILLING_INACTIVE"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: messages:reply"
+                    }
+                  },
+                  "SEND_NOT_PERMITTED": {
+                    "$ref": "#/components/examples/SEND_NOT_PERMITTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in the key's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "CONVERSATION_NOT_FOUND": {
+                    "$ref": "#/components/examples/CONVERSATION_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request, or with how things are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedError"
+                },
+                "examples": {
+                  "REPLY_WINDOW_CLOSED": {
+                    "$ref": "#/components/examples/REPLY_WINDOW_CLOSED"
+                  },
+                  "REPLY_UNSUPPORTED_ON_CHANNEL": {
+                    "$ref": "#/components/examples/REPLY_UNSUPPORTED_ON_CHANNEL"
+                  },
+                  "REPLY_CHANNEL_NOT_CONNECTED": {
+                    "$ref": "#/components/examples/REPLY_CHANNEL_NOT_CONNECTED"
+                  },
+                  "REPLY_KEY_REUSED": {
+                    "$ref": "#/components/examples/REPLY_KEY_REUSED"
+                  },
+                  "SEND_IN_PROGRESS": {
+                    "$ref": "#/components/examples/SEND_IN_PROGRESS"
+                  },
+                  "MEDIA_PROCESSING": {
+                    "$ref": "#/components/examples/MEDIA_PROCESSING"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request. Not on every error of this status.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "10"
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "BODY_TOO_LARGE": {
+                    "$ref": "#/components/examples/BODY_TOO_LARGE"
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "The channel refused it.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedError"
+                },
+                "examples": {
+                  "REPLY_RECIPIENT_UNAVAILABLE": {
+                    "$ref": "#/components/examples/REPLY_RECIPIENT_UNAVAILABLE"
+                  },
+                  "REPLY_REFUSED": {
+                    "$ref": "#/components/examples/REPLY_REFUSED"
+                  },
+                  "MEDIA_DOWNLOAD_FAILED": {
+                    "$ref": "#/components/examples/MEDIA_DOWNLOAD_FAILED"
+                  },
+                  "MEDIA_REJECTED": {
+                    "$ref": "#/components/examples/MEDIA_REJECTED"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  },
+                  "REPLY_RATE_LIMITED": {
+                    "$ref": "#/components/examples/REPLY_RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "REPLY_SERVER_ERROR": {
+                    "$ref": "#/components/examples/REPLY_SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "Meta didn't confirm.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedError"
+                },
+                "examples": {
+                  "SEND_OUTCOME_UNKNOWN": {
+                    "$ref": "#/components/examples/SEND_OUTCOME_UNKNOWN"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Meta or Chatwise's file storage is busy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedError"
+                },
+                "examples": {
+                  "MEDIA_BUSY": {
+                    "$ref": "#/components/examples/MEDIA_BUSY"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request. Not on every error of this status.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "10"
               }
             }
           }
@@ -938,7 +1439,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -973,6 +1474,298 @@
                     "$ref": "#/components/examples/SERVER_ERROR"
                   }
                 }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/conversations/{conversationId}/messages/{messageId}/files": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "listMessageFiles",
+        "summary": "List a message's files",
+        "description": "Lists the files of a message, at most 20: those a customer sent, and those the workspace sent. Each that is available has a link that downloads it without an API key and works for 5 minutes. Call this again for a new one, and don't store links: for a webhook event, use its message's and conversation's ids when you need the file.\n\nOn WhatsApp and Instagram. A file on Instagram is copied just after the message arrives, so for a moment it can be `pending`. A story that a message replies to, or that mentions the account, isn't listed until it is copied. A shared post, reel or story is a file only if Chatwise copied it. Files on Messenger and Website Chat aren't available, and neither are those in a WhatsApp template's header: for these the list is empty.\n\nA deleted or hidden message is not found. A link you already have works until it expires.",
+        "security": [
+          {
+            "apiKey": [
+              "messages:read"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "messages:read"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "The conversation's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            },
+            "example": "1234"
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "description": "The message's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            },
+            "example": "5678"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The message's files. Those Chatwise has copied come first, in the order they were sent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The file's id, the same each time you list it. Only when one of several Instagram files is lost before it is copied can another take its id."
+                          },
+                          "type": {
+                            "type": "string",
+                            "enum": [
+                              "image",
+                              "video",
+                              "audio",
+                              "document"
+                            ],
+                            "description": "What kind of file it is."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "available",
+                              "pending",
+                              "unavailable"
+                            ],
+                            "description": "`available`, `pending` while Chatwise is still copying it, or `unavailable` when it couldn't be copied, isn't copied after 15 minutes, or is gone."
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The name it was sent with, if Chatwise has it."
+                          },
+                          "mimeType": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Its MIME type. Types a browser could run, such as HTML and SVG, are downloaded as `application/octet-stream`. Null unless it is available."
+                          },
+                          "size": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Its size in bytes. Null unless it is available."
+                          },
+                          "url": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Where to download it, without an API key, until `urlExpiresAt`. Null unless it is available."
+                          },
+                          "urlExpiresAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the link stops working. ISO 8601, in UTC. Null unless it is available."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "type",
+                          "status",
+                          "name",
+                          "mimeType",
+                          "size",
+                          "url",
+                          "urlExpiresAt"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "3f1c9a5be07d42a68c1e9b70",
+                      "type": "document",
+                      "status": "available",
+                      "name": "invoice.pdf",
+                      "mimeType": "application/pdf",
+                      "size": 48213,
+                      "url": "https://files.example.com/5f0e7a52-1c1b-4c0e-9a53-6a7d1c2b3e4f.pdf?X-Amz-Expires=300&X-Amz-Signature=0a1b2c",
+                      "urlExpiresAt": "2026-11-12T09:30:36.000Z"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrors"
+                },
+                "examples": {
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: messages:read"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in the key's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "MESSAGE_NOT_FOUND": {
+                    "$ref": "#/components/examples/MESSAGE_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Meta or Chatwise's file storage is busy.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedError"
+                },
+                "examples": {
+                  "FILE_STORAGE_UNAVAILABLE": {
+                    "$ref": "#/components/examples/FILE_STORAGE_UNAVAILABLE"
+                  }
+                }
+              }
+            },
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request. Not on every error of this status.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "10"
               }
             }
           }
@@ -1261,7 +2054,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -2006,7 +2799,7 @@
             }
           },
           "402": {
-            "description": "Sending is paused for the workspace.",
+            "description": "Sending is paused for the workspace, or its subscription needs attention.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2085,7 +2878,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -2824,7 +3617,7 @@
             }
           },
           "402": {
-            "description": "Sending is paused for the workspace.",
+            "description": "Sending is paused for the workspace, or its subscription needs attention.",
             "content": {
               "application/json": {
                 "schema": {
@@ -2906,7 +3699,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -3203,7 +3996,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -3807,7 +4600,7 @@
             }
           },
           "409": {
-            "description": "It conflicts with an earlier submission.",
+            "description": "It conflicts with an earlier request, or with how things are now.",
             "content": {
               "application/json": {
                 "schema": {
@@ -3849,7 +4642,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -3906,7 +4699,7 @@
             }
           },
           "503": {
-            "description": "Meta is busy.",
+            "description": "Meta or Chatwise's file storage is busy.",
             "content": {
               "application/json": {
                 "schema": {
@@ -4073,7 +4866,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -4219,7 +5012,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -4637,7 +5430,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -4821,7 +5614,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -5113,7 +5906,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -5292,7 +6085,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -5495,7 +6288,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -5686,7 +6479,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -5956,7 +6749,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -6183,7 +6976,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -6429,7 +7222,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -6641,7 +7434,7 @@
             }
           },
           "429": {
-            "description": "Too many requests with this key.",
+            "description": "Too many requests.",
             "headers": {
               "Retry-After": {
                 "description": "Seconds to wait before the next request.",
@@ -8408,7 +9201,7 @@
               "string",
               "null"
             ],
-            "description": "The text or caption. For other types, text that Chatwise makes of the message, such as JSON for a location or contacts. Null for WhatsApp authentication templates, so a one-time code is never returned."
+            "description": "The text or caption. For other types, text that Chatwise makes of the message, such as JSON for a location or contacts. On Messenger, a message with nothing but an attachment has `Attachment sent in Messenger`. Null for WhatsApp authentication templates, so a one-time code is never returned."
           },
           "sentAt": {
             "type": "string",
@@ -9507,6 +10300,140 @@
           "errorId": "7b0c7f5e-2f0a-4c55-9a3e-0d8f4c1b2a6d"
         }
       },
+      "REPLY_TOO_LONG": {
+        "summary": "The text is longer than the channel allows. The message names the channel and its limit.",
+        "value": {
+          "object": "Message",
+          "field": "text",
+          "message": "WhatsApp messages are limited to 4096 characters; this text has 4100."
+        }
+      },
+      "REPLY_NO_CAPTION": {
+        "summary": "The file can't have a caption, or it is too long. Nothing was sent.",
+        "value": {
+          "object": "Message",
+          "field": "media.caption",
+          "message": "Instagram messages have no caption. Send the text as a message of its own."
+        }
+      },
+      "BILLING_INACTIVE": {
+        "summary": "An admin can renew the subscription in the dashboard.",
+        "value": {
+          "code": "BILLING_INACTIVE",
+          "message": "The workspace's Chatwise subscription needs attention, so messages can't be sent."
+        }
+      },
+      "SEND_NOT_PERMITTED": {
+        "summary": "Have an admin create a new key. Don't repeat a reply with it that may have been sent: an `Idempotency-Key` belongs to its API key.",
+        "value": {
+          "code": "SEND_NOT_PERMITTED",
+          "message": "The person who created this API key is no longer an admin or owner of the workspace. An admin can create a new key to send replies."
+        }
+      },
+      "REPLY_WINDOW_CLOSED": {
+        "summary": "The customer's latest message is more than 24 hours old, or they haven't written yet.",
+        "value": {
+          "code": "REPLY_WINDOW_CLOSED",
+          "message": "The reply window is closed. It is open for 24 hours after the customer's latest message. On WhatsApp, send a template instead."
+        }
+      },
+      "REPLY_UNSUPPORTED_ON_CHANNEL": {
+        "summary": "The conversation is on Website Chat, or a file is to be sent on Messenger.",
+        "value": {
+          "code": "UNSUPPORTED_ON_CHANNEL",
+          "message": "Website Chat conversations can't be replied to through the API."
+        }
+      },
+      "REPLY_CHANNEL_NOT_CONNECTED": {
+        "summary": "The account the conversation is on was disconnected, or the channel no longer accepts Chatwise's access to it. If the dashboard shows it as connected, Chatwise couldn't read that access just now: repeat the request.",
+        "value": {
+          "code": "CHANNEL_NOT_CONNECTED",
+          "message": "The conversation's account isn't connected. Reconnect it in the dashboard."
+        }
+      },
+      "REPLY_KEY_REUSED": {
+        "summary": "Use a new key for a new message.",
+        "value": {
+          "code": "IDEMPOTENCY_KEY_REUSED",
+          "message": "This Idempotency-Key was already used for a different message"
+        }
+      },
+      "SEND_IN_PROGRESS": {
+        "summary": "An earlier request with this key hasn't finished, or was interrupted in the last 5 minutes. Wait as `Retry-After` says, then repeat it with the same key.",
+        "value": {
+          "code": "SEND_IN_PROGRESS",
+          "message": "This message is still being sent. Repeat the request in a moment with the same Idempotency-Key"
+        }
+      },
+      "MEDIA_PROCESSING": {
+        "summary": "The file takes longer than a request waits. It is sent only when you repeat the request, with the same key and body. Wait as `Retry-After` says.",
+        "value": {
+          "code": "MEDIA_PROCESSING",
+          "message": "The file is still being prepared, and the message hasn't been sent. Repeat the request in a moment with the same Idempotency-Key"
+        }
+      },
+      "MEDIA_DOWNLOAD_FAILED": {
+        "summary": "The file couldn't be downloaded from its address. The message says why. Nothing was sent. A repeat with the same key tries again once a minute has passed.",
+        "value": {
+          "code": "MEDIA_DOWNLOAD_FAILED",
+          "message": "The media host returned HTTP 404; it must return 200 without redirects."
+        }
+      },
+      "MEDIA_REJECTED": {
+        "summary": "The file isn't one the channel takes, is too large, or can't be read. Nothing was sent.",
+        "value": {
+          "code": "MEDIA_REJECTED",
+          "message": "Instagram only accepts PDF files. Convert this DOCX file to PDF, or send it on WhatsApp."
+        }
+      },
+      "MEDIA_BUSY": {
+        "summary": "Too many files are being prepared, for the workspace or at all, or something failed in Chatwise. Nothing was sent. Wait as `Retry-After` says.",
+        "value": {
+          "code": "MEDIA_BUSY",
+          "message": "The file can't be prepared right now. Wait, then repeat the request with the same Idempotency-Key"
+        }
+      },
+      "REPLY_RECIPIENT_UNAVAILABLE": {
+        "summary": "The channel doesn't deliver to this customer. The same message won't get through later either, unless what the answer names changes.",
+        "value": {
+          "code": "RECIPIENT_UNAVAILABLE",
+          "message": "WhatsApp could not deliver to this customer. Meta said: \"Message undeliverable\""
+        }
+      },
+      "REPLY_REFUSED": {
+        "summary": "The channel refused the message. Nothing was sent.",
+        "value": {
+          "code": "SEND_FAILED",
+          "message": "WhatsApp rejected the message. Meta said: \"Unsupported message type\""
+        }
+      },
+      "REPLY_RATE_LIMITED": {
+        "summary": "Too many replies from this key or workspace, or in this conversation, too many files from this key, or the channel limits them. Nothing was sent. Wait as `Retry-After` says.",
+        "value": {
+          "code": "RATE_LIMITED",
+          "message": "Too many messages. Wait, then repeat the request with the same Idempotency-Key"
+        }
+      },
+      "REPLY_SERVER_ERROR": {
+        "summary": "Something failed in Chatwise, and the message may have been sent. Repeat the request with the same key and body.",
+        "value": {
+          "message": "Internal server error"
+        }
+      },
+      "SEND_OUTCOME_UNKNOWN": {
+        "summary": "The channel didn't answer or had trouble of its own, Chatwise was interrupted, or it couldn't save a message the channel had accepted. A repeat with the same key sends nothing. On WhatsApp the message can be missing from the conversation although the customer has it.",
+        "value": {
+          "code": "SEND_OUTCOME_UNKNOWN",
+          "message": "The message may have been sent. Read the conversation's messages before you send it again with a new Idempotency-Key. On WhatsApp it can be missing there although it was sent"
+        }
+      },
+      "FILE_STORAGE_UNAVAILABLE": {
+        "summary": "Wait as `Retry-After` says, then repeat the request.",
+        "value": {
+          "code": "FILE_STORAGE_UNAVAILABLE",
+          "message": "The files could not be read right now. Try again in a moment"
+        }
+      },
       "TEMPLATE_DELETED": {
         "summary": "The template this submission created was deleted since. Use a new `Idempotency-Key`.",
         "value": {
@@ -9700,6 +10627,11 @@
       "description": "Send approved WhatsApp templates."
     },
     {
+      "scope": "messages:reply",
+      "label": "Reply to conversations",
+      "description": "Send replies, text and files, in conversations, for the person who created the key. They must be an admin or owner of the workspace."
+    },
+    {
       "scope": "conversations:read",
       "label": "Read conversations",
       "description": "List, find and read conversations."
@@ -9707,7 +10639,7 @@
     {
       "scope": "messages:read",
       "label": "Read messages",
-      "description": "List, search and read messages. Also needed for anything that would give the key a message by webhook: subscribing an endpoint to `message.*` events, changing an endpoint that has them or rotating its secret, and reading or redelivering one of their deliveries."
+      "description": "List, search and read messages, and list their files. Also needed for anything that would give the key a message by webhook: subscribing an endpoint to `message.*` events, changing an endpoint that has them or rotating its secret, and reading or redelivering one of their deliveries."
     },
     {
       "scope": "templates:read",

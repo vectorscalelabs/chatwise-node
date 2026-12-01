@@ -12,12 +12,14 @@ const OUT = new URL('../src/generated/types.ts', import.meta.url);
 /** Names for things the spec writes inline. Everything else is named after its operation. */
 const RESULT_NAMES = {
   createWebhookEndpoint: 'WebhookEndpointWithSecret',
+  listMessageFiles: 'MessageFile',
   listWebhookEventTypes: 'WebhookEventTypeInfo',
 };
 /** Parts of requests that get a name of their own, wherever they appear. */
 const NAMED_REQUEST_PARTS = [
   ['WhatsappTemplateParam', ['sendMessage', 'templateParams', 'items']],
   ['WhatsappTemplateComponent', ['sendMessage', 'templateComponents', 'items']],
+  ['ReplyMedia', ['sendReply', 'media']],
 ];
 /** Enums that get a name, by the values they have. */
 const ENUM_NAMES = [
@@ -176,7 +178,11 @@ function declare(name, schema, side, description = schema.description) {
 }
 
 const json = (content) => content?.content?.['application/json'];
-const success = (operation) => json(Object.entries(operation.responses).find(([status]) => status.startsWith('2'))[1]).schema;
+function success({ operationId, responses }) {
+  const [schema, ...others] = Object.entries(responses).filter(([status]) => status.startsWith('2')).map(([, response]) => json(response).schema);
+  if (others.some((other) => shape(other) !== shape(schema))) throw new Error(`${operationId} has successes that differ`);
+  return schema;
+}
 const bodySchema = (operation) => json(operation.requestBody)?.schema;
 
 for (const [name, [operationId, ...steps]] of NAMED_REQUEST_PARTS) {

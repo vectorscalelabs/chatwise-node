@@ -65,7 +65,7 @@ export interface Message {
   direction: Open<MessageDirection>;
   /** The message's type, such as `text`, `image`, `audio`, `interactive` or `whatsapp_template`. */
   type: string;
-  /** The text or caption. For other types, text that Chatwise makes of the message, such as JSON for a location or contacts. Null for WhatsApp authentication templates, so a one-time code is never returned. */
+  /** The text or caption. For other types, text that Chatwise makes of the message, such as JSON for a location or contacts. On Messenger, a message with nothing but an attachment has `Attachment sent in Messenger`. Null for WhatsApp authentication templates, so a one-time code is never returned. */
   text: string | null;
   /** When the message was sent. ISO 8601, in UTC. */
   sentAt: string;
@@ -396,6 +396,16 @@ export type WhatsappTemplateComponent = {
   }[];
 };
 
+/** A file to send instead of a text. */
+export interface ReplyMedia {
+  /** The https address of the file, which must answer without a redirect or a sign-in. */
+  url: string;
+  /** The name a document is shown with on WhatsApp, up to 120 characters. Its ending is the document's own. Without it, the one the file's server gives. Word, Excel and PowerPoint files from before 2007 look the same inside, so their name, or the type their server gives, has to say which they are. Can't contain NUL characters or unpaired surrogates. */
+  fileName?: string | undefined;
+  /** A text shown with the file: on WhatsApp, for an image, a video or a document. At most 1,024 characters. It is refused elsewhere; send the text as a message of its own there. Can't be blank, or contain NUL characters or unpaired surrogates. */
+  caption?: string | undefined;
+}
+
 /** The filters of "List conversations". */
 export interface ListConversationsParams {
   /**
@@ -442,6 +452,48 @@ export interface ListConversationMessagesParams {
    * @defaultValue 'desc'
    */
   order?: 'asc' | 'desc' | undefined;
+}
+
+/** The body of "Reply in a conversation". */
+export interface SendReplyParams {
+  /** The message. At most 4,096 characters on WhatsApp, 2,000 on Messenger, and 1,000 bytes of UTF-8 on Instagram. Send either this or `media`. Can't be blank, or contain NUL characters or unpaired surrogates. */
+  text?: string | undefined;
+  /** A file to send instead of a text. */
+  media?: ReplyMedia | undefined;
+}
+
+/** What "Reply in a conversation" answers. */
+export interface SendReplyResult {
+  /** The message's id. */
+  id: string;
+  /** The conversation's id. */
+  conversationId: string;
+  /** The conversation's channel. */
+  channel: Open<'WHATSAPP' | 'INSTAGRAM' | 'MESSENGER'>;
+  /** What kind of message it is, such as `text`. */
+  type: string;
+  /** When the channel accepted it. ISO 8601, in UTC. */
+  sentAt: string;
+}
+
+/** What "List a message's files" answers. */
+export interface MessageFile {
+  /** The file's id, the same each time you list it. Only when one of several Instagram files is lost before it is copied can another take its id. */
+  id: string;
+  /** What kind of file it is. */
+  type: Open<'image' | 'video' | 'audio' | 'document'>;
+  /** `available`, `pending` while Chatwise is still copying it, or `unavailable` when it couldn't be copied, isn't copied after 15 minutes, or is gone. */
+  status: Open<'available' | 'pending' | 'unavailable'>;
+  /** The name it was sent with, if Chatwise has it. */
+  name: string | null;
+  /** Its MIME type. Types a browser could run, such as HTML and SVG, are downloaded as `application/octet-stream`. Null unless it is available. */
+  mimeType: string | null;
+  /** Its size in bytes. Null unless it is available. */
+  size: number | null;
+  /** Where to download it, without an API key, until `urlExpiresAt`. Null unless it is available. */
+  url: string | null;
+  /** When the link stops working. ISO 8601, in UTC. Null unless it is available. */
+  urlExpiresAt: string | null;
 }
 
 /** The filters of "List or search messages". */

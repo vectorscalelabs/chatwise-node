@@ -2,6 +2,12 @@
 
 What changed in each version of `@chatwise/node`. Versions follow [semantic versioning](https://semver.org): before 1.0.0 a minor version can change what your code has to do, and says so here.
 
+## 0.1.1
+
+- `messages.reply` answers a customer in a WhatsApp, Instagram or Messenger conversation, with a text or, on WhatsApp and Instagram, a file. It takes an `idempotencyKey`, which makes it safe to repeat, so it is retried like a read. It waits for a file that takes longer to prepare, for as long as `mediaTimeoutMs` says.
+- `messages.listFiles` lists a message's files, with links to download them.
+- `UnprocessableEntityError` for a 422. It is an `APIError`, as a 422 was before.
+
 ## 0.1.0
 
 The first version.

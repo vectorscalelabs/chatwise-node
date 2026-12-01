@@ -5,8 +5,12 @@ import type {
   ListConversationMessagesParams,
   ListMessagesParams,
   Message,
+  MessageFile,
+  ReplyMedia,
   SendMessageParams as SendMessageBody,
   SendMessageResult,
+  SendReplyParams as SendReplyBody,
+  SendReplyResult,
 } from '../generated/types.js';
 
 /** A template to send by id, and its values. */
@@ -19,6 +23,37 @@ export type SendMessageParams = Omit<SendMessageBody, 'channel' | 'templateId'> 
    */
   channel?: 'WHATSAPP' | undefined;
 };
+
+/** What to reply: a text, or a file. Not both, because a reply is one message. */
+export type SendReplyParams = Omit<SendReplyBody, 'text' | 'media'> & (
+  | {
+    /** The message. At most 4,096 characters on WhatsApp, 2,000 on Messenger, and 1,000 bytes of UTF-8 on Instagram. */
+    text: string;
+    media?: undefined;
+  }
+  | {
+    /** A file to send, which Chatwise downloads from its address. On WhatsApp and Instagram. */
+    media: ReplyMedia;
+    text?: undefined;
+  }
+);
+
+export interface SendReplyOptions extends RequestOptions {
+  /**
+   * A key you choose for this message, 8 to 128 letters, digits, dots, underscores, hyphens or colons. A new
+   * one for each message, and the same one, with the same conversation, content and API key, when you repeat
+   * the call: for 30 days a repeat doesn't send the message again. Make it from what you answer, such as an
+   * event's id. With another API key the same call sends another message.
+   */
+  idempotencyKey: string;
+  /**
+   * How long to wait for a file that takes longer to prepare, in milliseconds. A request answered
+   * `MEDIA_PROCESSING` or `MEDIA_BUSY` is repeated as `Retry-After` says, if that is within this time after
+   * the call began. These don't count as retries, which start again from 0 after each.
+   * @defaultValue 600000, or 0 with `maxRetries: 0`
+   */
+  mediaTimeoutMs?: number | undefined;
+}
 
 /** Messages on every channel. */
 export class Messages {
@@ -56,6 +91,58 @@ export class Messages {
     const { data } = await this.#request(
       { method: 'GET', path: path`/v1/conversations/${conversationId}/messages/${messageId}` }, options);
     return data as Message;
+  }
+
+  /**
+   * Lists a message's files, at most 20. One that is `available` has a `url` that works for 5 minutes,
+   * without an API key: don't send yours with it. List the files again for a new one.
+   *
+   * On WhatsApp and Instagram. A file that Instagram just sent can be `pending` for a moment, and a story
+   * that a message replies to or mentions the account in isn't listed until it is copied.
+   *
+   * Scope: `messages:read`.
+   */
+  async listFiles(conversationId: string, messageId: string, options?: RequestOptions): Promise<MessageFile[]> {
+    const { data } = await this.#request(
+      { method: 'GET', path: path`/v1/conversations/${conversationId}/messages/${messageId}/files` }, options);
+    return data as MessageFile[];
+  }
+
+  /**
+   * Replies in a WhatsApp, Instagram or Messenger conversation, with a text or, on WhatsApp and Instagram, a
+   * file. The answer means the channel accepted the message, not that it was delivered.
+   *
+   * The route recognizes a repeat by `idempotencyKey`, so this is retried like a read, and after
+   * `SEND_IN_PROGRESS`. If it still fails with one of these, with no answer, or with `MEDIA_PROCESSING`,
+   * `MEDIA_DOWNLOAD_FAILED` or `Invalid API key`, call it again later, with the same key, content and API
+   * key. Any other 4xx comes back until you fix what it names.
+   *
+   * After `SEND_OUTCOME_UNKNOWN` a repeat sends nothing. The message may have been sent, also if the
+   * conversation doesn't show it, so let a person decide whether to send it again with a new key.
+   *
+   * An error is about the last request. If an earlier one got no answer, 401, 403, 404, 429,
+   * `MEDIA_PROCESSING` and `MEDIA_BUSY` don't say that nothing was sent, so don't go on with another
+   * `idempotencyKey` or API key.
+   *
+   * Scope: `messages:reply`.
+   */
+  async reply(conversationId: string, params: SendReplyParams, options: SendReplyOptions): Promise<SendReplyResult> {
+    const { idempotencyKey, mediaTimeoutMs, ...rest } = options ?? {};
+    // Without one the header would be "undefined", which is a key the API takes, and the same for every reply.
+    // Other characters can't be in a header. The rest is for the API to check.
+    if (typeof idempotencyKey !== 'string' || !/^[\x21-\x7e]+$/.test(idempotencyKey)) {
+      throw new ChatwiseError('messages.reply needs an idempotencyKey: 8 to 128 letters, digits, dots, underscores, hyphens or colons.');
+    }
+    const { data } = await this.#request({
+      method: 'POST',
+      path: path`/v1/conversations/${conversationId}/messages`,
+      body: params,
+      headers: { 'Idempotency-Key': idempotencyKey },
+      // Not after SEND_OUTCOME_UNKNOWN, which a repeat only answers again.
+      repeatAfter: ({ status, code }) => (status >= 500 ? code !== 'SEND_OUTCOME_UNKNOWN' : status === 409 && code === 'SEND_IN_PROGRESS'),
+      pending: { codes: ['MEDIA_PROCESSING', 'MEDIA_BUSY'], timeoutMs: mediaTimeoutMs },
+    }, rest);
+    return data as SendReplyResult;
   }
 
   /**

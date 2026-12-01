@@ -47,8 +47,8 @@ export interface ChatwiseOptions {
    */
   timeoutMs?: number | undefined;
   /**
-   * How many times to retry what is safe to retry: reads, and creating a template, after a 429, a 5xx or
-   * a network error; anything else only after a 429, because such a request wasn't carried out.
+   * How many times to retry what is safe to retry: reads, replies and creating a template after a 429, a
+   * 5xx or a network error; anything else only after a 429, because such a request wasn't carried out.
    * @defaultValue 2
    */
   maxRetries?: number | undefined;
@@ -72,8 +72,17 @@ export interface Operation {
   query?: object | undefined;
   body?: object | undefined;
   headers?: Record<string, string> | undefined;
-  /** The route takes an idempotency key, so repeating it can't do it twice. */
-  idempotent?: boolean;
+  /**
+   * The route recognizes a repeat, so a request that may have been carried out can be repeated. Says which
+   * answers it is repeated after, besides a 429.
+   */
+  repeatAfter?: (answer: APIError) => boolean;
+  /**
+   * Codes of answers that say to repeat the request until something is ready, and for how long to. These
+   * don't count as retries, and the count starts again after each. Without a time it is a default, or none if
+   * the call has no retries.
+   */
+  pending?: { codes: readonly string[]; timeoutMs: number | undefined };
 }
 
 /** Makes a request and returns the body of its answer. */
@@ -82,6 +91,10 @@ export type Requester = (operation: Operation, options?: RequestOptions) => Prom
 const DEFAULT_BASE_URL = 'https://api.chatwise.so';
 const DEFAULT_TIMEOUT_MS = 60_000;
 const DEFAULT_MAX_RETRIES = 2;
+const DEFAULT_PENDING_TIMEOUT_MS = 600_000;
+/** How long to wait before asking again for what isn't ready, if the answer doesn't say, and at least. */
+const PENDING_RETRY_MS = 10_000;
+const MIN_PENDING_RETRY_MS = 1000;
 /** The longest wait setTimeout can hold. A longer one would end at once. */
 const MAX_TIMEOUT_MS = 2_147_483_647;
 /** Chatwise asks for 60 seconds. A call doesn't wait for much longer than that: it fails instead. */
@@ -94,6 +107,13 @@ const REDACTED = '[redacted]';
 function checkTimeout(value: number): number {
   if (!Number.isInteger(value) || value < 1 || value > MAX_TIMEOUT_MS) {
     throw new ChatwiseError(`timeoutMs must be a whole number of milliseconds from 1 to ${MAX_TIMEOUT_MS}.`);
+  }
+  return value;
+}
+
+function checkPendingTimeout(value: number): number {
+  if (!Number.isInteger(value) || value < 0 || value > MAX_TIMEOUT_MS) {
+    throw new ChatwiseError(`mediaTimeoutMs must be a whole number of milliseconds from 0 to ${MAX_TIMEOUT_MS}.`);
   }
   return value;
 }
@@ -203,20 +223,20 @@ function parseRetryAfter(value: string | null): number | undefined {
   return Number.isNaN(date) ? undefined : Math.max(0, date - Date.now());
 }
 
-/** How long to wait before retrying after `error`, or undefined not to retry. `attempt` counts from 0. */
-function retryDelay(error: unknown, attempt: number, { method, idempotent = false }: Operation): number | undefined {
-  const limited = error instanceof APIError && error.status === 429;
-  const failed = error instanceof ConnectionError || (error instanceof APIError && error.status >= 500);
-  // An answer with a code says what to do about a template that was submitted, such as to wait for
-  // Meta. Asking again right away would only replace it with "already in progress".
-  const safe = method === 'GET' || (idempotent && !(error instanceof APIError && error.code !== undefined));
-  if (!limited && !(safe && failed)) return undefined;
+/** The wait an answer asks for, or undefined if it is too long to wait for. */
+function askedDelay(retryAfterMs: number): number | undefined {
+  // Up to a second more, so that callers limited together don't come back together.
+  return retryAfterMs > MAX_RETRY_AFTER_MS ? undefined : Math.ceil(retryAfterMs + Math.random() * 1000);
+}
 
-  const retryAfter = error instanceof APIError ? error.retryAfterMs : undefined;
-  if (retryAfter !== undefined) {
-    if (retryAfter > MAX_RETRY_AFTER_MS) return undefined;
-    // Up to a second more, so that callers limited together don't come back together.
-    return Math.ceil(retryAfter + Math.random() * 1000);
+/** How long to wait before retrying after `error`, or undefined not to retry. `attempt` counts from 0. */
+function retryDelay(error: unknown, attempt: number, { method, repeatAfter }: Operation): number | undefined {
+  if (error instanceof APIError) {
+    const again = error.status === 429 || (repeatAfter ? repeatAfter(error) : method === 'GET' && error.status >= 500);
+    if (!again) return undefined;
+    if (error.retryAfterMs !== undefined) return askedDelay(error.retryAfterMs);
+  } else if (!(error instanceof ConnectionError && (method === 'GET' || repeatAfter))) {
+    return undefined;
   }
   const backoff = Math.min(8000, 500 * 2 ** attempt);
   return Math.ceil(backoff * (0.75 + Math.random() * 0.25));
@@ -389,15 +409,18 @@ export function createRequester(options: ChatwiseOptions): Requester {
   return async function request(operation, options) {
     const { signal, timeoutMs, maxRetries } = options ?? {};
     checkSignal(signal);
-    const { method } = operation;
+    const { method, pending } = operation;
     // For errors, which can show it.
     const requestPath = redact(operation.path);
     const timeout = timeoutMs === undefined ? defaultTimeoutMs : checkTimeout(timeoutMs);
     const retries = maxRetries === undefined ? defaultMaxRetries : checkRetries(maxRetries);
+    const patience = pending?.timeoutMs === undefined ? retries && DEFAULT_PENDING_TIMEOUT_MS : checkPendingTimeout(pending.timeoutMs);
     const url = baseUrl + operation.path + queryString(operation.query);
     const requestBody = operation.body && serialize(operation.body);
 
-    for (let count = 0; ; count++) {
+    // Not the time of day, which can be set back.
+    const until = performance.now() + patience;
+    for (let failures = 0; ;) {
       try {
         const { status, retryAfter, text } = await attempt(operation, requestPath, url, requestBody, timeout, signal);
         if (status >= 200 && status < 300) {
@@ -412,7 +435,15 @@ export function createRequester(options: ChatwiseOptions): Requester {
         const { body } = parse(redact(text ?? ''));
         throw apiError({ status, method, path: requestPath, body: redactBody(body), retryAfterMs: parseRetryAfter(retryAfter) });
       } catch (error) {
-        const delay = count < retries ? retryDelay(error, count, operation) : undefined;
+        let delay: number | undefined;
+        if (error instanceof APIError && error.code !== undefined && pending?.codes.includes(error.code)) {
+          delay = askedDelay(Math.max(error.retryAfterMs ?? PENDING_RETRY_MS, MIN_PENDING_RETRY_MS));
+          if (delay !== undefined && performance.now() + delay > until) delay = undefined;
+          failures = 0;
+        } else if (failures < retries) {
+          delay = retryDelay(error, failures, operation);
+          failures += 1;
+        }
         if (delay === undefined) throw error;
         await sleep(delay, signal);
       }

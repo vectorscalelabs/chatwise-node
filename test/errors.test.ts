@@ -11,7 +11,7 @@ async function errorFor(status: number, body: unknown, headers: Record<string, s
 describe('API errors', () => {
   for (const [status, name] of [
     [400, 'BadRequestError'], [401, 'AuthenticationError'], [402, 'PaymentRequiredError'], [403, 'PermissionDeniedError'],
-    [404, 'NotFoundError'], [409, 'ConflictError'], [413, 'PayloadTooLargeError'], [429, 'RateLimitError'],
+    [404, 'NotFoundError'], [409, 'ConflictError'], [413, 'PayloadTooLargeError'], [422, 'UnprocessableEntityError'], [429, 'RateLimitError'],
     [500, 'ServerError'], [502, 'ServerError'], [503, 'ServerError'], [504, 'ServerError'], [599, 'ServerError'],
     [418, 'APIError'], [405, 'APIError'], [300, 'APIError'],
   ] as const) {

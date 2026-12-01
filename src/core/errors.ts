@@ -81,11 +81,14 @@ export class BadRequestError extends APIError {
 export class AuthenticationError extends APIError {
   override name = 'AuthenticationError';
 }
-/** 402: sending is paused for the workspace. */
+/** 402: sending is paused for the workspace, or its subscription needs attention. */
 export class PaymentRequiredError extends APIError {
   override name = 'PaymentRequiredError';
 }
-/** 403: the key lacks a scope, or WhatsApp has to be reconnected (`code` is `WHATSAPP_REAUTH_REQUIRED`). */
+/**
+ * 403: the key lacks a scope, WhatsApp has to be reconnected (`code` is `WHATSAPP_REAUTH_REQUIRED`), or the
+ * person who created the key may not send replies any more (`SEND_NOT_PERMITTED`).
+ */
 export class PermissionDeniedError extends APIError {
   override name = 'PermissionDeniedError';
 }
@@ -93,7 +96,7 @@ export class PermissionDeniedError extends APIError {
 export class NotFoundError extends APIError {
   override name = 'NotFoundError';
 }
-/** 409: a template submission conflicts with an earlier one. `code` says how. */
+/** 409: it conflicts with an earlier request, or with how things are now. `code` says how, such as `REPLY_WINDOW_CLOSED`. */
 export class ConflictError extends APIError {
   override name = 'ConflictError';
 }
@@ -101,11 +104,18 @@ export class ConflictError extends APIError {
 export class PayloadTooLargeError extends APIError {
   override name = 'PayloadTooLargeError';
 }
-/** 429: too many requests with this key. Wait `retryAfterMs`. */
+/** 422: the channel refused a reply, or its file can't be downloaded or sent. `code` says which. This request sent nothing. */
+export class UnprocessableEntityError extends APIError {
+  override name = 'UnprocessableEntityError';
+}
+/** 429: too many requests with this key, or too many replies or files. Wait `retryAfterMs`. */
 export class RateLimitError extends APIError {
   override name = 'RateLimitError';
 }
-/** 5xx: something failed in Chatwise, or WhatsApp refused a message. The request may have been carried out. */
+/**
+ * 5xx: something failed or is busy in Chatwise or at the channel, or WhatsApp refused a template. The request
+ * may have been carried out. `SEND_OUTCOME_UNKNOWN` is one, and it must not be sent again with a new key by itself.
+ */
 export class ServerError extends APIError {
   override name = 'ServerError';
 }
@@ -132,6 +142,7 @@ export function apiError(details: APIErrorDetails): APIError {
     case 404: return new NotFoundError(details);
     case 409: return new ConflictError(details);
     case 413: return new PayloadTooLargeError(details);
+    case 422: return new UnprocessableEntityError(details);
     case 429: return new RateLimitError(details);
     default: return details.status >= 500 ? new ServerError(details) : new APIError(details);
   }
