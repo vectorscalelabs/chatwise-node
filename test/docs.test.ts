@@ -10,7 +10,7 @@ import { after, before, describe, it } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { transform } from 'esbuild';
 import { API_KEY } from './support/fake-api.js';
-import { operation, operations, problems, read, ROOT, spec } from './support/spec.js';
+import { errors, operation, operations, problems, read, ROOT, spec } from './support/spec.js';
 
 const ts = createRequire(import.meta.url)('typescript') as typeof import('typescript');
 
@@ -39,7 +39,7 @@ const examples: Program[] = readdirSync(path.join(ROOT, 'examples')).filter((fil
   .map((file) => ({ name: `examples/${file}`, code: read(`examples/${file}`), kind: kindOf(read(`examples/${file}`)) }));
 const programs = [...snippets, ...examples];
 
-interface Call { operationId: string; search: string; body?: unknown }
+interface Call { operationId: string; search: string; body?: unknown; idempotencyKey?: string }
 const children = new Set<ReturnType<typeof fork>>();
 const called = new Set<string>();
 const fileOf = ({ name, kind }: Program) => path.join(FOLDER, `${name.replace(/\W+/g, '-')}.${kind === 'commonjs' ? 'cjs' : 'ts'}`);
@@ -149,10 +149,12 @@ describe('every snippet and example', () => {
       if (/console\.log/.test(program.code)) assert.ok(output().trim(), 'it wrote something');
       assert.ok(!/undefined|\[object Object\]|NaN/.test(output()), output());
       assert.ok(!output().includes(API_KEY));
-      for (const { operationId, body, search } of calls) {
+      for (const { operationId, body, search, idempotencyKey } of calls) {
         called.add(operationId);
         const { body: schema, parameters } = operation(operationId);
         if (schema) assert.equal(problems(schema, body), null);
+        const header = parameters.find(({ name }) => name === 'Idempotency-Key');
+        if (header && (header.required || idempotencyKey !== undefined)) assert.equal(problems(header.schema, idempotencyKey), null, idempotencyKey);
         for (const [name, value] of new URLSearchParams(search)) {
           const parameter = parameters.find((one) => one.name === name);
           assert.ok(parameter, `${operationId} has no ${name}`);
@@ -161,6 +163,59 @@ describe('every snippet and example', () => {
       }
     });
   }
+
+  describe('examples/reply.ts', () => {
+    const example = examples.find(({ name }) => name === 'examples/reply.ts')!;
+    const LATER = new Set(['KEY_UNCHECKED', 'MEDIA_DOWNLOAD_FAILED', 'SEND_IN_PROGRESS', 'MEDIA_PROCESSING', 'MEDIA_BUSY', 'RATE_LIMITED', 'REPLY_RATE_LIMITED', 'REPLY_SERVER_ERROR']);
+    const REPEATED = new Set([...LATER].filter((name) => name !== 'KEY_UNCHECKED' && name !== 'MEDIA_DOWNLOAD_FAILED'));
+    const answers = errors(operation('sendReply'));
+
+    for (const { status, name, body } of answers.filter((answer) => !REPEATED.has(answer.name))) {
+      it(`says what to do after ${name}, and sends nothing more`, async () => {
+        const { ended, calls, output } = start(example, { EXAMPLE_ANSWERS: JSON.stringify([{ status, body }]) });
+        assert.equal(await ended, 1, output());
+        assert.equal(calls.length, 1);
+        const outcome = name === 'SEND_OUTCOME_UNKNOWN' ? 'may have been sent' : LATER.has(name) ? 'call again later' : 'refused';
+        assert.match(output(), new RegExp(`^Not done: ${outcome}\\.$`, 'm'));
+        assert.ok(output().includes(body.message), output());
+      });
+    }
+
+    // Without its retries, which wait in real time.
+    for (const { status, name, body } of answers.filter((answer) => REPEATED.has(answer.name))) {
+      it(`says to call again after ${name}`, async () => {
+        const once = { ...example, name: `reply-once-${name}`, code: example.code.replace('new Chatwise()', 'new Chatwise({ maxRetries: 0 })') };
+        assert.notEqual(once.code, example.code);
+        writeFileSync(fileOf(once).replace(/ts$/, 'mjs'), (await transform(once.code, { loader: 'ts', format: 'esm', target: 'node20' })).code);
+        const { ended, calls, output } = start(once, { EXAMPLE_ANSWERS: JSON.stringify([{ status, body }]) });
+        assert.equal(await ended, 1, output());
+        assert.equal(calls.length, 1);
+        assert.match(output(), /^Not done: call again later\.$/m);
+      });
+    }
+
+    it('covers every error the route has', () => assert.deepEqual([...LATER].filter((name) => !answers.some((answer) => answer.name === name)), []));
+  });
+
+  it('examples/download-files.ts waits for what is being copied, and says what is gone', async () => {
+    const example = examples.find(({ name }) => name === 'examples/download-files.ts')!;
+    const message = operation('getMessage').responses['200'].content['application/json'].example;
+    const [file] = operation('listMessageFiles').responses['200'].content['application/json'].example.data;
+    const without = { ...file, mimeType: null, size: null, url: null, urlExpiresAt: null };
+    const listed = (...data: unknown[]) => ({ status: 200, body: { data } });
+    for (const [attachment, lists, written] of [
+      ['image', [listed({ ...without, status: 'pending' }), listed(file)], /^3f1c9a5be07d42a68c1e9b70: invoice\.pdf, 7 bytes$/m],
+      ['story_mention', [listed(), listed({ ...file, name: null })], /: document, 7 bytes$/m],
+      ['image', [listed(file, { ...without, id: 'b', type: 'image', status: 'unavailable' })], /^image: unavailable$/m],
+      ['image', [listed()], /^$/],
+    ] as const) {
+      const read = { status: 200, body: { data: { ...message.data, attachments: [{ type: attachment, mediaId: null }] } } };
+      const { ended, calls, output } = start(example, { EXAMPLE_ANSWERS: JSON.stringify([read, ...lists]) });
+      assert.equal(await ended, 0, output());
+      assert.match(output(), written);
+      assert.deepEqual(calls.map(({ operationId }) => operationId), ['getMessage', ...lists.map(() => 'listMessageFiles')]);
+    }
+  });
 
   for (const program of programs.filter(({ kind }) => kind === 'server')) {
     it(`${program.name} receives webhooks`, async () => {

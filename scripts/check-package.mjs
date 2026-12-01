@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 /** The largest the package may be when installed. Raise it knowingly. */
-const MAX_UNPACKED_BYTES = 288 * 1024;
+const MAX_UNPACKED_BYTES = 320 * 1024;
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const work = mkdtempSync(path.join(tmpdir(), 'chatwise-node-'));
@@ -116,6 +116,8 @@ try {
     export const page = async () => (await listed).data;
     export const each = async () => { for await (const message of listed) return message; };
     export const send = (...args: Parameters<typeof client.messages.send>) => client.messages.send(...args);
+    export const reply = (...args: Parameters<typeof client.messages.reply>) => client.messages.reply(...args);
+    export const files = async () => (await client.messages.listFiles('1', '2')).map(({ url }) => url);
     export const create = (...args: Parameters<typeof client.whatsappTemplates.create>) => client.whatsappTemplates.create(...args);
     export const endpoints = async () => [await client.webhookEndpoints.list(), await client.webhookDeliveries.get('wd_1')] as const;
     export const { conversations, whatsappTemplates, webhookEventTypes } = client;`;

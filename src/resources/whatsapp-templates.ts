@@ -65,7 +65,9 @@ export class WhatsappTemplates {
       path: '/v1/whatsapp/templates',
       body: params,
       headers: idempotencyKey === undefined ? undefined : { 'Idempotency-Key': idempotencyKey },
-      idempotent: true,
+      // An answer with a code says what to do about a template that was submitted, such as to wait for
+      // Meta. Asking again right away would only replace it with "already in progress".
+      repeatAfter: ({ status, code }) => status >= 500 && code === undefined,
     }, rest);
     return data as WhatsappTemplate;
   }

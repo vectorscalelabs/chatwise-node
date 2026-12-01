@@ -52,12 +52,16 @@ export const operation = (operationId: string): Operation => {
   return found;
 };
 
-/** The operation's successful response: its status, schema and example. */
-export function success({ responses }: Operation): { status: number; schema: Schema; example: any } {
-  const [status, response] = Object.entries(responses).find(([code]) => code.startsWith('2'))!;
-  const content = response.content['application/json'];
-  return { status: Number(status), schema: content.schema, example: content.example };
+/** The operation's successful responses: their status, schema and example. */
+export function successes({ responses }: Operation): { status: number; schema: Schema; example: any }[] {
+  return Object.entries(responses).filter(([status]) => status.startsWith('2')).map(([status, response]) => {
+    const { schema, example } = response.content['application/json'];
+    return { status: Number(status), schema, example };
+  });
 }
+
+/** The first of them. The others, such as that of a repeat, have the same body. */
+export const success = (operation: Operation) => successes(operation)[0]!;
 
 /** Each error the operation documents, with an example of its body. */
 export function errors({ responses }: Operation): { status: number; name: string; body: any; schema: Schema }[] {

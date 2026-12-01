@@ -53,20 +53,27 @@ export async function thrown(call: Promise<unknown> | (() => unknown)): Promise<
   throw new Error('Nothing was thrown');
 }
 
-/** Runs `body` with waits that end at once, and returns how long each was meant to take, in order. */
+/**
+ * Runs `body` with waits that end at once, and returns how long each was meant to take, in order.
+ * performance.now() says that they were waited, and that nothing else took any time.
+ */
 export async function withoutWaiting(body: () => Promise<unknown>, ignore = 60_000): Promise<number[]> {
   const waits: number[] = [];
   const original = globalThis.setTimeout;
+  const { now } = performance;
+  let time = performance.now();
+  performance.now = () => time;
   globalThis.setTimeout = ((callback: () => void, ms = 0) => {
     // The request's own timeout, which isn't a wait.
     if (ms === ignore) return original(callback, ms);
     waits.push(ms);
-    return original(callback, 0);
+    return original(() => { time += ms; callback(); }, 0);
   }) as typeof globalThis.setTimeout;
   try {
     await body();
   } finally {
     globalThis.setTimeout = original;
+    performance.now = now;
   }
   return waits;
 }

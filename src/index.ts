@@ -16,13 +16,14 @@ export {
   RequestAbortedError,
   RequestTimeoutError,
   ServerError,
+  UnprocessableEntityError,
 } from './core/errors.js';
 export type { APIErrorDetails, FieldError } from './core/errors.js';
 export { verifyWebhook, WebhookVerificationError } from './webhooks.js';
 export type { UnknownWebhookEvent, UnknownWebhookEventType, VerifyWebhookOptions, WebhookEvent, WebhookHeaders, WebhookVerificationErrorCode } from './webhooks.js';
 export { VERSION } from './version.js';
 export type { Conversations } from './resources/conversations.js';
-export type { Messages, SendMessageParams } from './resources/messages.js';
+export type { Messages, SendMessageParams, SendReplyOptions, SendReplyParams } from './resources/messages.js';
 export type { WebhookDeliveries } from './resources/webhook-deliveries.js';
 export type { WebhookEndpoints } from './resources/webhook-endpoints.js';
 export type { WebhookEventTypes } from './resources/webhook-event-types.js';
@@ -49,12 +50,15 @@ export type {
   MessageEventData,
   MessageFailedEvent,
   MessageFailedEventData,
+  MessageFile,
   MessageReadEvent,
   MessageReceivedEvent,
   MessageSentEvent,
   Open,
+  ReplyMedia,
   RotateWebhookSecretResult,
   SendMessageResult,
+  SendReplyResult,
   SendWhatsappTemplateParams,
   SendWhatsappTemplateResult,
   TestWebhookEndpointResult,

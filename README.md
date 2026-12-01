@@ -1,6 +1,6 @@
 # Chatwise for Node.js
 
-The official Node.js SDK for the [Chatwise API](https://chatwise.so/docs): read your WhatsApp, Instagram, Messenger and Website Chat inbox, send WhatsApp templates, and receive signed webhooks.
+The official Node.js SDK for the [Chatwise API](https://chatwise.so/docs): read your WhatsApp, Instagram, Messenger and Website Chat inbox, reply to customers, send WhatsApp templates, and receive signed webhooks.
 
 - **Small.** No dependencies, and ES modules and CommonJS with types for both.
 - **Typed.** Requests, responses and webhook events, generated from the API's own specification.
@@ -83,6 +83,82 @@ console.log(message.attachments);
 Ids are strings. They can be larger than a JavaScript number can hold, so don't convert them.
 
 To copy new messages on a schedule, see [examples/copy-messages.ts](https://github.com/vectorscalelabs/chatwise-node/blob/main/examples/copy-messages.ts). To get them as they arrive, use [webhooks](#receive-webhooks).
+
+## Reply to a customer
+
+With a text, in a WhatsApp, Instagram or Messenger conversation:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+const { id, channel } = await chatwise.messages.reply(
+  '1234',
+  { text: 'Yes, it is available in blue.' },
+  { idempotencyKey: 'reply-evt_01JE2Z3QK4T8M6N2R5S7V9W1X3' },
+);
+console.log(`${channel} accepted message ${id}`);
+```
+
+Or with a file, on WhatsApp and Instagram. Chatwise downloads it from its address, which must be public and `https`, and [converts it](https://chatwise.so/docs/replies#what-can-be-sent) to what the channel takes:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+const { type } = await chatwise.messages.reply(
+  '1234',
+  {
+    media: {
+      url: 'https://example.com/files/invoice-1042.pdf',
+      fileName: 'Invoice 1042.pdf',
+      caption: 'Here is your invoice.', // Only on WhatsApp, and not with audio.
+    },
+  },
+  { idempotencyKey: 'invoice-1042' },
+);
+console.log(`Sent as ${type}`);
+```
+
+The answer means the channel accepted the message, not that it was delivered. A customer can be answered for 24 hours after their latest message. Later the code is `REPLY_WINDOW_CLOSED`: on WhatsApp, [send a template](#send-a-whatsapp-template) then.
+
+**One `idempotencyKey` stands for one message.** Make it from what you answer, such as the event's id. A call that is repeated with the same key, content and API key doesn't send the message again, for 30 days. With another `idempotencyKey` or another API key it sends another message. What to do when a reply throws:
+
+| It throws | What to do |
+| --- | --- |
+| `SEND_OUTCOME_UNKNOWN` | Let a person decide. The message [may have been sent](https://chatwise.so/docs/replies#when-it-isnt-clear), even if the conversation doesn't show it, and a repeat sends nothing. Send it again with a new key only if it is better that the customer gets it twice than not at all. |
+| A `ConnectionError`, a `RequestAbortedError`, any other 5xx, a 429, `SEND_IN_PROGRESS`, `MEDIA_PROCESSING`, or a 401 with the message `Invalid API key` | Call it again later, with the same key, content and API key. It may have been sent, and then the repeat returns that message. |
+| `MEDIA_DOWNLOAD_FAILED` | Call it again after a minute, and the file is downloaded again. For another address, use a new key. |
+| Any other 4xx | Fix what it names first: until then it fails again. Other content, such as another file, needs a new key. |
+
+**An error is about the last request of the call.** If an earlier one got no answer, a 401, 403, 404, 429, `MEDIA_PROCESSING` or `MEDIA_BUSY` doesn't say that nothing was sent, so don't go on with another `idempotencyKey`. The same goes for a new API key, such as after `SEND_NOT_PERMITTED`: first make sure that it wasn't sent.
+
+A file can take minutes to prepare. The call waits for it, for ten minutes unless `mediaTimeoutMs` says otherwise: see [retries](#retries-and-timeouts). [examples/reply.ts](https://github.com/vectorscalelabs/chatwise-node/blob/main/examples/reply.ts) answers a message and handles what can go wrong.
+
+**When you answer webhooks, answer `message.received` only.** Each reply makes a `message.sent` event, as every message from the workspace does: a program that answers those answers itself.
+
+## Download a message's files
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+for (const file of await chatwise.messages.listFiles('1234', '5678')) {
+  if (file.url === null) {
+    console.log(file.type, file.status); // It is still being copied (pending), or it is gone (unavailable).
+    continue;
+  }
+  // A plain fetch: whoever has the link has the file, so it needs no API key. Don't send yours.
+  const response = await fetch(file.url);
+  if (!response.ok) throw new Error(`The file answered ${response.status}`);
+  console.log(file.name, file.mimeType, (await response.arrayBuffer()).byteLength);
+}
+```
+
+A link works for five minutes, until `urlExpiresAt`. Don't store it: list the files again for a new one. `name` is what the sender called the file, so don't use it as a path. [Read the files](https://chatwise.so/docs/replies#4-read-the-files) says which files there are on which channel. [examples/download-files.ts](https://github.com/vectorscalelabs/chatwise-node/blob/main/examples/download-files.ts) waits for those that are still being copied.
 
 ## Send a WhatsApp template
 
@@ -392,13 +468,14 @@ try {
 | --- | --- |
 | `BadRequestError` | 400: something in the request is invalid. `fieldErrors` says what. |
 | `AuthenticationError` | 401: the key is missing, invalid, expired or revoked. With the message `Invalid API key`, Chatwise couldn't check it: try again. |
-| `PaymentRequiredError` | 402: sending is paused for the workspace. |
-| `PermissionDeniedError` | 403: the key lacks a scope, or WhatsApp has to be reconnected. |
+| `PaymentRequiredError` | 402: sending is paused for the workspace, or its subscription needs attention. |
+| `PermissionDeniedError` | 403: the key lacks a scope, WhatsApp has to be reconnected, or the key's creator may not send replies any more. |
 | `NotFoundError` | 404: it doesn't exist in the key's workspace. |
-| `ConflictError` | 409: a template submission conflicts with an earlier one. `code` says how. |
+| `ConflictError` | 409: it conflicts with an earlier request, or with how things are now. `code` says how, such as `REPLY_WINDOW_CLOSED` or `TEMPLATE_EXISTS`. |
 | `PayloadTooLargeError` | 413: the request is larger than 100 KB. |
-| `RateLimitError` | 429: more than 120 requests in a minute with this key, the default limit. |
-| `ServerError` | 5xx: something failed in Chatwise, or WhatsApp refused the message. |
+| `UnprocessableEntityError` | 422: the channel refused a reply, or its file can't be downloaded or sent. `code` says which. |
+| `RateLimitError` | 429: more than 120 requests in a minute with this key, the default limit, or too many [replies or files](https://chatwise.so/docs/rate-limits#replies). |
+| `ServerError` | 5xx: something failed or is busy in Chatwise or at the channel, or WhatsApp refused a template. With the code `SEND_OUTCOME_UNKNOWN`, a reply [may have been sent](#reply-to-a-customer). |
 | `ConnectionError` | There was no complete answer. `RequestTimeoutError` is one, when it took too long. |
 | `RequestAbortedError` | Your `signal` aborted the request. |
 | `WebhookVerificationError` | `verifyWebhook` refused the request. |
@@ -409,15 +486,20 @@ Every `APIError` has `status`, `message`, `code`, `fieldErrors`, `errorId`, `ret
 
 ## Retries and timeouts
 
-A failed call is retried up to twice, if that is safe:
+A failed call is retried up to twice, if that is safe. A 401 never is, also for a reply:
 
 | | After a 429 | After a 5xx, a network error or a timeout |
 | --- | --- | --- |
 | Reads | Retried | Retried |
+| Replies | Retried | Retried, with the same `idempotencyKey`: the route recognizes a repeat. So is a 409 with the code `SEND_IN_PROGRESS`. Not if the code is `SEND_OUTCOME_UNKNOWN` |
 | Creating a template | Retried | Retried: the route recognizes a repeat. Not if the answer has a `code`, which says what to do. `TEMPLATE_SUBMISSION_IN_PROGRESS` means to call again later |
-| Sends and every other change | Retried: it wasn't carried out | **Not retried**: it may have been carried out |
+| Sending a template, and every other change | Retried: it wasn't carried out | **Not retried**: it may have been carried out |
 
-It waits longer each time, and as long as `Retry-After` says: 60 seconds when you are over the rate limit. A wait of more than 90 seconds isn't waited out: the call fails with the error. Where a call can't take that long, pass `maxRetries: 0`. **After a send fails with anything but an `APIError` with a 4xx status, it may have been sent,** even if the conversation doesn't show it. Check before you send again.
+It waits longer each time, and as long as `Retry-After` says: 60 seconds when you are over the rate limit. A wait of more than 90 seconds isn't waited out: the call fails with the error. Where a call can't take that long, pass `maxRetries: 0`. **After sending a template fails with anything but an `APIError` with a 4xx status, it may have been sent,** even if the conversation doesn't show it. Check before you send again.
+
+**A reply is different,** because it can be repeated: [call it again](#reply-to-a-customer), with the same key.
+
+**A file isn't always ready at once.** `MEDIA_PROCESSING` and `MEDIA_BUSY` say to repeat the request until it is. `messages.reply` does, as `Retry-After` says, as long as the next request begins within `mediaTimeoutMs` of the call. That is ten minutes by default, and 0 with `maxRetries: 0`, which makes one request. These repeats don't count as retries, and the count of retries starts again after each. Leave `timeoutMs` at a minute for a file: a request waits up to 25 seconds for it, and then sends it.
 
 Each attempt may take 60 seconds. Change that for every call, or for one, or pass a signal:
 
@@ -448,6 +530,8 @@ A key can do only what its scopes allow, and no scope includes another.
 | `messages.list(params?)` | `messages:read` |
 | `messages.listInConversation(conversationId, params?)` | `messages:read` |
 | `messages.get(conversationId, messageId)` | `messages:read` |
+| `messages.listFiles(conversationId, messageId)` | `messages:read` |
+| `messages.reply(conversationId, params, { idempotencyKey })` | `messages:reply` |
 | `messages.send(params)` | `messages:send` |
 | `whatsappTemplates.list(params?)` | `templates:read` |
 | `whatsappTemplates.get(templateId)` | `templates:read` |

@@ -28,6 +28,16 @@ export const CALLS: Record<string, { method: string; call: (client: Chatwise) =>
     method: 'messages.get',
     call: (client) => client.messages.get(example('getMessage', 'conversationId'), example('getMessage', 'messageId')),
   },
+  listMessageFiles: {
+    method: 'messages.listFiles',
+    call: (client) => client.messages.listFiles(example('listMessageFiles', 'conversationId'), example('listMessageFiles', 'messageId')),
+  },
+  sendReply: {
+    method: 'messages.reply',
+    call: (client) => client.messages.reply(example('sendReply', 'conversationId'), body('sendReply'), {
+      idempotencyKey: example('sendReply', 'Idempotency-Key'),
+    }),
+  },
   listMessages: { method: 'messages.list', call: (client) => items(client.messages.list(query('listMessages'))) },
   sendMessage: { method: 'messages.send', call: (client) => client.messages.send(body('sendMessage')) },
   sendWhatsappTemplate: { method: 'whatsappTemplates.send', call: (client) => client.whatsappTemplates.send(body('sendWhatsappTemplate')) },

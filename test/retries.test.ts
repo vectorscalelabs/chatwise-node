@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { Chatwise, RateLimitError, type RequestOptions } from '@chatwise/node';
 import { CALLS } from './support/calls.js';
 import { fakeApi, thrown, withoutWaiting, type Answer } from './support/fake-api.js';
-import { operations, success } from './support/spec.js';
+import { operation as operationOf, operations, success } from './support/spec.js';
 
 const networkFailure = () => Object.assign(new TypeError('fetch failed'), { cause: Object.assign(new Error('read ECONNRESET'), { code: 'ECONNRESET' }) });
 const limited = (seconds?: string): Answer => ({ status: 429, body: { message: 'API key rate limit exceeded' }, headers: seconds === undefined ? {} : { 'retry-after': seconds } });
@@ -16,8 +16,8 @@ const FAILURES: Record<string, () => Answer | Error> = {
   504: () => ({ status: 504, body: '' }),
 };
 
-/** Reads, and the only route with an idempotency key. */
-const safe = (operationId: string, method: string) => method === 'GET' || operationId === 'createWhatsappTemplate';
+/** Reads, and the routes that take an idempotency key. */
+const safe = (operationId: string, method: string) => method === 'GET' || operationOf(operationId).parameters.some(({ name }) => name === 'Idempotency-Key');
 
 describe('retries', () => {
   for (const operation of operations) {
@@ -44,7 +44,7 @@ describe('retries', () => {
       assert.deepEqual(requests[1], requests[0]);
     });
 
-    for (const status of [400, 401, 402, 403, 404, 409, 413, 418, 302]) {
+    for (const status of [400, 401, 402, 403, 404, 409, 413, 418, 422, 302]) {
       it(`${operationId} is not retried after a ${status}`, async () => {
         const { client, requests } = fakeApi([{ status, body: { message: 'No' } }, good]);
         await withoutWaiting(() => thrown(call(client)));

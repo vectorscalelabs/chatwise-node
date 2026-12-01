@@ -3,7 +3,7 @@ import type { IncomingMessage } from 'node:http';
 import {
   APIError, Chatwise, RateLimitError, verifyWebhook, WebhookVerificationError,
   type CommentReceivedEventData, type Conversation, type FetchLike, type KnownWebhookEventType, type Message, type MessageEventData,
-  type MessageFailedEventData, type MessageReceivedEvent, type Page, type PagePromise,
+  type MessageFailedEventData, type MessageFile, type MessageReceivedEvent, type Page, type PagePromise, type ReplyMedia, type SendReplyParams, type SendReplyResult,
   type UnknownWebhookEvent, type WebhookEndpoint, type WebhookEvent, type WebhookEventType, type WebhookHeaders, type WhatsappTemplate,
   type WhatsappTemplateComponent,
 } from '@chatwise/node';
@@ -90,6 +90,43 @@ export async function sending(chatwise: Chatwise) {
   await chatwise.whatsappTemplates.create({ name: 'code', language: 'en_US', category: 'AUTHENTICATION', components: { body: { text: 'x' } } });
   // @ts-expect-error: a send has no idempotency key
   await chatwise.whatsappTemplates.send({ phoneNumber: '1', templateName: 'a' }, { idempotencyKey: 'x' });
+}
+
+export async function replies(chatwise: Chatwise, text: string | undefined, media: ReplyMedia, either: SendReplyParams) {
+  const idempotencyKey = 'reply-1042';
+  const sent = await chatwise.messages.reply('1234', { text: 'Yes.' }, { idempotencyKey });
+  same<typeof sent, SendReplyResult>(true);
+  await chatwise.messages.reply('1234', { media: { url: 'https://example.com/a.pdf', fileName: undefined } }, { idempotencyKey, mediaTimeoutMs: 0, timeoutMs: 1000, maxRetries: 0 });
+  await chatwise.messages.reply('1234', text === undefined ? { media } : { text }, { idempotencyKey, signal: AbortSignal.timeout(10), mediaTimeoutMs: undefined });
+  await chatwise.messages.reply('1234', { text: 'Yes.', media: undefined }, { idempotencyKey });
+  await chatwise.messages.reply('1234', either, { idempotencyKey });
+  // @ts-expect-error: without a key a repeat would send it twice
+  await chatwise.messages.reply('1234', { text: 'Yes.' });
+  // @ts-expect-error: undefined is no key
+  await chatwise.messages.reply('1234', { text: 'Yes.' }, { idempotencyKey: undefined });
+  // @ts-expect-error: a reply is one message
+  await chatwise.messages.reply('1234', { text: 'Yes.', media }, { idempotencyKey });
+  // @ts-expect-error: neither a text nor a file
+  await chatwise.messages.reply('1234', {}, { idempotencyKey });
+  // @ts-expect-error: maybe neither
+  await chatwise.messages.reply('1234', { text }, { idempotencyKey });
+  // @ts-expect-error: a file needs an address
+  await chatwise.messages.reply('1234', { media: { fileName: 'a.pdf' } }, { idempotencyKey });
+  // @ts-expect-error: a typo
+  await chatwise.messages.reply('1234', { media: { url: 'https://example.com/a.pdf', filename: 'a.pdf' } }, { idempotencyKey });
+  // @ts-expect-error: only a reply waits for a file
+  await chatwise.messages.get('1234', '5678', { mediaTimeoutMs: 1000 });
+
+  const files = await chatwise.messages.listFiles('1234', '5678');
+  same<typeof files, MessageFile[]>(true);
+  for (const file of files) {
+    // @ts-expect-error: there is no link yet, or none any more
+    await fetch(file.url);
+    if (file.url !== null) await fetch(file.url);
+    same<typeof file.size, number | null>(true);
+    if (file.type === 'document' && file.status === 'available') return file.name;
+  }
+  return sent.sentAt;
 }
 
 export function components(): WhatsappTemplateComponent[] {

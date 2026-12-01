@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { Chatwise, VERSION } from '@chatwise/node';
 import { CALLS } from './support/calls.js';
 import { API_KEY, fakeApi, type SentRequest } from './support/fake-api.js';
-import { errors, operations, problems, read, success, type Operation } from './support/spec.js';
+import { errors, operations, problems, read, successes, type Operation } from './support/spec.js';
 
 /** The operation of the spec a request is for. */
 function operationOf({ method, url }: SentRequest): Operation | undefined {
@@ -31,9 +31,8 @@ describe('the client and the spec', () => {
 
   for (const operation of operations) {
     const { operationId } = operation;
-    const { status, schema, example } = success(operation);
 
-    it(`${operationId}: sends what the spec describes and returns its data`, async () => {
+    for (const { status, schema, example } of successes(operation)) it(`${operationId}: sends what the spec describes and returns the data of a ${status}`, async () => {
       const { client, requests } = fakeApi({ status, body: example });
       const result = await CALLS[operationId]!.call(client);
 
