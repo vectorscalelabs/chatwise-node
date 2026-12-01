@@ -19,11 +19,11 @@ export type WebhookDeliveryStatus = 'PENDING' | 'PROCESSING' | 'RETRY' | 'DELIVE
  * The events an endpoint can subscribe to.
  *
  * - `message.received`
- * - `message.sent` (coming soon: nothing is sent for it yet)
- * - `message.delivered` (coming soon: nothing is sent for it yet)
- * - `message.read` (coming soon: nothing is sent for it yet)
- * - `message.failed` (coming soon: nothing is sent for it yet)
- * - `comment.received` (coming soon: nothing is sent for it yet)
+ * - `message.sent`
+ * - `message.delivered`
+ * - `message.read`
+ * - `message.failed`
+ * - `comment.received`
  */
 export type KnownWebhookEventType = 'message.received' | 'message.sent' | 'message.delivered' | 'message.read' | 'message.failed' | 'comment.received';
 
@@ -183,6 +183,8 @@ export interface WebhookEndpoint {
     disabledAt: string | null;
     /** Why Chatwise disabled it. */
     disabledReason: string | null;
+    /** Until when Chatwise sends it nothing, because it is unavailable. Null when it isn't waiting. ISO 8601, in UTC. */
+    backoffUntil: string | null;
   };
   /** When it was created. ISO 8601, in UTC. */
   createdAt: string;
@@ -244,7 +246,7 @@ export interface WebhookDeliveryDetails {
   createdAt: string;
   /** The endpoint it is for. */
   endpointId: string;
-  /** The event's `data`. Null until the event is prepared, and once its message was unsent, deleted or hidden. */
+  /** The event's `data`. Null until the event is prepared, and once its message was unsent, deleted or hidden, or its comment hidden or no longer stored. */
   payload: Record<string, unknown> | null;
   /** The attempts that were recorded: all but a success on the first try. After a redelivery the numbers start again and the earlier attempts stay, so sort by `startedAt`. */
   attemptLog: {
@@ -674,6 +676,8 @@ export interface WebhookEndpointWithSecret {
     disabledAt: string | null;
     /** Why Chatwise disabled it. */
     disabledReason: string | null;
+    /** Until when Chatwise sends it nothing, because it is unavailable. Null when it isn't waiting. ISO 8601, in UTC. */
+    backoffUntil: string | null;
   };
   /** When it was created. ISO 8601, in UTC. */
   createdAt: string;
@@ -749,7 +753,7 @@ export interface WebhookEventTypeInfo {
   channels: Open<Channel>[];
 }
 
-/** The `data` of `message.received`, `message.sent`, `message.delivered`, `message.read`, `message.failed`. */
+/** The `data` of `message.received`, `message.sent`, `message.delivered`, `message.read`. */
 export interface MessageEventData {
   /** The message, as the API returns it. */
   message: Message;
@@ -761,6 +765,68 @@ export interface MessageEventData {
     id: string;
     /** The account's channel. */
     channel: Open<Channel>;
+  } | null;
+}
+
+/** The `data` of `message.failed`. */
+export interface MessageFailedEventData {
+  /** The message, as the API returns it. */
+  message: Message;
+  /** Its conversation, as the API returns it. */
+  conversation: Conversation;
+  /** The account the conversation is on, such as a WhatsApp number or an Instagram account. */
+  account: {
+    /** The account's id. The same as in `accountIds`. */
+    id: string;
+    /** The account's channel. */
+    channel: Open<Channel>;
+  } | null;
+  /** Why it couldn't be delivered, as the channel reported it. Null when it gave no reason. */
+  error: {
+    /** The channel's error code, such as `131026` on WhatsApp. */
+    code: string | null;
+    /** What the channel calls the error. */
+    title: string | null;
+    /** What the channel says about it. */
+    details: string | null;
+  } | null;
+}
+
+/** The `data` of `comment.received`. */
+export interface CommentReceivedEventData {
+  /** The comment. */
+  comment: {
+    /** The comment's id on Instagram. */
+    id: string;
+    /** The comment. Empty for one without text, such as a GIF. */
+    text: string;
+    /** The comment this one replies to. Null for a comment on the post itself. */
+    parentCommentId: string | null;
+    /** Who wrote it. */
+    author: {
+      /** The commenter's id on Instagram. */
+      id: string;
+      /** The commenter's username, when Instagram gives it. */
+      username: string | null;
+    };
+    /** When it was written, or when it reached Chatwise if Instagram doesn't say. ISO 8601, in UTC. */
+    createdAt: string;
+  };
+  /** The post it is on. */
+  post: {
+    /** The post's id on Instagram. */
+    id: string;
+    /** `IMAGE`, `VIDEO` or `CAROUSEL_ALBUM`. */
+    type: string;
+    /** The post's caption, if any. */
+    caption: string | null;
+  };
+  /** The Instagram account whose post it is. */
+  account: {
+    /** The account's id. The same as in `accountIds`. */
+    id: string;
+    /** Always `INSTAGRAM`. */
+    channel: 'INSTAGRAM';
   } | null;
 }
 
@@ -797,9 +863,13 @@ export interface MessageReceivedEvent {
 }
 
 /**
- * **Coming soon.** Endpoints can subscribe to this event, but nothing is sent for it yet, and its payload may change before it is.
+ * The workspace sent a message: from the dashboard, the mobile app, the API, MCP, a flow, Comment to DM, Website Chat's AI agent, or the native WhatsApp Business, Instagram or Messenger app.
  *
- * The workspace sent a message: from the dashboard, the mobile app, the API, MCP, a flow, Comment to DM, or the native WhatsApp Business or Instagram app.
+ * Sent when a message from the workspace is saved: after the channel accepted it, or when the channel reports a message sent in its own app. On WhatsApp that needs a number that is also used in the WhatsApp Business app.
+ *
+ * It says the channel accepted the message, not that it arrived: see message.delivered and message.failed. A send the channel refuses makes no event.
+ *
+ * Not sent for reactions, edits, system messages or imported history, or when the message was deleted or hidden before the event was prepared. `text` is null for WhatsApp authentication templates.
  */
 export interface MessageSentEvent {
   /** The event's id, the same on every retry and redelivery. Also the `webhook-id` header. */
@@ -817,9 +887,11 @@ export interface MessageSentEvent {
 }
 
 /**
- * **Coming soon.** Endpoints can subscribe to this event, but nothing is sent for it yet, and its payload may change before it is.
- *
  * The channel reported an outgoing message was delivered.
+ *
+ * Sent once for each message the workspace sent, when the channel first reports it. `timestamp` is when that happened. The statuses of a message can arrive in any order, and some never do.
+ *
+ * Some channels report everything up to a point at once. Each message it covers makes an event, if it was sent in the 7 days before.
  */
 export interface MessageDeliveredEvent {
   /** The event's id, the same on every retry and redelivery. Also the `webhook-id` header. */
@@ -837,9 +909,13 @@ export interface MessageDeliveredEvent {
 }
 
 /**
- * **Coming soon.** Endpoints can subscribe to this event, but nothing is sent for it yet, and its payload may change before it is.
- *
  * The channel reported the customer read an outgoing message.
+ *
+ * Sent once for each message the workspace sent, when the channel first reports it. `timestamp` is when that happened. The statuses of a message can arrive in any order, and some never do.
+ *
+ * Some channels report everything up to a point at once. Each message it covers makes an event, if it was sent in the 7 days before.
+ *
+ * Channels report a message read only when the customer's settings allow it. On WhatsApp, read receipts can be off.
  */
 export interface MessageReadEvent {
   /** The event's id, the same on every retry and redelivery. Also the `webhook-id` header. */
@@ -857,9 +933,13 @@ export interface MessageReadEvent {
 }
 
 /**
- * **Coming soon.** Endpoints can subscribe to this event, but nothing is sent for it yet, and its payload may change before it is.
- *
  * The channel reported an outgoing message could not be delivered.
+ *
+ * Sent once for each message the workspace sent, when the channel first reports it. `timestamp` is when that happened. The statuses of a message can arrive in any order, and some never do.
+ *
+ * `error` is what WhatsApp reported. Its codes are in [Meta's documentation](https://developers.facebook.com/docs/whatsapp/cloud-api/support/error-codes).
+ *
+ * A send the channel refuses outright makes no event: the request that sent it fails instead.
  */
 export interface MessageFailedEvent {
   /** The event's id, the same on every retry and redelivery. Also the `webhook-id` header. */
@@ -873,13 +953,15 @@ export interface MessageFailedEvent {
   /** The workspace the event happened in. */
   workspaceId: string;
   /** What happened. */
-  data: MessageEventData;
+  data: MessageFailedEventData;
 }
 
 /**
- * **Coming soon.** Endpoints can subscribe to this event, but nothing is sent for it yet, and its payload may change before it is.
- *
  * Someone commented on a post of a connected Instagram account.
+ *
+ * Sent for each comment, and each reply to a comment, on a connected Instagram account's posts and reels. Not for what the account itself writes, nor for imported comments.
+ *
+ * Not sent when the comment was hidden before the event was prepared. An edit makes no event, unless the comment was first stored in the 10 minutes before. Chatwise isn't told of deletions.
  */
 export interface CommentReceivedEvent {
   /** The event's id, the same on every retry and redelivery. Also the `webhook-id` header. */
@@ -893,7 +975,7 @@ export interface CommentReceivedEvent {
   /** The workspace the event happened in. */
   workspaceId: string;
   /** What happened. */
-  data: Record<string, unknown>;
+  data: CommentReceivedEventData;
 }
 
 /**

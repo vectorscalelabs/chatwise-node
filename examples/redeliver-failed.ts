@@ -10,7 +10,7 @@ for await (const delivery of chatwise.webhookDeliveries.list(endpointId, { statu
     await chatwise.webhookDeliveries.redeliver(delivery.id);
     console.log(`Sending ${delivery.eventType} ${delivery.eventId} again.`);
   } catch (error) {
-    // The message was deleted since, or the endpoint no longer subscribes to the event.
+    // The message was deleted or the comment hidden since, or the endpoint no longer subscribes to the event.
     if (!(error instanceof BadRequestError)) throw error;
     console.log(`${delivery.eventId}: ${error.message}`);
   }

@@ -50,8 +50,9 @@ export class WebhookEndpoints {
 
   /**
    * Changes an endpoint: only the fields you pass, at least one. `status: 'PAUSED'` stops new
-   * deliveries, and `status: 'ACTIVE'` resumes them, also after Chatwise disabled the endpoint. A new
-   * `url` also receives the deliveries that were already waiting.
+   * deliveries, and `status: 'ACTIVE'` resumes them, also after Chatwise disabled the endpoint. It clears
+   * the endpoint's failures and any wait (`health.backoffUntil`), and so does a new `url`, which also
+   * receives the deliveries that were already waiting.
    *
    * Scope: `webhooks:write`, and `messages:read` if the endpoint has `message.*` events before or after the change.
    */
@@ -72,7 +73,8 @@ export class WebhookEndpoints {
 
   /**
    * Sends a signed `webhook.test` event now, also to a paused endpoint, and returns what your endpoint
-   * answered. Check `delivered`: this doesn't throw when your endpoint failed.
+   * answered. Check `delivered`: this doesn't throw when your endpoint failed. If Chatwise is waiting
+   * before it tries the endpoint again (`health.backoffUntil`), a test that succeeds ends the wait.
    *
    * Scope: `webhooks:write`.
    */
