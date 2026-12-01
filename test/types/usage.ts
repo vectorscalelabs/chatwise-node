@@ -106,6 +106,11 @@ export async function replies(chatwise: Chatwise, text: string | undefined, medi
   await chatwise.messages.reply('1234', { text: 'Yes.' }, { idempotencyKey: undefined });
   // @ts-expect-error: a reply is one message
   await chatwise.messages.reply('1234', { text: 'Yes.', media }, { idempotencyKey });
+  const both = { text: 'Yes.', media };
+  // @ts-expect-error: not from a variable either
+  await chatwise.messages.reply('1234', both, { idempotencyKey });
+  // @ts-expect-error: other options don't stand in for a key
+  await chatwise.messages.reply('1234', { text: 'Yes.' }, { maxRetries: 1 });
   // @ts-expect-error: neither a text nor a file
   await chatwise.messages.reply('1234', {}, { idempotencyKey });
   // @ts-expect-error: maybe neither

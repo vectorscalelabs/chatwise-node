@@ -70,6 +70,12 @@ describe('the client and the spec', () => {
       }
     });
 
+    it(`${operationId}: takes a signal`, async () => {
+      const { client, requests } = fakeApi({ body: successes(operation)[0]!.example });
+      await assert.rejects(CALLS[operationId]!.call(client, { signal: AbortSignal.abort() }), { name: 'RequestAbortedError' });
+      assert.equal(requests.length, 0);
+    });
+
     for (const { status: errorStatus, name, body, schema: errorSchema } of errors(operation)) {
       it(`${operationId}: ${errorStatus} ${name} becomes an error with everything the body says`, async () => {
         assert.equal(problems(errorSchema, body), null, 'the example fits the response');

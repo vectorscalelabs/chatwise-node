@@ -98,6 +98,12 @@ describe('the generated types', () => {
     assert.match(code!, /^ \* - `message\.read` \(coming soon: nothing is sent for it yet\)$/m);
   });
 
+  it('are one for all of an operation\'s successes, which can be worded differently', () => {
+    const repeat = (copy: typeof spec) => copy.paths['/v1/conversations/{conversationId}/messages'].post.responses['200'].content['application/json'].schema.properties.data.properties;
+    assert.equal(generate((copy) => { repeat(copy).id.description = 'Another description.'; }).code?.length, read('src/generated/types.ts').length - "The message's id.".length + 'Another description.'.length);
+    assert.match(generate((copy) => { repeat(copy).replayed = { type: 'boolean' }; }).refusal!, /Error: sendReply has successes that differ/);
+  });
+
   const END = `*/ ${CODE}; /*`;
   const written: [string, (copy: typeof spec) => void][] = [
     ['a list\'s summary', (copy) => { listMessages(copy).summary = END; }],
