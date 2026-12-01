@@ -798,7 +798,7 @@
         ],
         "operationId": "sendReply",
         "summary": "Reply in a conversation",
-        "description": "Sends a reply in a WhatsApp, Instagram or Messenger conversation, from the account the conversation is on: a text, or on WhatsApp and Instagram a file. A request sends one message. If the conversation's WhatsApp number was disconnected, or it has none, and the workspace has exactly one connected, the reply leaves from that one. The answer means the channel accepted the message, not that it was delivered.\n\nFor a file, give the https address it can be downloaded from, on the usual port and without a redirect or a sign-in. Chatwise downloads it, up to 100 MB, and prepares it for the channel:\n\n- **Images** are JPEG, PNG, WebP, GIF, TIFF or AVIF, and are sent as JPEG or PNG. They can have 50 megapixels as JPEG (24 if progressive), 40 as PNG, 5 as AVIF and 16 otherwise, and are made smaller to fit 5 MB on WhatsApp and 8 MB on Instagram. HEIC isn't taken, and an animation is sent as a still.\n- **Videos** can have pictures of up to 4096 × 2304, and are made smaller to fit 16 MB on WhatsApp and 25 MB on Instagram. Converting one has 4 minutes, which is enough for about a minute of 1080p, or a quarter of one of 4K. An MP4 with H.264 (Main or Baseline profile, without B-frames) and AAC that fits is only copied, so it can be longer.\n- **Audio** is made smaller to fit 16 MB on WhatsApp and 25 MB on Instagram, which is enough for about an hour.\n- **Documents** are sent as they are: on WhatsApp PDF, Word, Excel, PowerPoint and plain text files up to 100 MB, and on Instagram PDFs up to 25 MB. A CSV file is taken only if its server calls it plain text.\n\nThe request waits up to 25 seconds for its file. After that it answers `MEDIA_PROCESSING`, the file is prepared meanwhile, and nothing is sent until you repeat the request. A prepared file that isn't sent is kept for 7 days. A file that couldn't be downloaded or prepared is tried again when you repeat the request after a minute; what the channel doesn't take isn't. A key can send 200 files an hour, and a workspace can have a few in preparation at a time.\n\nThe channels allow replies for 24 hours after the customer's latest message. After that, send a [WhatsApp template](/docs/api/send-whatsapp-template); on Instagram and Messenger, wait until the customer writes again.\n\nUse a new `Idempotency-Key` for each message, and the same one, with the same body, when you repeat a request. For 30 days after the first request a repeat doesn't send the message again: it answers 200 with the first message, `SEND_IN_PROGRESS` while that is being sent and for up to 5 minutes if it was interrupted, or `SEND_OUTCOME_UNKNOWN` if it isn't clear whether it was sent. A repeat that gets 401, 403, 404 or 429 says nothing about the first request. Only what the channel or Chatwise definitely refused is tried again. After a timeout, a dropped connection or a 5xx, repeat the request with the same key rather than a new one.\n\nAn `Idempotency-Key` belongs to the API key it was used with: with another API key, the same request sends another message.\n\nThe reply is sent for the person who created the API key, who must be an admin or owner of the workspace when it is sent. It doesn't mark the conversation read, or assign, resolve or reopen it.\n\nBesides the limit on requests, by default a key can send 60 replies a minute, a workspace 180, and a conversation can get 10 a minute and 60 an hour. The last three count what AI clients send through MCP too, and not what people send in the dashboard. A reply the channel refuses counts. A repeat that isn't sent doesn't, unless it comes while the first request is under way.",
+        "description": "Sends a reply in a WhatsApp, Instagram or Messenger conversation, from the account the conversation is on: a text or a file. A request sends one message. If the conversation's WhatsApp number was disconnected, or it has none, and the workspace has exactly one connected, the reply leaves from that one. The answer means the channel accepted the message, not that it was delivered.\n\nFor a file, give the https address it can be downloaded from, on the usual port and without a redirect or a sign-in. Chatwise downloads it, up to 100 MB, and prepares it for the channel:\n\n- **Images** are JPEG, PNG, WebP, GIF, TIFF or AVIF, and are sent as JPEG or PNG. They can have 50 megapixels as JPEG (24 if progressive), 40 as PNG, 5 as AVIF and 16 otherwise, and are made smaller to fit 5 MB on WhatsApp and 8 MB on Instagram and Messenger. HEIC isn't taken, and an animation is sent as a still.\n- **Videos** can have pictures of up to 4096 × 2304, and are made smaller to fit 16 MB on WhatsApp and 25 MB on Instagram and Messenger. Converting one has 4 minutes, which is enough for about a minute of 1080p, or a quarter of one of 4K. An MP4 with H.264 (Main or Baseline profile, without B-frames) and AAC that fits is only copied, so it can be longer.\n- **Audio** is made smaller to fit 16 MB on WhatsApp and 25 MB on Instagram and Messenger, which is enough for about an hour.\n- **Documents** are sent as they are: on WhatsApp and Messenger PDF, Word, Excel, PowerPoint and plain text files, up to 100 MB and 25 MB, and on Instagram PDFs up to 25 MB. A CSV file is taken only if its server calls it plain text.\n\nThe request waits up to 25 seconds for its file. After that it answers `MEDIA_PROCESSING`, the file is prepared meanwhile, and nothing is sent until you repeat the request. A prepared file that isn't sent is kept for 7 days. A file that couldn't be downloaded or prepared is tried again when you repeat the request after a minute; what the channel doesn't take isn't. A key can send 200 files an hour, and a workspace can have a few in preparation at a time.\n\nThe channels allow replies for 24 hours after the customer's latest message. After that, send a [WhatsApp template](/docs/api/send-whatsapp-template); on Instagram and Messenger, wait until the customer writes again.\n\nUse a new `Idempotency-Key` for each message, and the same one, with the same body, when you repeat a request. For 30 days after the first request a repeat doesn't send the message again: it answers 200 with the first message, `SEND_IN_PROGRESS` while that is being sent and for up to 5 minutes if it was interrupted, or `SEND_OUTCOME_UNKNOWN` if it isn't clear whether it was sent. A repeat that gets 401, 403, 404 or 429 says nothing about the first request, and neither does any error while that one is still preparing its file. When Messenger refuses a video, the repeats of the next minute are told so and send nothing, also when the request had answered `SEND_IN_PROGRESS` by then. A later one tries it again. Only what the channel or Chatwise definitely refused is tried again. After a timeout, a dropped connection or a 5xx, repeat the request with the same key rather than a new one.\n\nAn `Idempotency-Key` belongs to the API key it was used with: with another API key, the same request sends another message.\n\nThe reply is sent for the person who created the API key, who must be an admin or owner of the workspace when it is sent. It doesn't mark the conversation read, or assign, resolve or reopen it.\n\nBesides the limit on requests, by default a key can send 60 replies a minute, a workspace 180, and a conversation can get 10 a minute and 60 an hour. The last three count what AI clients send through MCP too, and not what people send in the dashboard. A reply the channel refuses counts. A repeat that isn't sent doesn't, unless it comes at the same moment as the first request.",
         "security": [
           {
             "apiKey": [
@@ -860,7 +860,7 @@
                         "minLength": 1,
                         "maxLength": 255,
                         "pattern": "^[^\\x00]*$",
-                        "description": "The name a document is shown with on WhatsApp, up to 120 characters. Its ending is the document's own. Without it, the one the file's server gives. Word, Excel and PowerPoint files from before 2007 look the same inside, so their name, or the type their server gives, has to say which they are. Can't contain NUL characters or unpaired surrogates."
+                        "description": "The name a document is shown with on WhatsApp, up to 120 characters. On Messenger the customer sees the letters A to Z and the digits of it, with some of Chatwise's own after them. Its ending is the document's own. Without it, the one the file's server gives. Word, Excel and PowerPoint files from before 2007 look the same inside, so their name, or the type their server gives, has to say which they are. Can't contain NUL characters or unpaired surrogates."
                       },
                       "caption": {
                         "type": "string",
@@ -1487,7 +1487,7 @@
         ],
         "operationId": "listMessageFiles",
         "summary": "List a message's files",
-        "description": "Lists the files of a message, at most 20: those a customer sent, and those the workspace sent. Each that is available has a link that downloads it without an API key and works for 5 minutes. Call this again for a new one, and don't store links: for a webhook event, use its message's and conversation's ids when you need the file.\n\nOn WhatsApp and Instagram. A file on Instagram is copied just after the message arrives, so for a moment it can be `pending`. A story that a message replies to, or that mentions the account, isn't listed until it is copied. A shared post, reel or story is a file only if Chatwise copied it. Files on Messenger and Website Chat aren't available, and neither are those in a WhatsApp template's header: for these the list is empty.\n\nA deleted or hidden message is not found. A link you already have works until it expires.",
+        "description": "Lists the files of a message, at most 20: those a customer sent, and those the workspace sent. Each that is available has a link that downloads it without an API key and works for 5 minutes. Call this again for a new one, and don't store links: for a webhook event, use its message's and conversation's ids when you need the file.\n\nOn WhatsApp, Instagram and Messenger. A file on Instagram or Messenger is copied just after the message arrives, so for a moment it can be `pending`. A story that a message replies to, or that mentions the account, isn't listed until it is copied. On Instagram a shared post, reel or story is a file only if Chatwise copied it. Files on Website Chat aren't available, and neither are those in a WhatsApp template's header, or those of Messenger messages from before Chatwise kept them, in December 2026: for these the list is empty.\n\nA deleted or hidden message is not found. A link you already have works until it expires.",
         "security": [
           {
             "apiKey": [
@@ -1524,7 +1524,7 @@
         ],
         "responses": {
           "200": {
-            "description": "The message's files. Those Chatwise has copied come first, in the order they were sent.",
+            "description": "The message's files, in the order they were sent. On WhatsApp and Instagram those Chatwise has copied come first.",
             "content": {
               "application/json": {
                 "schema": {
@@ -9201,7 +9201,7 @@
               "string",
               "null"
             ],
-            "description": "The text or caption. For other types, text that Chatwise makes of the message, such as JSON for a location or contacts. On Messenger, a message with nothing but an attachment has `Attachment sent in Messenger`. Null for WhatsApp authentication templates, so a one-time code is never returned."
+            "description": "The text or caption. For other types, text that Chatwise makes of the message, such as JSON for a location or contacts. On Messenger, a message without a text has the title and address of what is shared in it, such as a link, also when it has a file. With neither, it has words of Chatwise's such as `Attachment sent in Messenger`. Null for WhatsApp authentication templates, so a one-time code is never returned."
           },
           "sentAt": {
             "type": "string",
@@ -9242,7 +9242,7 @@
                 "mediaId"
               ]
             },
-            "description": "The message's attachments, at most 10. Always empty on Messenger and Website Chat, and for WhatsApp authentication templates."
+            "description": "The message's attachments, at most 10. Always empty on Website Chat, for WhatsApp authentication templates, and for Messenger messages from before Chatwise kept their attachments, in December 2026."
           }
         },
         "required": [
@@ -10338,7 +10338,7 @@
         }
       },
       "REPLY_UNSUPPORTED_ON_CHANNEL": {
-        "summary": "The conversation is on Website Chat, or a file is to be sent on Messenger.",
+        "summary": "The conversation is on Website Chat.",
         "value": {
           "code": "UNSUPPORTED_ON_CHANNEL",
           "message": "Website Chat conversations can't be replied to through the API."
@@ -10359,7 +10359,7 @@
         }
       },
       "SEND_IN_PROGRESS": {
-        "summary": "An earlier request with this key hasn't finished, or was interrupted in the last 5 minutes. Wait as `Retry-After` says, then repeat it with the same key.",
+        "summary": "The message is still being sent, by this request or an earlier one with this key, or an earlier one was interrupted in the last 5 minutes. Wait as `Retry-After` says, then repeat it with the same key.",
         "value": {
           "code": "SEND_IN_PROGRESS",
           "message": "This message is still being sent. Repeat the request in a moment with the same Idempotency-Key"
