@@ -65,7 +65,7 @@ export interface Message {
   direction: Open<MessageDirection>;
   /** The message's type, such as `text`, `image`, `audio`, `interactive` or `whatsapp_template`. */
   type: string;
-  /** The text or caption. For other types, text that Chatwise makes of the message, such as JSON for a location or contacts. On Messenger, a message with nothing but an attachment has `Attachment sent in Messenger`. Null for WhatsApp authentication templates, so a one-time code is never returned. */
+  /** The text or caption. For other types, text that Chatwise makes of the message, such as JSON for a location or contacts. On Messenger, a message without a text has the title and address of what is shared in it, such as a link, also when it has a file. With neither, it has words of Chatwise's such as `Attachment sent in Messenger`. Null for WhatsApp authentication templates, so a one-time code is never returned. */
   text: string | null;
   /** When the message was sent. ISO 8601, in UTC. */
   sentAt: string;
@@ -73,7 +73,7 @@ export interface Message {
   ingestedAt: string;
   /** The message this one replies to, if any and still visible. */
   replyToMessageId: string | null;
-  /** The message's attachments, at most 10. Always empty on Messenger and Website Chat, and for WhatsApp authentication templates. */
+  /** The message's attachments, at most 10. Always empty on Website Chat, for WhatsApp authentication templates, and for Messenger messages from before Chatwise kept their attachments, in December 2026. */
   attachments: {
     /** The attachment's type, such as `image`, `video`, `audio` or `document`. */
     type: string;
@@ -400,7 +400,7 @@ export type WhatsappTemplateComponent = {
 export interface ReplyMedia {
   /** The https address of the file, which must answer without a redirect or a sign-in. */
   url: string;
-  /** The name a document is shown with on WhatsApp, up to 120 characters. Its ending is the document's own. Without it, the one the file's server gives. Word, Excel and PowerPoint files from before 2007 look the same inside, so their name, or the type their server gives, has to say which they are. Can't contain NUL characters or unpaired surrogates. */
+  /** The name a document is shown with on WhatsApp, up to 120 characters. On Messenger the customer sees the letters A to Z and the digits of it, with some of Chatwise's own after them. Its ending is the document's own. Without it, the one the file's server gives. Word, Excel and PowerPoint files from before 2007 look the same inside, so their name, or the type their server gives, has to say which they are. Can't contain NUL characters or unpaired surrogates. */
   fileName?: string | undefined;
   /** A text shown with the file: on WhatsApp, for an image, a video or a document. At most 1,024 characters. It is refused elsewhere; send the text as a message of its own there. Can't be blank, or contain NUL characters or unpaired surrogates. */
   caption?: string | undefined;

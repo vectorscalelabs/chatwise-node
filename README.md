@@ -101,7 +101,7 @@ const { id, channel } = await chatwise.messages.reply(
 console.log(`${channel} accepted message ${id}`);
 ```
 
-Or with a file, on WhatsApp and Instagram. Chatwise downloads it from its address, which must be public and `https`, and [converts it](https://chatwise.so/docs/replies#what-can-be-sent) to what the channel takes:
+Or with a file, on WhatsApp, Instagram and Messenger. Chatwise downloads it from its address, which must be public and `https`, and [converts it](https://chatwise.so/docs/replies#what-can-be-sent) to what the channel takes:
 
 ```ts
 import { Chatwise } from '@chatwise/node';
@@ -500,6 +500,8 @@ It waits longer each time, and as long as `Retry-After` says: 60 seconds when yo
 **A reply is different,** because it can be repeated: [call it again](#reply-to-a-customer), with the same key.
 
 **A file isn't always ready at once.** `MEDIA_PROCESSING` and `MEDIA_BUSY` say to repeat the request until it is. `messages.reply` does, as `Retry-After` says, as long as the next request begins within `mediaTimeoutMs` of the call. That is ten minutes by default, and 0 with `maxRetries: 0`, which makes one request. These repeats don't count as retries, and the count of retries starts again after each. Leave `timeoutMs` at a minute for a file: a request waits up to 25 seconds for it, and then sends it.
+
+**A video on Messenger can take longer to send than the retries last.** Facebook fetches it, and if that takes [more than 30 seconds](https://chatwise.so/docs/replies#when-messenger-takes-long), the request answers `SEND_IN_PROGRESS` and Chatwise goes on sending it. The call throws that when its retries are used up. Make it again within a minute, with the same `idempotencyKey`: if Facebook refused the video, only the repeats of the next minute are told, and a later one sends it again. Or pass a higher `maxRetries`, up to 10.
 
 Each attempt may take 60 seconds. Change that for every call, or for one, or pass a signal:
 
