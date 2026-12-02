@@ -22,6 +22,8 @@ jobs:
     permissions:
       contents: write
       pull-requests: write
+      # To start CI on the branch: GitHub starts nothing for a pull request opened with this job's token.
+      actions: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -60,7 +62,7 @@ jobs:
           {
             echo 'The public API specification changed. This copies it and generates the types again.'
             echo
-            echo '- GitHub starts no checks for a pull request that a workflow opened. Close it and open it again to start them.'
+            echo '- GitHub starts no checks for a pull request that a workflow opened, so this workflow started CI on the branch. If they are missing, run CI on this branch under Actions.'
             echo '- A new route fails a test until the client has a method for it.'
             echo '- Nothing is published. Decide whether the change needs a version.'
           } > "$RUNNER_TEMP/body.md"
@@ -68,3 +70,5 @@ jobs:
             echo "::error::Workflows may not open pull requests here. Allow it under Settings, Actions, General, or open it yourself: https://github.com/$GH_REPO/compare/main...$branch"
             exit 1
           fi
+          # This fails on a branch made before ci.yml could be dispatched; the pull request is open anyway.
+          gh workflow run ci.yml --ref "$branch" || echo "::warning::CI could not be started on $branch. Run CI on it under Actions."
