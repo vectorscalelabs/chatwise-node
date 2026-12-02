@@ -1,27 +1,52 @@
-# Publishes a version to npm. It starts only by hand, from main, for a version a maintainer chose and
-# wrote in package.json and CHANGELOG.md. npm trusts this workflow (OIDC), so there is no token, and
-# adds provenance: which commit and workflow the package was built from. See RELEASING.md.
+# Publishes to npm when a merge to main changes the version in package.json. Any other push finds that
+# version on npm already, and publishes nothing. npm trusts this workflow (OIDC), so there is no token,
+# and adds provenance: which commit and workflow the package was built from. See RELEASING.md.
 name: Release
 
 on:
+  push:
+    branches: [main]
+  # Checks main again, and publishes its version if that isn't on npm yet. To finish a run that failed,
+  # re-run its failed jobs instead.
   workflow_dispatch:
-    inputs:
-      version:
-        description: The version in package.json, such as 0.1.0
-        required: true
-        type: string
-
-run-name: Release ${{ inputs.version }}
 
 permissions: {}
 
+# One run at a time, so that a version is published once. Of several waiting, only the newest runs,
+# and it has the changes of the others.
 concurrency:
   group: release
   cancel-in-progress: false
 
 jobs:
+  version:
+    name: Is the version new
+    if: github.repository == 'vectorscalelabs/chatwise-node'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      publish: ${{ steps.check.outputs.publish }}
+      version: ${{ steps.check.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Compare package.json with npm
+        id: check
+        env:
+          REF: ${{ github.ref }}
+        run: node scripts/check-release.mjs "$REF"
+
   build:
     name: Check and build
+    needs: version
+    if: needs.version.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -34,11 +59,6 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: The version is one that can be released
-        env:
-          VERSION: ${{ inputs.version }}
-          REF: ${{ github.ref }}
-        run: node scripts/check-release.mjs "$VERSION" "$REF"
       - run: npm ci
       - run: npm run generate:check && npm run lint && npm run typecheck && npm test
       - name: Check the package, and keep the tarball that was checked
@@ -50,10 +70,33 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  test:
+    name: Test the release on Node ${{ matrix.node }}
+    needs: version
+    if: needs.version.outputs.publish == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        node: [20, 22]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: npm ci
+      - run: npm test
+
   # Runs no code of the repository or its development dependencies, because it can publish.
   publish:
     name: Publish to npm
-    needs: build
+    needs: [version, build, test]
+    if: github.repository == 'vectorscalelabs/chatwise-node' && github.ref == 'refs/heads/main' && needs.version.outputs.publish == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     environment: npm
@@ -70,7 +113,7 @@ jobs:
           path: package
       - name: Publish
         env:
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
         # --provenance: npm adds it by itself too, but publishes without it when it can't. With it, that is an error.
         run: |
           case "$VERSION" in
@@ -81,7 +124,7 @@ jobs:
 
   release:
     name: Tag the release
-    needs: publish
+    needs: [version, publish]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions:
@@ -91,7 +134,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          VERSION: ${{ inputs.version }}
+          VERSION: ${{ needs.version.outputs.version }}
           COMMIT: ${{ github.sha }}
         run: |
           case "$VERSION" in

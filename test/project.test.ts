@@ -65,7 +65,9 @@ describe('the workflows', () => {
     it(`${file} writes no expression into a script`, () => {
       // An input or a branch name could hold a command. Scripts read them from the environment.
       for (const line of text.split('\n')) {
-        if (/\$\{\{/.test(line)) assert.match(line, /^\s+(- )?(name|if|node-version|[A-Z_]+|group|cancel-in-progress|ref|run-name): |^run-name: /, line);
+        if (/\$\{\{/.test(line)) {
+          assert.match(line, /^\s+(- )?(name|if|node-version|[A-Z_]+|group|cancel-in-progress|ref|run-name): |^run-name: |^\s+[a-z]+: \$\{\{ steps\.[a-z]+\.outputs\.[a-z]+ \}\}$/, line);
+        }
       }
     });
   }
@@ -75,14 +77,24 @@ describe('the workflows', () => {
     assert.deepEqual([...new Set(permissions)], ['contents: read']);
   });
 
-  it('release.yml starts only by hand, and only its last steps can publish', () => {
+  it('release.yml publishes from main only, from a job that runs none of the code', () => {
     const text = workflow('release.yml');
     const [, triggers] = /^on:\n((?: .*\n|\n)+)/m.exec(text)!;
-    assert.deepEqual([...triggers!.matchAll(/^ {2}(\w+):/gm)].map((match) => match[1]), ['workflow_dispatch']);
+    assert.deepEqual([...triggers!.matchAll(/^ {2}(\w+):/gm)].map((match) => match[1]), ['push', 'workflow_dispatch']);
+    assert.match(triggers!, /^ {2}push:\n {4}branches: \[main\]\n/m);
     assert.equal(text.match(/id-token: write/g)?.length, 1);
     assert.equal(text.match(/npm publish/g)?.length, 1);
-    assert.match(text, /environment: npm/);
-    assert.match(text, /npm publish .*--provenance/, 'a release without provenance must fail');
+    // npm's trusted publisher names the file and the environment.
+    const jobs = text.split(/\n(?= {2}[a-z]+:\n)/);
+    const publishing = jobs.filter((job) => /id-token: write/.test(job));
+    assert.equal(publishing.length, 1);
+    const [job] = publishing as [string];
+    assert.match(job, /^ {4}environment: npm$/m);
+    assert.match(job, /^ {4}if: github\.repository == 'vectorscalelabs\/chatwise-node' && github\.ref == 'refs\/heads\/main' && /m);
+    assert.match(job, /npm publish .*--provenance/, 'a release without provenance must fail');
+    assert.match(job, /npm publish .*--ignore-scripts/);
+    assert.ok(!/actions\/checkout|npm (ci|install|run|test)|node scripts/.test(job), 'the job that can publish runs no code of the repository');
+    for (const other of jobs.filter((each) => each !== job)) assert.ok(!/npm publish|environment:/.test(other));
   });
 });
 
