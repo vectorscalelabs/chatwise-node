@@ -6,6 +6,9 @@ on:
   pull_request:
   push:
     branches: [main]
+  # GitHub starts nothing for a pull request that a workflow opened, so spec.yml starts this on its branch.
+  # The checks are the commit's, which is what main's ruleset asks of a pull request.
+  workflow_dispatch:
 
 permissions: {}
 

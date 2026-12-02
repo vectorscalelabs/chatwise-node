@@ -77,6 +77,17 @@ describe('the workflows', () => {
     assert.deepEqual([...new Set(permissions)], ['contents: read']);
   });
 
+  it('spec.yml starts CI on the branch of the pull request it opens, which GitHub wouldn\'t', () => {
+    const text = workflow('spec.yml');
+    const permissions = [...text.matchAll(/^\s+([a-z-]+): (read|write|none)$/gm)].map((match) => `${match[1]}: ${match[2]}`);
+    assert.deepEqual(permissions.sort(), ['actions: write', 'contents: write', 'pull-requests: write']);
+    const opened = text.indexOf('gh pr create');
+    const started = text.indexOf('gh workflow run ci.yml --ref "$branch"');
+    assert.ok(opened > 0 && started > opened, 'CI starts once the pull request exists');
+    const [, triggers] = /^on:\n((?: .*\n|\n)+)/m.exec(workflow('ci.yml'))!;
+    assert.deepEqual([...triggers!.matchAll(/^ {2}(\w+):/gm)].map((match) => match[1]), ['pull_request', 'push', 'workflow_dispatch']);
+  });
+
   it('release.yml publishes from main only, from a job that runs none of the code', () => {
     const text = workflow('release.yml');
     const [, triggers] = /^on:\n((?: .*\n|\n)+)/m.exec(text)!;
