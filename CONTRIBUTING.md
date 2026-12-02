@@ -21,4 +21,5 @@ npm run check
 - **Never retry what can't be repeated.** Only reads, and routes that recognize a repeat, are retried after a 5xx or a network error.
 - **The README and `examples/` are tests.** Every block is compiled and run.
 - **Use made-up data.** No real keys, secrets, phone numbers or messages, in code, tests or issues. The test signing secrets say in base64 that they are made up.
+- **Every channel the API serves, the same.** When the specification gains a channel, a field, a filter or an operation, the next release follows it: the generated types, the methods and their comments, the README, the examples and the changelog. The "Public spec" workflow (`.github/workflows/spec.yml`) opens a pull request for a changed specification each Monday and when run by hand; it adds no methods or words, so finish it before you release.
 - To release a version, see [RELEASING.md](RELEASING.md).
