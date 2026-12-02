@@ -70,4 +70,5 @@ jobs:
             echo "::error::Workflows may not open pull requests here. Allow it under Settings, Actions, General, or open it yourself: https://github.com/$GH_REPO/compare/main...$branch"
             exit 1
           fi
-          gh workflow run ci.yml --ref "$branch"
+          # This fails on a branch made before ci.yml could be dispatched; the pull request is open anyway.
+          gh workflow run ci.yml --ref "$branch" || echo "::warning::CI could not be started on $branch. Run CI on it under Actions."
