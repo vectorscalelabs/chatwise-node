@@ -2,6 +2,10 @@
 
 What changed in each version of `@chatwise/node`. Versions follow [semantic versioning](https://semver.org): before 1.0.0 a minor version can change what your code has to do, and says so here.
 
+## 0.1.2
+
+- The README names the copyright holder by its legal name, VECTORSCALE LABS PRIVATE LIMITED. The code is the same as in 0.1.1.
+
 ## 0.1.1
 
 - `messages.reply` answers a customer in a WhatsApp, Instagram or Messenger conversation, with a text or a file. It takes an `idempotencyKey`, which makes it safe to repeat, so it is retried like a read. It waits for a file that takes longer to prepare, for as long as `mediaTimeoutMs` says.
