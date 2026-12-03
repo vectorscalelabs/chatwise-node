@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import type { APIError, Chatwise, SendReplyOptions, SendReplyParams } from '@chatwise/node';
+import { ReplyOwnershipChangedError, type APIError, type Chatwise, type SendReplyOptions, type SendReplyParams } from '@chatwise/node';
 import { API_KEY, fakeApi, thrown, withoutWaiting, type Answer } from './support/fake-api.js';
 import { errors, operation, problems, success } from './support/spec.js';
 
@@ -149,6 +149,13 @@ describe('a reply is repeated', () => {
       await failure(() => reply(client));
       assert.equal(requests.length, 1);
     }
+  });
+
+  it('not after REPLY_OWNERSHIP_CHANGED, which it throws as a ReplyOwnershipChangedError', async () => {
+    const { client, requests } = fakeApi([coded(409, 'REPLY_OWNERSHIP_CHANGED'), sent]);
+    const error = await failure(() => reply(client, { maxRetries: 2 }));
+    assert.ok(error instanceof ReplyOwnershipChangedError, String(error));
+    assert.equal(requests.length, 1);
   });
 
   it('after a 5xx with a code this version does not know', async () => {

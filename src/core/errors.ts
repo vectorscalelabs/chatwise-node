@@ -104,8 +104,8 @@ export class ConflictError extends APIError {
  * 409 with the code `REPLY_OWNERSHIP_CHANGED`: on WhatsApp, Instagram or Website Chat, one of the AI agents the
  * workspace set up in Chatwise is still answering the customer's latest message, or a teammate has taken the
  * conversation over. The reply wasn't sent. Leave it to them, or call again later with the same `idempotencyKey`,
- * after reading the conversation's messages: it is sent once neither holds the conversation. WhatsApp templates
- * sent with this SDK aren't held.
+ * after reading the conversation's messages: it is sent once neither holds the conversation. Resolving the
+ * conversation releases both; a teammate's hold lasts until then. WhatsApp templates sent with this SDK aren't held.
  */
 export class ReplyOwnershipChangedError extends ConflictError {
   override name = 'ReplyOwnershipChangedError';

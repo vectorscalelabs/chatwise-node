@@ -116,14 +116,14 @@ export class Messages {
    * The route recognizes a repeat by `idempotencyKey`, so this is retried like a read, and after
    * `SEND_IN_PROGRESS`. If it still fails with one of these, with no answer, or with `MEDIA_PROCESSING`,
    * `MEDIA_DOWNLOAD_FAILED` or `Invalid API key`, call it again later, with the same key, content and API
-   * key. Any other 4xx comes back until you fix what it names. A video on Messenger can take longer to send
+   * key. Any other 4xx, except a `ReplyOwnershipChangedError` (below), comes back until you fix what it names. A video on Messenger can take longer to send
    * than the retries last: after `SEND_IN_PROGRESS`, call again within a minute, or you can miss that it was
    * refused, and send it again.
    *
    * A `ReplyOwnershipChangedError` means that one of the AI agents the workspace set up in Chatwise is still answering
    * the customer's latest message, or a teammate has taken the conversation over, and nothing was sent; it isn't
    * retried. Leave the reply to them, or call again later with the same key, content and API key, after reading the
-   * conversation's messages.
+   * conversation's messages. Resolving the conversation releases both; a teammate's hold lasts until then.
    *
    * After `SEND_OUTCOME_UNKNOWN` a repeat sends nothing. The message may have been sent, also if the
    * conversation doesn't show it, so let a person decide whether to send it again with a new key.

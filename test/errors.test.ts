@@ -35,6 +35,12 @@ describe('API errors', () => {
     const other = await errorFor(409, { code: 'REPLY_WINDOW_CLOSED', message: 'Closed.' });
     assert.ok(!(other instanceof sdk.ReplyOwnershipChangedError));
     assert.equal(other.name, 'ConflictError');
+    // Only a 409 whose body says so: any other body stays a ConflictError, and the code on another status isn't it.
+    for (const body of ['REPLY_OWNERSHIP_CHANGED', null, [], { message: 'No code.' }, { code: 'reply_ownership_changed' }]) {
+      const plain = await errorFor(409, body);
+      assert.equal(plain.name, 'ConflictError', JSON.stringify(body));
+    }
+    assert.equal((await errorFor(422, { code: 'REPLY_OWNERSHIP_CHANGED', message: 'No.' })).name, 'UnprocessableEntityError');
   });
 
   it('list the fields that were wrong in the message', async () => {

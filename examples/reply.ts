@@ -21,7 +21,10 @@ async function reply(conversationId: string, params: SendReplyParams, idempotenc
     // A repeat sends nothing, and the conversation doesn't always show the message. A person has to decide.
     if (code === 'SEND_OUTCOME_UNKNOWN') return 'may have been sent';
     const passes = status >= 500 || status === 429 || message === 'Invalid API key' // Chatwise couldn't check the key.
-      || code === 'SEND_IN_PROGRESS' || code === 'MEDIA_PROCESSING' || code === 'MEDIA_DOWNLOAD_FAILED';
+      || code === 'SEND_IN_PROGRESS' || code === 'MEDIA_PROCESSING' || code === 'MEDIA_DOWNLOAD_FAILED'
+      // An AI agent of the workspace or a teammate has the conversation. Leave it to them, or read the conversation
+      // and call again later: it is sent once neither holds it.
+      || code === 'REPLY_OWNERSHIP_CHANGED';
     // Otherwise it fails again until you fix what it names. If that takes a new API key or idempotency key, first
     // make sure that no earlier call sent it: with another key the same call sends another message.
     return passes ? 'call again later' : 'refused';
