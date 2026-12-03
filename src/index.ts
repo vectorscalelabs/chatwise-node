@@ -13,6 +13,7 @@ export {
   PaymentRequiredError,
   PermissionDeniedError,
   RateLimitError,
+  ReplyOwnershipChangedError,
   RequestAbortedError,
   RequestTimeoutError,
   ServerError,

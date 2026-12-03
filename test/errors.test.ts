@@ -26,6 +26,17 @@ describe('API errors', () => {
     });
   }
 
+  it('a reply a native agent or teammate owns is a ReplyOwnershipChangedError, which is a ConflictError', async () => {
+    const error = await errorFor(409, { code: 'REPLY_OWNERSHIP_CHANGED', message: 'A native AI agent is answering this conversation.' });
+    assert.ok(error instanceof sdk.ReplyOwnershipChangedError);
+    assert.ok(error instanceof sdk.ConflictError, 'code that checks ConflictError keeps working');
+    assert.equal(error.name, 'ReplyOwnershipChangedError');
+    assert.equal(error.code, 'REPLY_OWNERSHIP_CHANGED');
+    const other = await errorFor(409, { code: 'REPLY_WINDOW_CLOSED', message: 'Closed.' });
+    assert.ok(!(other instanceof sdk.ReplyOwnershipChangedError));
+    assert.equal(other.name, 'ConflictError');
+  });
+
   it('list the fields that were wrong in the message', async () => {
     const error = await errorFor(400, { message: 'Validation failed', errors: [{ path: 'body.name', message: 'Required' }, { path: 'body.url', message: 'Invalid url' }] });
     assert.equal(error.message, 'Validation failed (body.name: Required; body.url: Invalid url)');

@@ -2,6 +2,10 @@
 
 What changed in each version of `@chatwise/node`. Versions follow [semantic versioning](https://semver.org): before 1.0.0 a minor version can change what your code has to do, and says so here.
 
+## 0.1.4
+
+- `ReplyOwnershipChangedError`, a `ConflictError`, for a reply the API refuses with `REPLY_OWNERSHIP_CHANGED`: on WhatsApp, Instagram or Website Chat one of the workspace's AI agents is answering the customer, or a teammate took the conversation over. Nothing was sent, and `messages.reply` doesn't retry it.
+
 ## 0.1.3
 
 - `messages.reply` answers in Website Chat conversations too, with a text or an image, whose caption is the text of the same message. `messages.listFiles` lists a Website Chat message's picture. The API does both since December 2026.

@@ -100,6 +100,14 @@ export class NotFoundError extends APIError {
 export class ConflictError extends APIError {
   override name = 'ConflictError';
 }
+/**
+ * 409 with the code `REPLY_OWNERSHIP_CHANGED`: on WhatsApp, Instagram or Website Chat, one of the workspace's AI agents
+ * is answering the customer's latest message, or a teammate took the conversation over. The reply wasn't sent. Leave
+ * it to them, or call again later with the same `idempotencyKey`: it is sent once neither holds the conversation.
+ */
+export class ReplyOwnershipChangedError extends ConflictError {
+  override name = 'ReplyOwnershipChangedError';
+}
 /** 413: the request body is larger than 100 KB. */
 export class PayloadTooLargeError extends APIError {
   override name = 'PayloadTooLargeError';
@@ -140,7 +148,10 @@ export function apiError(details: APIErrorDetails): APIError {
     case 402: return new PaymentRequiredError(details);
     case 403: return new PermissionDeniedError(details);
     case 404: return new NotFoundError(details);
-    case 409: return new ConflictError(details);
+    case 409: {
+      const { code } = typeof details.body === 'object' && details.body !== null ? (details.body as Record<string, unknown>) : {};
+      return code === 'REPLY_OWNERSHIP_CHANGED' ? new ReplyOwnershipChangedError(details) : new ConflictError(details);
+    }
     case 413: return new PayloadTooLargeError(details);
     case 422: return new UnprocessableEntityError(details);
     case 429: return new RateLimitError(details);

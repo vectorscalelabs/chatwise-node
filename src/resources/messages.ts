@@ -120,6 +120,9 @@ export class Messages {
    * than the retries last: after `SEND_IN_PROGRESS`, call again within a minute, or you can miss that it was
    * refused, and send it again.
    *
+   * A `ReplyOwnershipChangedError` means that an AI agent of the workspace, or a teammate, holds the conversation, and
+   * nothing was sent; it isn't retried. Call again later with the same key, or leave the reply to them.
+   *
    * After `SEND_OUTCOME_UNKNOWN` a repeat sends nothing. The message may have been sent, also if the
    * conversation doesn't show it, so let a person decide whether to send it again with a new key.
    *

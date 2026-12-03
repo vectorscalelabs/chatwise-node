@@ -131,6 +131,7 @@ The answer means the channel accepted the message, not that it was delivered. A 
 | `SEND_OUTCOME_UNKNOWN` | Let a person decide. The message [may have been sent](https://chatwise.so/docs/replies#when-it-isnt-clear), even if the conversation doesn't show it, and a repeat sends nothing. Send it again with a new key only if it is better that the customer gets it twice than not at all. |
 | A `ConnectionError`, a `RequestAbortedError`, any other 5xx, a 429, `SEND_IN_PROGRESS`, `MEDIA_PROCESSING`, or a 401 with the message `Invalid API key` | Call it again later, with the same key, content and API key. It may have been sent, and then the repeat returns that message. |
 | `MEDIA_DOWNLOAD_FAILED` | Call it again after a minute, and the file is downloaded again. For another address, use a new key. |
+| A `ReplyOwnershipChangedError` | One of the workspace's AI agents is answering the customer, or a teammate took the conversation over, and nothing was sent. Leave the reply to them, or call it again later with the same key: it is sent once neither holds the conversation. |
 | Any other 4xx | Fix what it names first: until then it fails again. Other content, such as another file, needs a new key. |
 
 **An error is about the last request of the call.** If an earlier one got no answer, a 401, 403, 404 or 429 doesn't say that nothing was sent, so don't go on with another `idempotencyKey`. With a file no error says so while the earlier request is still running, because that one can send the file later: wait a minute and make the call once more first. The same goes for a new API key, such as after `SEND_NOT_PERMITTED`: first make sure that it wasn't sent.
@@ -472,6 +473,7 @@ try {
 | `PermissionDeniedError` | 403: the key lacks a scope, WhatsApp has to be reconnected, or the key's creator may not send replies any more. |
 | `NotFoundError` | 404: it doesn't exist in the key's workspace. |
 | `ConflictError` | 409: it conflicts with an earlier request, or with how things are now. `code` says how, such as `REPLY_WINDOW_CLOSED` or `TEMPLATE_EXISTS`. |
+| `ReplyOwnershipChangedError` | A `ConflictError` with the code `REPLY_OWNERSHIP_CHANGED`: on WhatsApp, Instagram or Website Chat an AI agent of the workspace is answering the customer, or a teammate took the conversation over. The reply wasn't sent. |
 | `PayloadTooLargeError` | 413: the request is larger than 100 KB. |
 | `UnprocessableEntityError` | 422: the channel refused a reply, or its file can't be downloaded or sent. `code` says which. |
 | `RateLimitError` | 429: more than 120 requests in a minute with this key, the default limit, or too many [replies or files](https://chatwise.so/docs/rate-limits#replies). |
