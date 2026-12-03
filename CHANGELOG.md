@@ -2,6 +2,13 @@
 
 What changed in each version of `@chatwise/node`. Versions follow [semantic versioning](https://semver.org): before 1.0.0 a minor version can change what your code has to do, and says so here.
 
+## 0.1.3
+
+- `messages.reply` answers in Website Chat conversations too, with a text or an image, whose caption is the text of the same message. `messages.listFiles` lists a Website Chat message's picture. The API does both since December 2026.
+- A conversation has `accountId`, the account it is on, and `conversations.list` and `messages.list` take `accountId` to read one account's. Their `channel` takes `WEBSITE_CHAT`.
+- On Website Chat, `participant.email` and `participant.phoneNumber` are what the visitor typed in the chat's form, and a message's `attachments` list its picture.
+- `SendReplyResult.channel` can be `WEBSITE_CHAT`.
+
 ## 0.1.2
 
 - The README names the copyright holder by its legal name, VECTORSCALE LABS PRIVATE LIMITED. The code is the same as in 0.1.1.

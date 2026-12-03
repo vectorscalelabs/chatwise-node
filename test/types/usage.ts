@@ -38,8 +38,13 @@ export async function lists(chatwise: Chatwise) {
 
   // @ts-expect-error: ids are strings
   await chatwise.conversations.get(1234);
-  // @ts-expect-error: not a channel the filter takes
-  chatwise.conversations.list({ channel: 'WEBSITE_CHAT' });
+  // Every channel, and an account, since the API filters by them (December 2026).
+  chatwise.conversations.list({ channel: 'WEBSITE_CHAT', accountId: '11' });
+  chatwise.messages.list({ channel: 'MESSENGER', accountId: '11' });
+  // @ts-expect-error: not a channel
+  chatwise.conversations.list({ channel: 'EMAIL' });
+  // @ts-expect-error: ids are strings
+  chatwise.conversations.list({ accountId: 11 });
   // @ts-expect-error: a typo
   chatwise.conversations.list({ chanel: 'WHATSAPP' });
   // @ts-expect-error: a typo

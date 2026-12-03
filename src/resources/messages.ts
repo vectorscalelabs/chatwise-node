@@ -27,12 +27,12 @@ export type SendMessageParams = Omit<SendMessageBody, 'channel' | 'templateId'> 
 /** What to reply: a text, or a file. Not both, because a reply is one message. */
 export type SendReplyParams = Omit<SendReplyBody, 'text' | 'media'> & (
   | {
-    /** The message. At most 4,096 characters on WhatsApp, 2,000 on Messenger, and 1,000 bytes of UTF-8 on Instagram. */
+    /** The message. At most 4,096 characters on WhatsApp, 4,000 on Website Chat, 2,000 on Messenger, and 1,000 bytes of UTF-8 on Instagram. */
     text: string;
     media?: undefined;
   }
   | {
-    /** A file to send, which Chatwise downloads from its address. On WhatsApp, Instagram and Messenger. */
+    /** A file to send, which Chatwise downloads from its address. On every channel; on Website Chat an image, with its caption in the same message. */
     media: ReplyMedia;
     text?: undefined;
   }
@@ -97,9 +97,9 @@ export class Messages {
    * Lists a message's files, at most 20. One that is `available` has a `url` that works for 5 minutes,
    * without an API key: don't send yours with it. List the files again for a new one.
    *
-   * On WhatsApp, Instagram and Messenger. A file on Instagram or Messenger can be `pending` for a moment
-   * after the message arrives, and a story that a message replies to or mentions the account in isn't
-   * listed until it is copied.
+   * On every channel. A file on Instagram or Messenger can be `pending` for a moment after the message
+   * arrives, and a story that a message replies to or mentions the account in isn't listed until it is
+   * copied. On Website Chat a message has at most one file, its picture, which is always `available`.
    *
    * Scope: `messages:read`.
    */
@@ -110,8 +110,8 @@ export class Messages {
   }
 
   /**
-   * Replies in a WhatsApp, Instagram or Messenger conversation, with a text or a file. The answer means the
-   * channel accepted the message, not that it was delivered.
+   * Replies in a WhatsApp, Instagram, Messenger or Website Chat conversation, with a text or a file (on
+   * Website Chat an image). The answer means the channel accepted the message, not that it was delivered.
    *
    * The route recognizes a repeat by `idempotencyKey`, so this is retried like a read, and after
    * `SEND_IN_PROGRESS`. If it still fails with one of these, with no answer, or with `MEDIA_PROCESSING`,

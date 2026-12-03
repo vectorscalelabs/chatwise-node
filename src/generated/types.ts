@@ -35,6 +35,8 @@ export interface Conversation {
   id: string;
   /** The channel the conversation is on. */
   channel: Open<Channel>;
+  /** The account the conversation is on: a WhatsApp number, an Instagram account, a Messenger Page or a Website Chat site. The same id as `data.account.id` in webhook events and `accountIds` of an endpoint. Null for a few conversations from before accounts had ids. */
+  accountId: string | null;
   /** Whether the conversation is open or resolved in the inbox. */
   status: Open<ConversationStatus>;
   /** The customer. */
@@ -43,10 +45,12 @@ export interface Conversation {
     name: string | null;
     /** The customer's id on the channel: the WhatsApp number, or an Instagram or Messenger id. Null on Website Chat. */
     channelId: string | null;
-    /** The customer's phone number, digits only, on WhatsApp. Null on other channels, and when WhatsApp doesn't show it. */
+    /** The customer's phone number, digits only. On WhatsApp, null when WhatsApp doesn't show it. On Website Chat, the number the visitor typed in the chat's form, which can lack a country code; null when they gave none. Null on Instagram and Messenger. */
     phoneNumber: string | null;
     /** The customer's Instagram username, when known. Null on WhatsApp. */
     instagramUsername: string | null;
+    /** The email address a Website Chat visitor typed in the chat's form. Null when they gave none, and on other channels. */
+    email: string | null;
   };
   /** When the conversation was created in Chatwise. ISO 8601, in UTC. */
   createdAt: string;
@@ -73,7 +77,7 @@ export interface Message {
   ingestedAt: string;
   /** The message this one replies to, if any and still visible. */
   replyToMessageId: string | null;
-  /** The message's attachments, at most 10. Always empty on Website Chat, for WhatsApp authentication templates, and for Messenger messages from before Chatwise kept their attachments, in December 2026. */
+  /** The message's attachments, at most 10. On Website Chat, its picture, if it has one. Empty for WhatsApp authentication templates, and for Messenger messages from before Chatwise kept their attachments, in December 2026. */
   attachments: {
     /** The attachment's type, such as `image`, `video`, `audio` or `document`. */
     type: string;
@@ -402,7 +406,7 @@ export interface ReplyMedia {
   url: string;
   /** The name a document is shown with on WhatsApp, up to 120 characters. On Messenger the customer sees the letters A to Z and the digits of it, with some of Chatwise's own after them. Its ending is the document's own. Without it, the one the file's server gives. Word, Excel and PowerPoint files from before 2007 look the same inside, so their name, or the type their server gives, has to say which they are. Can't contain NUL characters or unpaired surrogates. */
   fileName?: string | undefined;
-  /** A text shown with the file: on WhatsApp, for an image, a video or a document. At most 1,024 characters. It is refused elsewhere; send the text as a message of its own there. Can't be blank, or contain NUL characters or unpaired surrogates. */
+  /** A text shown with the file: on WhatsApp, for an image, a video or a document, at most 1,024 characters; on Website Chat, with the image, at most 4,000. It is refused elsewhere; send the text as a message of its own there. Can't be blank, or contain NUL characters or unpaired surrogates. */
   caption?: string | undefined;
 }
 
@@ -419,11 +423,13 @@ export interface ListConversationsParams {
   from?: Date | string | undefined;
   /** Only conversations with a latest message before this time, which must be after `from`. ISO 8601 with a time zone, at most milliseconds. */
   to?: Date | string | undefined;
-  /** Only conversations on this channel. Without it, every channel, Website Chat included. */
-  channel?: 'WHATSAPP' | 'INSTAGRAM' | 'MESSENGER' | undefined;
+  /** Only conversations on this channel. Without it, every channel. */
+  channel?: Channel | undefined;
+  /** Only conversations on this account: a WhatsApp number, an Instagram account, a Messenger Page or a Website Chat site, by the id conversations have as `accountId`. */
+  accountId?: string | undefined;
   /** Only open or only resolved conversations. Leave out for both. */
   status?: ConversationStatus | undefined;
-  /** Text in the customer's name, WhatsApp number or Instagram username (with or without `@`), in any case. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
+  /** Text in the customer's name, WhatsApp number or Instagram username (with or without `@`), in any case. On Website Chat the name is the one the visitor gave, or their email. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
   q?: string | undefined;
 }
 
@@ -456,7 +462,7 @@ export interface ListConversationMessagesParams {
 
 /** The body of "Reply in a conversation". */
 export interface SendReplyParams {
-  /** The message. At most 4,096 characters on WhatsApp, 2,000 on Messenger, and 1,000 bytes of UTF-8 on Instagram. Send either this or `media`. Can't be blank, or contain NUL characters or unpaired surrogates. */
+  /** The message. At most 4,096 characters on WhatsApp, 4,000 on Website Chat, 2,000 on Messenger, and 1,000 bytes of UTF-8 on Instagram. Send either this or `media`. Can't be blank, or contain NUL characters or unpaired surrogates. */
   text?: string | undefined;
   /** A file to send instead of a text. */
   media?: ReplyMedia | undefined;
@@ -469,7 +475,7 @@ export interface SendReplyResult {
   /** The conversation's id. */
   conversationId: string;
   /** The conversation's channel. */
-  channel: Open<'WHATSAPP' | 'INSTAGRAM' | 'MESSENGER'>;
+  channel: Open<Channel>;
   /** What kind of message it is, such as `text`. */
   type: string;
   /** When the channel accepted it. ISO 8601, in UTC. */
@@ -525,8 +531,10 @@ export interface ListMessagesParams {
   q?: string | undefined;
   /** Only messages in this conversation. */
   conversationId?: string | undefined;
-  /** Only messages on this channel. Without it, every channel, Website Chat included. */
-  channel?: 'WHATSAPP' | 'INSTAGRAM' | 'MESSENGER' | undefined;
+  /** Only messages on this channel. Without it, every channel. */
+  channel?: Channel | undefined;
+  /** Only messages in conversations on this account, by the id conversations have as `accountId`. */
+  accountId?: string | undefined;
 }
 
 /** The body of "Send a template by id". */

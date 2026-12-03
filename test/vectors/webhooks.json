@@ -8,12 +8,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W101",
         "webhook-timestamp": "1796040001",
-        "webhook-signature": "v1,W/oQgwtAEnnzbcP0k/t5wHzDZLyt7oTQG8DU/bdBR9I=",
+        "webhook-signature": "v1,ilzB95slbwR+CaoMHB15gJ2OY63h83LOhV3hi/9zkQA=",
         "X-Chatwise-Event": "message.received",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000001",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W101\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T11:59:59.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W101\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T11:59:59.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     },
     {
       "name": "message.sent",
@@ -22,12 +22,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W102",
         "webhook-timestamp": "1796040002",
-        "webhook-signature": "v1,P3zt96aECVCMsUzGl2yp+LzcHZyR1blbxhpWUCogvno=",
+        "webhook-signature": "v1,eM9VqWIxFFymwcqy9oCuZ5wsRBICkCH4Z4E/YU6HZuk=",
         "X-Chatwise-Event": "message.sent",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000002",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W102\",\"type\":\"message.sent\",\"timestamp\":\"2026-11-30T12:00:00.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W102\",\"type\":\"message.sent\",\"timestamp\":\"2026-11-30T12:00:00.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     },
     {
       "name": "message.delivered",
@@ -36,12 +36,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W103",
         "webhook-timestamp": "1796040003",
-        "webhook-signature": "v1,wVh4M0pDXR3XHkfcmTeyiQPxmvUaqfFnots4NRYwuO0=",
+        "webhook-signature": "v1,xBZ/jhiVqveiNjCf0mttuNKkAAdycPZ1LEDh0LDbNaE=",
         "X-Chatwise-Event": "message.delivered",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000003",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W103\",\"type\":\"message.delivered\",\"timestamp\":\"2026-11-30T12:00:01.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W103\",\"type\":\"message.delivered\",\"timestamp\":\"2026-11-30T12:00:01.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     },
     {
       "name": "message.read",
@@ -50,12 +50,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W104",
         "webhook-timestamp": "1796040004",
-        "webhook-signature": "v1,xlT1As/RTQuqjW5FY3hl/Ei8lc8OP8SVp314meuk2ss=",
+        "webhook-signature": "v1,pS0ZE6IoItUencQcjheRO9YjRh5DQFGCpMw3LJOX62c=",
         "X-Chatwise-Event": "message.read",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000004",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W104\",\"type\":\"message.read\",\"timestamp\":\"2026-11-30T12:00:02.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W104\",\"type\":\"message.read\",\"timestamp\":\"2026-11-30T12:00:02.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     },
     {
       "name": "message.failed",
@@ -64,12 +64,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W105",
         "webhook-timestamp": "1796040005",
-        "webhook-signature": "v1,8nxloq6+t043eNWrNgKtQ5EewBucmYtOe3yaKFMeW2c=",
+        "webhook-signature": "v1,rqGWnA9RfPiD3MN/GGYQICgrR3SrzR8+QbViSSGdycA=",
         "X-Chatwise-Event": "message.failed",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000005",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W105\",\"type\":\"message.failed\",\"timestamp\":\"2026-11-30T12:00:03.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"},\"error\":{\"code\":\"131026\",\"title\":\"Message undeliverable\",\"details\":\"Message Undeliverable.\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W105\",\"type\":\"message.failed\",\"timestamp\":\"2026-11-30T12:00:03.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"},\"error\":{\"code\":\"131026\",\"title\":\"Message undeliverable\",\"details\":\"Message Undeliverable.\"}}}"
     },
     {
       "name": "comment.received",
@@ -106,12 +106,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W108",
         "webhook-timestamp": "1796040008",
-        "webhook-signature": "v1,RFRhF1bRl7tM/J5Uzf3JD55b0rF3+ebcH/mS8W5lU50=",
+        "webhook-signature": "v1,6lBtlH/MKgBeQQi9xWI06p382UIG5+SWN56bdmxGxJE=",
         "X-Chatwise-Event": "message.received",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000008",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W108\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T12:00:06.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Zoë 👋🏽 नमस्ते 你好 مرحبا é\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W108\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T12:00:06.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Zoë 👋🏽 नमस्ते 你好 مرحبا é\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     },
     {
       "name": "a message with quotes, escapes and line separators",
@@ -120,12 +120,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W109",
         "webhook-timestamp": "1796040009",
-        "webhook-signature": "v1,107kWjTJIKsfZeTlpx2o/PD8wmrjQ84FHTu/3UmUW3w=",
+        "webhook-signature": "v1,7t7DLg9T+89KHP9l48i0M9dlWu/ympIxolab8RwABMg=",
         "X-Chatwise-Event": "message.received",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000009",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W109\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T12:00:07.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"\\\"quoted\\\" \\\\ / \\b\\f\\n\\r\\t     � </script>\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W109\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T12:00:07.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"\\\"quoted\\\" \\\\ / \\b\\f\\n\\r\\t     � </script>\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     },
     {
       "name": "an empty text",
@@ -134,12 +134,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W110",
         "webhook-timestamp": "1796040010",
-        "webhook-signature": "v1,E7NNwSPLZ06cgYiKGEWSkLCUyrCGDuSlLyRu3u9Lk9A=",
+        "webhook-signature": "v1,lee+wTp7MoP7Z0A+dqhL61Glh43OWDO7fgurhqjw/j4=",
         "X-Chatwise-Event": "message.received",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000010",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W110\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T12:00:08.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W110\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T12:00:08.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     },
     {
       "name": "a long message",
@@ -148,12 +148,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W111",
         "webhook-timestamp": "1796040011",
-        "webhook-signature": "v1,LwgnuOwEkwQqpDzsxOV7WKuM8hMIJm10MXMG+q+g++0=",
+        "webhook-signature": "v1,n5VrwFa1q5uOODXwVXB7VNVy7L5TcH1n4pSm3EXECFc=",
         "X-Chatwise-Event": "message.received",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000011",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W111\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T12:00:09.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W111\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T12:00:09.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"abcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghijabcdefghij\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     },
     {
       "name": "a secret being rotated",
@@ -163,12 +163,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W112",
         "webhook-timestamp": "1796040012",
-        "webhook-signature": "v1,I61vd9QphyO0tlgQlB13f1qaQlbXcKUHtNn5j9qjYbM= v1,8EmR3Fr5TJmYI2QPinQpYXxIQ9tglf9IemipGIJeMyo=",
+        "webhook-signature": "v1,aBDweXSdApz65HjzuS+Ut4amrwMZbEUwdcl/ypDquCU= v1,DGjcdtfoluA2PmS57UMzqllTAXKlHTsoqkMzAyn921o=",
         "X-Chatwise-Event": "message.received",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000012",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W112\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T12:00:10.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W112\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T12:00:10.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     },
     {
       "name": "the shortest secret",
@@ -177,12 +177,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W113",
         "webhook-timestamp": "1796040013",
-        "webhook-signature": "v1,a7BYF5xTnWHr/3rgl09ldRSnfAAF06EmlOAzFp3uigI=",
+        "webhook-signature": "v1,9XI+dASSLxBe9dAS776+wdJ1x3qWiygUcNzxNYHzTbo=",
         "X-Chatwise-Event": "message.received",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000013",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W113\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T12:00:11.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W113\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T12:00:11.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     },
     {
       "name": "the longest secret",
@@ -191,12 +191,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W114",
         "webhook-timestamp": "1796040014",
-        "webhook-signature": "v1,dkzfmGFttWLEce4qtJh6TsuAlkcOS+yrTYeZPB86UNA=",
+        "webhook-signature": "v1,wsx+SuW7nmhoN6HDsxgzcKRgz8UvcB0knuA0arz0iqQ=",
         "X-Chatwise-Event": "message.received",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000014",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W114\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T12:00:12.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W114\",\"type\":\"message.received\",\"timestamp\":\"2026-11-30T12:00:12.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     },
     {
       "name": "an event and fields this version does not know",
@@ -219,12 +219,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W116",
         "webhook-timestamp": "1796040016",
-        "webhook-signature": "v1,f9S+XwQRSMA7vhCpg1Tk0RSTakRL//ogOBwQ6fq21/M=",
+        "webhook-signature": "v1,RqvdU0NA4Frsk0n0gwj3RUG/PwJ7/463ZZhiHX8um/Q=",
         "X-Chatwise-Event": "message.failed",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000016",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W116\",\"type\":\"message.failed\",\"timestamp\":\"2026-11-30T12:00:14.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"},\"error\":null}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W116\",\"type\":\"message.failed\",\"timestamp\":\"2026-11-30T12:00:14.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"},\"error\":null}}"
     },
     {
       "name": "a failure with part of a reason",
@@ -233,12 +233,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W117",
         "webhook-timestamp": "1796040017",
-        "webhook-signature": "v1,7iLz2/UuHLeUIUx+ewtZHGXsFC+5ppqncjsMsUeoa74=",
+        "webhook-signature": "v1,oaWbazzgzY0xuiCE/fSl9l7azQrJl3Zw7JZcr4O9np0=",
         "X-Chatwise-Event": "message.failed",
         "X-Chatwise-Delivery": "wd_00000000000000000000000000000017",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W117\",\"type\":\"message.failed\",\"timestamp\":\"2026-11-30T12:00:15.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"},\"error\":{\"code\":\"131000\",\"title\":null,\"details\":null}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W117\",\"type\":\"message.failed\",\"timestamp\":\"2026-11-30T12:00:15.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5680\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"outbound\",\"type\":\"text\",\"text\":\"Yes, in two shades of blue.\",\"sentAt\":\"2026-11-12T09:31:02.000Z\",\"ingestedAt\":\"2026-11-12T09:31:02.350Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"},\"error\":{\"code\":\"131000\",\"title\":null,\"details\":null}}}"
     },
     {
       "name": "a reply to a comment, on a post without a caption",

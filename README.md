@@ -86,7 +86,7 @@ To copy new messages on a schedule, see [examples/copy-messages.ts](https://gith
 
 ## Reply to a customer
 
-With a text, in a WhatsApp, Instagram or Messenger conversation:
+With a text, in a WhatsApp, Instagram, Messenger or Website Chat conversation:
 
 ```ts
 import { Chatwise } from '@chatwise/node';
@@ -101,7 +101,7 @@ const { id, channel } = await chatwise.messages.reply(
 console.log(`${channel} accepted message ${id}`);
 ```
 
-Or with a file, on WhatsApp, Instagram and Messenger. Chatwise downloads it from its address, which must be public and `https`, and [converts it](https://chatwise.so/docs/replies#what-can-be-sent) to what the channel takes:
+Or with a file. Chatwise downloads it from its address, which must be public and `https`, and [converts it](https://chatwise.so/docs/replies#what-can-be-sent) to what the channel takes. On Website Chat a file is [an image](https://chatwise.so/docs/replies#on-website-chat), and its caption is the text of the same message:
 
 ```ts
 import { Chatwise } from '@chatwise/node';
@@ -114,7 +114,7 @@ const { type } = await chatwise.messages.reply(
     media: {
       url: 'https://example.com/files/invoice-1042.pdf',
       fileName: 'Invoice 1042.pdf',
-      caption: 'Here is your invoice.', // Only on WhatsApp, and not with audio.
+      caption: 'Here is your invoice.', // On WhatsApp, but not with audio, and with an image on Website Chat.
     },
   },
   { idempotencyKey: 'invoice-1042' },
@@ -122,7 +122,7 @@ const { type } = await chatwise.messages.reply(
 console.log(`Sent as ${type}`);
 ```
 
-The answer means the channel accepted the message, not that it was delivered. A customer can be answered for 24 hours after their latest message. Later the code is `REPLY_WINDOW_CLOSED`: on WhatsApp, [send a template](#send-a-whatsapp-template) then.
+The answer means the channel accepted the message, not that it was delivered. A customer can be answered for 24 hours after their latest message, and a Website Chat visitor for 90 days after they opened the chat. Later the code is `REPLY_WINDOW_CLOSED`: on WhatsApp, [send a template](#send-a-whatsapp-template) then.
 
 **One `idempotencyKey` stands for one message.** Make it from what you answer, such as the event's id. A call that is repeated with the same key, content and API key doesn't send the message again, for 30 days. With another `idempotencyKey` or another API key it sends another message. What to do when a reply throws:
 
