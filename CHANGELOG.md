@@ -4,7 +4,8 @@ What changed in each version of `@chatwise/node`. Versions follow [semantic vers
 
 ## 0.1.4
 
-- `ReplyOwnershipChangedError`, a `ConflictError`, for a reply the API refuses with `REPLY_OWNERSHIP_CHANGED`: on WhatsApp, Instagram or Website Chat one of the workspace's AI agents is answering the customer, or a teammate took the conversation over. Nothing was sent, and `messages.reply` doesn't retry it.
+- `ReplyOwnershipChangedError`, a `ConflictError`, for a reply the API refuses with `REPLY_OWNERSHIP_CHANGED`: on WhatsApp, Instagram or Website Chat one of the AI agents the workspace set up in Chatwise is still answering the customer, or a teammate has taken the conversation over. Nothing was sent, and `messages.reply` doesn't retry it. WhatsApp templates aren't held.
+- The spec is the one live at chatwise.so/docs, with the refusal's words.
 
 ## 0.1.3
 

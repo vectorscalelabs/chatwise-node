@@ -120,8 +120,10 @@ export class Messages {
    * than the retries last: after `SEND_IN_PROGRESS`, call again within a minute, or you can miss that it was
    * refused, and send it again.
    *
-   * A `ReplyOwnershipChangedError` means that an AI agent of the workspace, or a teammate, holds the conversation, and
-   * nothing was sent; it isn't retried. Call again later with the same key, or leave the reply to them.
+   * A `ReplyOwnershipChangedError` means that one of the AI agents the workspace set up in Chatwise is still answering
+   * the customer's latest message, or a teammate has taken the conversation over, and nothing was sent; it isn't
+   * retried. Leave the reply to them, or call again later with the same key, content and API key, after reading the
+   * conversation's messages.
    *
    * After `SEND_OUTCOME_UNKNOWN` a repeat sends nothing. The message may have been sent, also if the
    * conversation doesn't show it, so let a person decide whether to send it again with a new key.
