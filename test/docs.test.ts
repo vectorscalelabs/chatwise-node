@@ -166,8 +166,9 @@ describe('every snippet and example', () => {
 
   describe('examples/reply.ts', () => {
     const example = examples.find(({ name }) => name === 'examples/reply.ts')!;
-    const LATER = new Set(['KEY_UNCHECKED', 'MEDIA_DOWNLOAD_FAILED', 'SEND_IN_PROGRESS', 'MEDIA_PROCESSING', 'MEDIA_BUSY', 'RATE_LIMITED', 'REPLY_RATE_LIMITED', 'REPLY_SERVER_ERROR']);
-    const REPEATED = new Set([...LATER].filter((name) => name !== 'KEY_UNCHECKED' && name !== 'MEDIA_DOWNLOAD_FAILED'));
+    const LATER = new Set(['KEY_UNCHECKED', 'MEDIA_DOWNLOAD_FAILED', 'REPLY_OWNERSHIP_CHANGED', 'SEND_IN_PROGRESS', 'MEDIA_PROCESSING', 'MEDIA_BUSY', 'RATE_LIMITED', 'REPLY_RATE_LIMITED', 'REPLY_SERVER_ERROR']);
+    // Later, but not repeated by messages.reply itself.
+    const REPEATED = new Set([...LATER].filter((name) => !['KEY_UNCHECKED', 'MEDIA_DOWNLOAD_FAILED', 'REPLY_OWNERSHIP_CHANGED'].includes(name)));
     const answers = errors(operation('sendReply'));
 
     for (const { status, name, body } of answers.filter((answer) => !REPEATED.has(answer.name))) {
