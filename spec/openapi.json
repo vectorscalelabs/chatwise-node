@@ -813,7 +813,7 @@
         ],
         "operationId": "sendReply",
         "summary": "Reply in a conversation",
-        "description": "Sends a reply in a WhatsApp, Instagram, Messenger or Website Chat conversation, from the account the conversation is on: a text or a file. A request sends one message. If the conversation's WhatsApp number was disconnected, or it has none, and the workspace has exactly one connected, the reply leaves from that one. The answer means the channel accepted the message, not that it was delivered.\n\nFor a file, give the https address it can be downloaded from, on the usual port and without a redirect or a sign-in. Chatwise downloads it, up to 100 MB, and prepares it for the channel:\n\n- **Images** are JPEG, PNG, WebP, GIF, TIFF or AVIF, and are sent as JPEG or PNG. They can have 50 megapixels as JPEG (24 if progressive), 40 as PNG, 5 as AVIF and 16 otherwise, and are made smaller to fit 5 MB on WhatsApp and 8 MB on Instagram and Messenger. HEIC isn't taken, and an animation is sent as a still.\n- **Videos** can have pictures of up to 4096 × 2304, and are made smaller to fit 16 MB on WhatsApp and 25 MB on Instagram and Messenger. Converting one has 4 minutes, which is enough for about a minute of 1080p, or a quarter of one of 4K. An MP4 with H.264 (Main or Baseline profile, without B-frames) and AAC that fits is only copied, so it can be longer.\n- **Audio** is made smaller to fit 16 MB on WhatsApp and 25 MB on Instagram and Messenger, which is enough for about an hour.\n- **Documents** are sent as they are: on WhatsApp and Messenger PDF, Word, Excel, PowerPoint and plain text files, up to 100 MB and 25 MB, and on Instagram PDFs up to 25 MB. A CSV file is taken only if its server calls it plain text.\n\n**On Website Chat** a reply is a text or an image, and an image can have a caption, which is the text of the same message. The image is made a WebP of at most 768 pixels a side and 90 KB, as in the dashboard. It can be JPEG, PNG, WebP, GIF, TIFF or AVIF of up to 8 MB; other files aren't taken. The visitor sees the reply in the chat on the website at once.\n\nThe request waits up to 25 seconds for its file. After that it answers `MEDIA_PROCESSING`, the file is prepared meanwhile, and nothing is sent until you repeat the request. A prepared file that isn't sent is kept for 7 days. A file that couldn't be downloaded or prepared is tried again when you repeat the request after a minute; what the channel doesn't take isn't. A key can send 200 files an hour, and a workspace can have a few in preparation at a time.\n\nWhatsApp, Instagram and Messenger allow replies for 24 hours after the customer's latest message. After that, send a [WhatsApp template](/docs/api/send-whatsapp-template); on Instagram and Messenger, wait until the customer writes again. On Website Chat a visitor can get replies for 90 days after they opened the chat.\n\nUse a new `Idempotency-Key` for each message, and the same one, with the same body, when you repeat a request. For 30 days after the first request a repeat doesn't send the message again: it answers 200 with the first message, `SEND_IN_PROGRESS` while that is being sent and for up to 5 minutes if it was interrupted, or `SEND_OUTCOME_UNKNOWN` if it isn't clear whether it was sent. A repeat that gets 401, 403, 404 or 429 says nothing about the first request, and neither does any error while that one is still preparing its file. When Messenger refuses a video, the repeats of the next minute are told so and send nothing, also when the request had answered `SEND_IN_PROGRESS` by then. A later one tries it again. On Website Chat a repeat that comes before the reply is known to be in the inbox asks the website again, which adds it once at most. There it is `SEND_OUTCOME_UNKNOWN` only when the website refuses such a repeat, because the visitor's chat ended or the website's chat was switched off since the first request, which may have added the reply. Only what the channel or Chatwise definitely refused is tried again. After a timeout, a dropped connection or a 5xx, repeat the request with the same key rather than a new one.\n\nAn `Idempotency-Key` belongs to the API key it was used with: with another API key, the same request sends another message.\n\nThe reply is sent for the person who created the API key, who must be an admin or owner of the workspace when it is sent. On Website Chat it is shown as theirs. It doesn't mark the conversation read, or assign, resolve or reopen it.\n\nOn WhatsApp, Instagram and Website Chat a reply is refused with `REPLY_OWNERSHIP_CHANGED`, and nothing is sent, while one of the workspace's AI agents is still answering the customer's latest message, or once the conversation was handed to a teammate. Once the agent has answered or let the message go, a reply is sent, unless it handed the conversation to a teammate. Resolving the conversation releases both holds, except for the seconds it takes to finish an agent reply already being sent. A reply to a resolved conversation ends any answer an AI agent was still preparing there, also if the reply then fails for another reason, so that answer isn't sent as well if the conversation is reopened. On WhatsApp and Instagram a teammate's reply in the dashboard hands it over when an agent is live on the account. Replies through MCP follow the same rule.\n\nBesides the limit on requests, by default a key can send 60 replies a minute, a workspace 180, and a conversation can get 10 a minute and 60 an hour. The last three count what AI clients send through MCP too, and not what people send in the dashboard. A reply the channel refuses counts. A repeat that isn't sent doesn't, unless it comes at the same moment as the first request.",
+        "description": "Sends a reply in a WhatsApp, Instagram, Messenger or Website Chat conversation, from the account the conversation is on: a text or a file. A request sends one message. If the conversation's WhatsApp number was disconnected, or it has none, and the workspace has exactly one connected, the reply leaves from that one. The answer means the channel accepted the message, not that it was delivered.\n\nFor a file, give the https address it can be downloaded from, on the usual port and without a redirect or a sign-in. Chatwise downloads it, up to 100 MB, and prepares it for the channel:\n\n- **Images** are JPEG, PNG, WebP, GIF, TIFF or AVIF, and are sent as JPEG or PNG. They can have 50 megapixels as JPEG (24 if progressive), 40 as PNG, 5 as AVIF and 16 otherwise, and are made smaller to fit 5 MB on WhatsApp and 8 MB on Instagram and Messenger. HEIC isn't taken, and an animation is sent as a still.\n- **Videos** can have pictures of up to 4096 × 2304, and are made smaller to fit 16 MB on WhatsApp and 25 MB on Instagram and Messenger. Converting one has 4 minutes, which is enough for about a minute of 1080p, or a quarter of one of 4K. An MP4 with H.264 (Main or Baseline profile, without B-frames) and AAC that fits is only copied, so it can be longer.\n- **Audio** is made smaller to fit 16 MB on WhatsApp and 25 MB on Instagram and Messenger, which is enough for about an hour.\n- **Documents** are sent as they are: on WhatsApp and Messenger PDF, Word, Excel, PowerPoint and plain text files, up to 100 MB and 25 MB, and on Instagram PDFs up to 25 MB. A CSV file is taken only if its server calls it plain text.\n\n**On Website Chat** a reply is a text or an image, and an image can have a caption, which is the text of the same message. The image is made a WebP of at most 768 pixels a side and 90 KB, as in the dashboard. It can be JPEG, PNG, WebP, GIF, TIFF or AVIF of up to 8 MB; other files aren't taken. The visitor sees the reply in the chat on the website at once.\n\nThe request waits up to 25 seconds for its file. After that it answers `MEDIA_PROCESSING`, the file is prepared meanwhile, and nothing is sent until you repeat the request. A prepared file that isn't sent is kept for 7 days. A file that couldn't be downloaded or prepared is tried again when you repeat the request after a minute; what the channel doesn't take isn't. A key can send 200 files an hour, and a workspace can have a few in preparation at a time.\n\nWhatsApp, Instagram and Messenger allow replies for 24 hours after the customer's latest message. After that, send a [WhatsApp template](/docs/api/send-whatsapp-template); on Instagram and Messenger, wait until the customer writes again. On Website Chat a visitor can get replies for 90 days after they opened the chat.\n\nUse a new `Idempotency-Key` for each message, and the same one, with the same body, when you repeat a request. For 30 days after the first request a repeat doesn't send the message again: it answers 200 with the first message, `SEND_IN_PROGRESS` while that is being sent and for up to 5 minutes if it was interrupted, or `SEND_OUTCOME_UNKNOWN` if it isn't clear whether it was sent. A repeat that gets 401, 403, 404 or 429 says nothing about the first request, and neither does any error while that one is still preparing its file. When Messenger refuses a video, the repeats of the next minute are told so and send nothing, also when the request had answered `SEND_IN_PROGRESS` by then. A later one tries it again. On Website Chat a repeat that comes before the reply is known to be in the inbox asks the website again, which adds it once at most. There it is `SEND_OUTCOME_UNKNOWN` only when the website refuses such a repeat, because the visitor's chat ended or the website's chat was switched off since the first request, which may have added the reply. Only what the channel or Chatwise definitely refused is tried again. After a timeout, a dropped connection or a 5xx, repeat the request with the same key rather than a new one.\n\nAn `Idempotency-Key` belongs to the API key it was used with: with another API key, the same request sends another message.\n\nThe reply is sent for the person who created the API key, who must be an admin or owner of the workspace when it is sent. On Website Chat it is shown as theirs. It doesn't mark the conversation read, or assign, resolve or reopen it.\n\nOn WhatsApp, Instagram and Website Chat a reply is refused with `REPLY_OWNERSHIP_CHANGED`, and nothing is sent, while one of the AI agents the workspace set up in Chatwise is still answering the customer's latest message, or once a teammate has taken the conversation over: the agent handed it to them, or, on WhatsApp and Instagram, a teammate replied in the Chatwise inbox or app while an agent is live on the account. Once the agent has answered, skipped the message or failed, a reply is sent, unless it handed the conversation over. Resolving the conversation releases both holds, except while an agent's reply is already being sent: normally seconds, a few minutes if sending was interrupted. A reply to a resolved conversation ends any answer an AI agent was still preparing there, just before the reply is sent (a file reply, once its file is ready), so that answer isn't sent as well if the conversation is reopened; the answer stays ended if the reply then fails at a limit or at the channel. Replies and templates through MCP follow the same rule; a [template](/docs/api/send-whatsapp-template) sent with this API isn't held back.\n\nBesides the limit on requests, by default a key can send 60 replies a minute, a workspace 180, and a conversation can get 10 a minute and 60 an hour. The last three count what AI clients send through MCP too, and not what people send in the dashboard. A reply the channel refuses counts. A repeat that isn't sent doesn't, unless it comes at the same moment as the first request.",
         "security": [
           {
             "apiKey": [
@@ -2134,7 +2134,7 @@
         ],
         "operationId": "sendMessage",
         "summary": "Send a template by id",
-        "description": "Sends an approved WhatsApp template by its id. The answer means WhatsApp accepted the message, not that it was delivered.\n\nThis route only sends WhatsApp templates. With another `channel`, or without `templateId`, it answers 201 and sends nothing.\n\nSending twice sends two messages. After a timeout or a 500 the message may have been sent, so check before you retry.",
+        "description": "Sends an approved WhatsApp template by its id. The answer means WhatsApp accepted the message, not that it was delivered. A template goes out also while one of the AI agents the workspace set up in Chatwise, or a teammate, has the conversation: unlike a [reply](/docs/api/send-reply), it isn't held back with `REPLY_OWNERSHIP_CHANGED`. Through MCP, `send_whatsapp_template` is.\n\nThis route only sends WhatsApp templates. With another `channel` it answers `CHANNEL_NOT_SUPPORTED`, and without `templateId` `TEMPLATE_ID_REQUIRED`; neither sends anything.\n\nSending twice sends two messages. After a timeout or a 500 the message may have been sent, so check before you retry.",
         "security": [
           {
             "apiKey": [
@@ -2154,11 +2154,13 @@
                 "properties": {
                   "to": {
                     "type": "string",
-                    "description": "The customer's phone number with its country code."
+                    "pattern": "^[^\\x00]*$",
+                    "description": "The customer's phone number with its country code. Can't contain NUL characters or unpaired surrogates."
                   },
                   "templateId": {
                     "type": "string",
-                    "description": "The template's `id`. Needed to send."
+                    "pattern": "^[^\\x00]*$",
+                    "description": "The template's `id`. Required: without it the request is refused with `TEMPLATE_ID_REQUIRED`. Can't contain NUL characters or unpaired surrogates."
                   },
                   "templateParams": {
                     "type": "array",
@@ -2167,11 +2169,13 @@
                       "properties": {
                         "parameter_name": {
                           "type": "string",
-                          "description": "The variable's name, its number (`1`, `2`, …), or `otp` for the code of an authentication template."
+                          "pattern": "^[^\\x00]*$",
+                          "description": "The variable's name, its number (`1`, `2`, …), or `otp` for the code of an authentication template. Can't contain NUL characters or unpaired surrogates."
                         },
                         "text": {
                           "type": "string",
-                          "description": "The variable's value."
+                          "pattern": "^[^\\x00]*$",
+                          "description": "The variable's value. Can't contain NUL characters or unpaired surrogates."
                         }
                       },
                       "required": [
@@ -2214,14 +2218,15 @@
                                       "text": {
                                         "type": "string",
                                         "minLength": 1,
-                                        "description": "The text."
+                                        "pattern": "^[^\\x00]*$",
+                                        "description": "The text. Can't contain NUL characters or unpaired surrogates."
                                       },
                                       "parameterName": {
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "pattern": "\\S",
-                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
+                                        "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                       }
                                     },
                                     "required": [
@@ -2249,8 +2254,8 @@
                                           "id": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "pattern": "\\S",
-                                            "description": "The image's Meta media id. Spaces around it are ignored. Can't be blank."
+                                            "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                            "description": "The image's Meta media id. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                           }
                                         },
                                         "additionalProperties": false,
@@ -2294,8 +2299,8 @@
                                           "id": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "pattern": "\\S",
-                                            "description": "The video's Meta media id. Spaces around it are ignored. Can't be blank."
+                                            "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                            "description": "The video's Meta media id. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                           }
                                         },
                                         "additionalProperties": false,
@@ -2339,14 +2344,15 @@
                                           "id": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "pattern": "\\S",
-                                            "description": "The document's Meta media id. Spaces around it are ignored. Can't be blank."
+                                            "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                            "description": "The document's Meta media id. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                           },
                                           "filename": {
                                             "type": "string",
                                             "minLength": 1,
                                             "maxLength": 240,
-                                            "description": "The file name the customer sees."
+                                            "pattern": "^[^\\x00]*$",
+                                            "description": "The file name the customer sees. Can't contain NUL characters or unpaired surrogates."
                                           }
                                         },
                                         "additionalProperties": false,
@@ -2407,14 +2413,15 @@
                                       "text": {
                                         "type": "string",
                                         "minLength": 1,
-                                        "description": "The text."
+                                        "pattern": "^[^\\x00]*$",
+                                        "description": "The text. Can't contain NUL characters or unpaired surrogates."
                                       },
                                       "parameterName": {
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "pattern": "\\S",
-                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
+                                        "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                       }
                                     },
                                     "required": [
@@ -2435,8 +2442,8 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "pattern": "\\S",
-                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
+                                        "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                       },
                                       "currency": {
                                         "type": "object",
@@ -2444,7 +2451,8 @@
                                           "fallbackValue": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "description": "The amount as text, such as `$12.50`."
+                                            "pattern": "^[^\\x00]*$",
+                                            "description": "The amount as text, such as `$12.50`. Can't contain NUL characters or unpaired surrogates."
                                           },
                                           "code": {
                                             "type": "string",
@@ -2483,8 +2491,8 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "pattern": "\\S",
-                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
+                                        "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                       },
                                       "dateTime": {
                                         "type": "object",
@@ -2492,7 +2500,8 @@
                                           "fallbackValue": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "description": "The date or time as text."
+                                            "pattern": "^[^\\x00]*$",
+                                            "description": "The date or time as text. Can't contain NUL characters or unpaired surrogates."
                                           }
                                         },
                                         "required": [
@@ -2552,14 +2561,15 @@
                                   "text": {
                                     "type": "string",
                                     "minLength": 1,
-                                    "description": "The text."
+                                    "pattern": "^[^\\x00]*$",
+                                    "description": "The text. Can't contain NUL characters or unpaired surrogates."
                                   },
                                   "parameterName": {
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 64,
-                                    "pattern": "\\S",
-                                    "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
+                                    "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                    "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                   }
                                 },
                                 "required": [
@@ -2614,7 +2624,8 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 256,
-                                    "description": "What a quick reply button sends back."
+                                    "pattern": "^[^\\x00]*$",
+                                    "description": "What a quick reply button sends back. Can't contain NUL characters or unpaired surrogates."
                                   }
                                 },
                                 "required": [
@@ -2669,7 +2680,8 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 15,
-                                    "description": "The code a copy code button copies."
+                                    "pattern": "^[^\\x00]*$",
+                                    "description": "The code a copy code button copies. Can't contain NUL characters or unpaired surrogates."
                                   }
                                 },
                                 "required": [
@@ -2702,7 +2714,7 @@
                       "WHATSAPP",
                       "INSTAGRAM"
                     ],
-                    "description": "Use `WHATSAPP`."
+                    "description": "Use `WHATSAPP`. Other channels are refused with `CHANNEL_NOT_SUPPORTED`."
                   },
                   "from": {
                     "type": "string",
@@ -2747,11 +2759,12 @@
                         },
                         "from": {
                           "type": "string",
-                          "description": "The WhatsApp number it was sent from. Absent when nothing was sent."
+                          "description": "The WhatsApp number it was sent from."
                         }
                       },
                       "required": [
-                        "message"
+                        "message",
+                        "from"
                       ]
                     }
                   },
@@ -2781,6 +2794,9 @@
                       "$ref": "#/components/schemas/ValidationErrors"
                     },
                     {
+                      "$ref": "#/components/schemas/CodedError"
+                    },
+                    {
                       "$ref": "#/components/schemas/FieldError"
                     }
                   ]
@@ -2791,6 +2807,12 @@
                   },
                   "INVALID_INPUT": {
                     "$ref": "#/components/examples/INVALID_INPUT"
+                  },
+                  "CHANNEL_NOT_SUPPORTED": {
+                    "$ref": "#/components/examples/CHANNEL_NOT_SUPPORTED"
+                  },
+                  "TEMPLATE_ID_REQUIRED": {
+                    "$ref": "#/components/examples/TEMPLATE_ID_REQUIRED"
                   },
                   "TEMPLATE_NOT_APPROVED": {
                     "$ref": "#/components/examples/TEMPLATE_NOT_APPROVED"
@@ -2963,7 +2985,7 @@
         ],
         "operationId": "sendWhatsappTemplate",
         "summary": "Send a template by name",
-        "description": "Sends an approved WhatsApp template by its name. The answer means WhatsApp accepted the message, not that it was delivered.\n\nSending twice sends two messages. After a timeout or a 500 the message may have been sent, so check before you retry.",
+        "description": "Sends an approved WhatsApp template by its name. The answer means WhatsApp accepted the message, not that it was delivered. A template goes out also while one of the AI agents the workspace set up in Chatwise, or a teammate, has the conversation: unlike a [reply](/docs/api/send-reply), it isn't held back with `REPLY_OWNERSHIP_CHANGED`. Through MCP, `send_whatsapp_template` is.\n\nSending twice sends two messages. After a timeout or a 500 the message may have been sent, so check before you retry.",
         "security": [
           {
             "apiKey": [
@@ -2989,7 +3011,8 @@
                   },
                   "templateName": {
                     "type": "string",
-                    "description": "The template's exact name."
+                    "pattern": "^[^\\x00]*$",
+                    "description": "The template's exact name. Can't contain NUL characters or unpaired surrogates."
                   },
                   "templateParams": {
                     "type": "array",
@@ -2998,11 +3021,13 @@
                       "properties": {
                         "parameter_name": {
                           "type": "string",
-                          "description": "The variable's name, its number (`1`, `2`, …), or `otp` for the code of an authentication template."
+                          "pattern": "^[^\\x00]*$",
+                          "description": "The variable's name, its number (`1`, `2`, …), or `otp` for the code of an authentication template. Can't contain NUL characters or unpaired surrogates."
                         },
                         "text": {
                           "type": "string",
-                          "description": "The variable's value."
+                          "pattern": "^[^\\x00]*$",
+                          "description": "The variable's value. Can't contain NUL characters or unpaired surrogates."
                         }
                       },
                       "required": [
@@ -3045,14 +3070,15 @@
                                       "text": {
                                         "type": "string",
                                         "minLength": 1,
-                                        "description": "The text."
+                                        "pattern": "^[^\\x00]*$",
+                                        "description": "The text. Can't contain NUL characters or unpaired surrogates."
                                       },
                                       "parameterName": {
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "pattern": "\\S",
-                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
+                                        "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                       }
                                     },
                                     "required": [
@@ -3080,8 +3106,8 @@
                                           "id": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "pattern": "\\S",
-                                            "description": "The image's Meta media id. Spaces around it are ignored. Can't be blank."
+                                            "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                            "description": "The image's Meta media id. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                           }
                                         },
                                         "additionalProperties": false,
@@ -3125,8 +3151,8 @@
                                           "id": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "pattern": "\\S",
-                                            "description": "The video's Meta media id. Spaces around it are ignored. Can't be blank."
+                                            "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                            "description": "The video's Meta media id. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                           }
                                         },
                                         "additionalProperties": false,
@@ -3170,14 +3196,15 @@
                                           "id": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "pattern": "\\S",
-                                            "description": "The document's Meta media id. Spaces around it are ignored. Can't be blank."
+                                            "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                            "description": "The document's Meta media id. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                           },
                                           "filename": {
                                             "type": "string",
                                             "minLength": 1,
                                             "maxLength": 240,
-                                            "description": "The file name the customer sees."
+                                            "pattern": "^[^\\x00]*$",
+                                            "description": "The file name the customer sees. Can't contain NUL characters or unpaired surrogates."
                                           }
                                         },
                                         "additionalProperties": false,
@@ -3238,14 +3265,15 @@
                                       "text": {
                                         "type": "string",
                                         "minLength": 1,
-                                        "description": "The text."
+                                        "pattern": "^[^\\x00]*$",
+                                        "description": "The text. Can't contain NUL characters or unpaired surrogates."
                                       },
                                       "parameterName": {
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "pattern": "\\S",
-                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
+                                        "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                       }
                                     },
                                     "required": [
@@ -3266,8 +3294,8 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "pattern": "\\S",
-                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
+                                        "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                       },
                                       "currency": {
                                         "type": "object",
@@ -3275,7 +3303,8 @@
                                           "fallbackValue": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "description": "The amount as text, such as `$12.50`."
+                                            "pattern": "^[^\\x00]*$",
+                                            "description": "The amount as text, such as `$12.50`. Can't contain NUL characters or unpaired surrogates."
                                           },
                                           "code": {
                                             "type": "string",
@@ -3314,8 +3343,8 @@
                                         "type": "string",
                                         "minLength": 1,
                                         "maxLength": 64,
-                                        "pattern": "\\S",
-                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
+                                        "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                        "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                       },
                                       "dateTime": {
                                         "type": "object",
@@ -3323,7 +3352,8 @@
                                           "fallbackValue": {
                                             "type": "string",
                                             "minLength": 1,
-                                            "description": "The date or time as text."
+                                            "pattern": "^[^\\x00]*$",
+                                            "description": "The date or time as text. Can't contain NUL characters or unpaired surrogates."
                                           }
                                         },
                                         "required": [
@@ -3383,14 +3413,15 @@
                                   "text": {
                                     "type": "string",
                                     "minLength": 1,
-                                    "description": "The text."
+                                    "pattern": "^[^\\x00]*$",
+                                    "description": "The text. Can't contain NUL characters or unpaired surrogates."
                                   },
                                   "parameterName": {
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 64,
-                                    "pattern": "\\S",
-                                    "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank."
+                                    "pattern": "^[^\\x00]*[^\\s\\x00][^\\x00]*$",
+                                    "description": "The variable's name, for templates with named variables. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates."
                                   }
                                 },
                                 "required": [
@@ -3445,7 +3476,8 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 256,
-                                    "description": "What a quick reply button sends back."
+                                    "pattern": "^[^\\x00]*$",
+                                    "description": "What a quick reply button sends back. Can't contain NUL characters or unpaired surrogates."
                                   }
                                 },
                                 "required": [
@@ -3500,7 +3532,8 @@
                                     "type": "string",
                                     "minLength": 1,
                                     "maxLength": 15,
-                                    "description": "The code a copy code button copies."
+                                    "pattern": "^[^\\x00]*$",
+                                    "description": "The code a copy code button copies. Can't contain NUL characters or unpaired surrogates."
                                   }
                                 },
                                 "required": [
@@ -6927,6 +6960,7 @@
                     },
                     "attemptLog": [
                       {
+                        "run": 1,
                         "attemptNumber": 1,
                         "startedAt": "2026-11-12T09:25:37.120Z",
                         "durationMs": 214,
@@ -7060,7 +7094,7 @@
         ],
         "operationId": "redeliverWebhookDelivery",
         "summary": "Redeliver",
-        "description": "Sends a delivery again, with the same event id, starting from its first attempt. It can be delivered, failed, cancelled or waiting for a retry. A delivery to a paused or disabled endpoint waits until the endpoint is active. If Chatwise was waiting before it tries the endpoint again, the wait ends.",
+        "description": "Sends a delivery again, with the same event id, as a new run of attempts that starts from the first. The earlier attempts stay in `attemptLog`, in their own run. It can be delivered, failed, cancelled or waiting for a retry. A delivery to a paused or disabled endpoint waits until the endpoint is active. If Chatwise was waiting before it tries the endpoint again, the wait ends.",
         "security": [
           {
             "apiKey": [
@@ -7156,6 +7190,7 @@
                     },
                     "attemptLog": [
                       {
+                        "run": 1,
                         "attemptNumber": 1,
                         "startedAt": "2026-11-12T09:25:37.120Z",
                         "durationMs": 214,
@@ -7388,7 +7423,7 @@
                     },
                     {
                       "type": "message.sent",
-                      "description": "The workspace sent a message: from the dashboard, the mobile app, the API, MCP, a flow, Comment to DM, Website Chat's AI agent, or the native WhatsApp Business, Instagram or Messenger app.",
+                      "description": "The workspace sent a message: from the dashboard, the mobile app, the API, MCP, a flow, Comment to DM, an AI agent the workspace set up in Chatwise (on WhatsApp, Instagram or Website Chat), or the native WhatsApp Business, Instagram or Messenger app.",
                       "channels": [
                         "WHATSAPP",
                         "INSTAGRAM",
@@ -7744,7 +7779,7 @@
       "post": {
         "operationId": "onMessageSent",
         "summary": "The workspace sent a message",
-        "description": "The workspace sent a message: from the dashboard, the mobile app, the API, MCP, a flow, Comment to DM, Website Chat's AI agent, or the native WhatsApp Business, Instagram or Messenger app.\n\nSent when a message from the workspace is saved: after the channel accepted it, or when the channel reports a message sent in its own app. On WhatsApp that needs a number that is also used in the WhatsApp Business app.\n\nIt says the channel accepted the message, not that it arrived: see [message.delivered](/docs/webhooks/events/message-delivered) and [message.failed](/docs/webhooks/events/message-failed). A send the channel refuses makes no event.\n\nNot sent for reactions, edits, system messages or imported history, or when the message was deleted or hidden before the event was prepared. `text` is null for WhatsApp authentication templates.",
+        "description": "The workspace sent a message: from the dashboard, the mobile app, the API, MCP, a flow, Comment to DM, an AI agent the workspace set up in Chatwise (on WhatsApp, Instagram or Website Chat), or the native WhatsApp Business, Instagram or Messenger app.\n\nSent when a message from the workspace is saved: after the channel accepted it, or when the channel reports a message sent in its own app. On WhatsApp that needs a number that is also used in the WhatsApp Business app.\n\nIt says the channel accepted the message, not that it arrived: see [message.delivered](/docs/webhooks/events/message-delivered) and [message.failed](/docs/webhooks/events/message-failed). A send the channel refuses makes no event.\n\nNot sent for reactions, edits, system messages or imported history, or when the message was deleted or hidden before the event was prepared. `text` is null for WhatsApp authentication templates.",
         "x-status": "available",
         "x-channels": [
           "WHATSAPP",
@@ -9114,7 +9149,7 @@
       "apiKey": {
         "type": "http",
         "scheme": "bearer",
-        "description": "A Chatwise API key, from Settings → Developer → API Keys."
+        "description": "A Chatwise API key, from Settings → Developer → API Keys. A route that isn't in this reference, such as one of the dashboard's, answers a valid key with 403 and the code `ROUTE_NOT_PUBLIC`."
       }
     },
     "schemas": {
@@ -10009,9 +10044,13 @@
             "items": {
               "type": "object",
               "properties": {
+                "run": {
+                  "type": "integer",
+                  "description": "Which run of attempts it belongs to: 1 for the first, then one more for each redelivery."
+                },
                 "attemptNumber": {
                   "type": "integer",
-                  "description": "The attempt's number, from 1."
+                  "description": "The attempt's number in its run, from 1."
                 },
                 "startedAt": {
                   "type": "string",
@@ -10049,6 +10088,7 @@
                 }
               },
               "required": [
+                "run",
                 "attemptNumber",
                 "startedAt",
                 "durationMs",
@@ -10056,7 +10096,7 @@
                 "error"
               ]
             },
-            "description": "The attempts that were recorded: all but a success on the first try. After a redelivery the numbers start again and the earlier attempts stay, so sort by `startedAt`."
+            "description": "The attempts that were recorded, oldest first: all but a success on the first try of a run. A redelivery starts a new run, numbered from 1 again; the earlier attempts stay."
           }
         },
         "required": [
@@ -10284,6 +10324,20 @@
           "message": "This template is on a different WhatsApp Business Account from the number in from"
         }
       },
+      "CHANNEL_NOT_SUPPORTED": {
+        "summary": "`channel` isn't `WHATSAPP`. Nothing was sent.",
+        "value": {
+          "code": "CHANNEL_NOT_SUPPORTED",
+          "message": "This route sends WhatsApp templates only, so channel must be WHATSAPP. Nothing was sent. To message a customer on Instagram, reply in their conversation with POST /v1/conversations/{conversationId}/messages."
+        }
+      },
+      "TEMPLATE_ID_REQUIRED": {
+        "summary": "`templateId` is missing or empty. Nothing was sent.",
+        "value": {
+          "code": "TEMPLATE_ID_REQUIRED",
+          "message": "templateId is required: this route sends an approved WhatsApp template by its id, which GET /v1/whatsapp/templates lists. Nothing was sent. To send a text, reply in the conversation with POST /v1/conversations/{conversationId}/messages."
+        }
+      },
       "TEMPLATE_OTP_MISSING": {
         "summary": "Send the code as `templateParams` with `parameter_name` set to `otp`.",
         "value": {
@@ -10423,7 +10477,7 @@
         }
       },
       "REPLY_OWNERSHIP_CHANGED": {
-        "summary": "On WhatsApp, Instagram and Website Chat: one of the workspace's AI agents is still answering the customer's latest message (until it has answered, handed over, let the message go or failed), or the conversation was handed to a teammate. Resolving the conversation releases both, except for the seconds it takes to finish an agent reply already being sent. Nothing was sent, and none of the reply limits was used. Repeat later with the same key, or leave the reply to them.",
+        "summary": "On WhatsApp, Instagram and Website Chat: one of the AI agents the workspace set up in Chatwise is still answering the customer's latest message (until it has answered, handed over, skipped the message or failed), or a teammate has taken the conversation over. Resolving the conversation releases both, except while an agent's reply is already being sent: normally seconds, a few minutes if sending was interrupted. Nothing was sent, and none of the reply limits was used. Repeat later with the same key, after reading the conversation, or leave the reply to them.",
         "value": {
           "code": "REPLY_OWNERSHIP_CHANGED",
           "message": "A native AI agent or a teammate has this conversation, so the reply wasn't sent. Repeat it later with the same Idempotency-Key, or leave the reply to them"

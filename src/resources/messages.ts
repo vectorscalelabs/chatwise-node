@@ -155,7 +155,12 @@ export class Messages {
 
   /**
    * Sends an approved WhatsApp template by its id. The answer means WhatsApp accepted the message, not
-   * that it was delivered. To send one by its name, use `whatsappTemplates.send`.
+   * that it was delivered, and `from` says which WhatsApp number sent it. To send one by its name, use
+   * `whatsappTemplates.send`.
+   *
+   * Without a `templateId`, or on a channel other than WhatsApp, it throws a `ChatwiseError` and makes no
+   * request: the API would answer 400 and send nothing (`TEMPLATE_ID_REQUIRED`, or `CHANNEL_NOT_SUPPORTED` for
+   * `INSTAGRAM`).
    *
    * Sending twice sends two messages, so this is retried only after a 429. After anything but a 4xx
    * (a timeout, a connection error, an abort, a 5xx) it may have been sent, even if the conversation
@@ -165,9 +170,9 @@ export class Messages {
    */
   async send(params: SendMessageParams, options?: RequestOptions): Promise<SendMessageResult> {
     const channel: string = params?.channel ?? 'WHATSAPP';
-    // The API answers 201 to these too, and sends nothing.
-    if (!params?.templateId) throw new ChatwiseError('messages.send needs a templateId: without one nothing would be sent.');
-    if (channel !== 'WHATSAPP') throw new ChatwiseError('messages.send can only send on WHATSAPP: on another channel nothing would be sent.');
+    // The API refuses these too, with a 400, so there is no need to ask it.
+    if (!params?.templateId) throw new ChatwiseError('messages.send needs a templateId: the API sends nothing without one.');
+    if (channel !== 'WHATSAPP') throw new ChatwiseError('messages.send can only send on WHATSAPP: the API sends nothing on another channel.');
     const { data } = await this.#request({ method: 'POST', path: '/v1/messages', body: { ...params, channel } }, options);
     return data as SendMessageResult;
   }

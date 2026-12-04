@@ -67,11 +67,12 @@ export async function conversations(chatwise: Chatwise) {
 }
 
 export async function sending(chatwise: Chatwise) {
-  await chatwise.messages.send({ to: '12025550147', templateId: '1' });
+  const byId = await chatwise.messages.send({ to: '12025550147', templateId: '1' });
+  same<typeof byId.from, string>(true);
   await chatwise.messages.send({ to: '12025550147', templateId: '1', channel: 'WHATSAPP', from: undefined });
-  // @ts-expect-error: without a template nothing would be sent
+  // @ts-expect-error: without a template the API sends nothing (TEMPLATE_ID_REQUIRED)
   await chatwise.messages.send({ to: '12025550147' });
-  // @ts-expect-error: on another channel nothing would be sent
+  // @ts-expect-error: on another channel the API sends nothing (CHANNEL_NOT_SUPPORTED)
   await chatwise.messages.send({ to: '12025550147', templateId: '1', channel: 'INSTAGRAM' });
   const sent = await chatwise.whatsappTemplates.send({
     phoneNumber: '12025550147', templateName: 'order_ready',
@@ -170,8 +171,9 @@ export async function endpoints(chatwise: Chatwise) {
   // What was read can be sent back.
   await chatwise.webhookEndpoints.update(endpoint.id, { events: [...endpoint.events, 'message.sent'], accountIds: endpoint.accountIds, status: 'PAUSED' });
   const type: WebhookEventType = 'message.received' satisfies KnownWebhookEventType;
-  const { payload, eventType } = await chatwise.webhookDeliveries.get('wd_1');
+  const { payload, eventType, attemptLog } = await chatwise.webhookDeliveries.get('wd_1');
   same<typeof payload, Record<string, unknown> | null>(true);
+  for (const { run, attemptNumber } of attemptLog) same<[typeof run, typeof attemptNumber], [number, number]>(true);
   return [type, eventType === 'message.received'];
 }
 
