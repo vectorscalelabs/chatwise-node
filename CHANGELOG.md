@@ -2,6 +2,13 @@
 
 What changed in each version of `@chatwise/node`. Versions follow [semantic versioning](https://semver.org): before 1.0.0 a minor version can change what your code has to do, and says so here.
 
+## 0.1.5
+
+- `SendMessageResult.from` is always there: `messages.send` returns the WhatsApp number that sent the template. The API now refuses a send by id without a `templateId` (`TEMPLATE_ID_REQUIRED`) or on another channel than WhatsApp (`CHANNEL_NOT_SUPPORTED`), with a 400, where it used to answer 201 and send nothing. `messages.send` refused both before asking the API, and still does.
+- `WebhookDeliveryDetails.attemptLog` is oldest first, and each attempt has `run`: 1 for the first run, then one more for each redelivery, whose attempts are numbered from 1 again. There is no need to sort them by `startedAt` any more.
+- `messages.send` and `whatsappTemplates.send` are refused with a `BadRequestError` when a text has a NUL character or half of a character that was cut in two (an unpaired surrogate). `fieldErrors` names the field, and nothing was sent. The types' comments say so.
+- The types' comments have the API's current words: a WhatsApp template sent with the API isn't held back while an AI agent or a teammate has the conversation, and `message.sent` comes also from the AI agents the workspace set up in Chatwise.
+
 ## 0.1.4
 
 - `ReplyOwnershipChangedError`, a `ConflictError`, for a reply the API refuses with `REPLY_OWNERSHIP_CHANGED`: on WhatsApp, Instagram or Website Chat one of the AI agents the workspace set up in Chatwise is still answering the customer, or a teammate has taken the conversation over. Nothing was sent, and `messages.reply` doesn't retry it. Resolving the conversation releases both holds. WhatsApp templates sent with this SDK aren't held.

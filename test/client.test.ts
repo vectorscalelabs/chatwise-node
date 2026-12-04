@@ -220,7 +220,7 @@ describe('requests', () => {
     assert.deepEqual(requests[0]!.body, { to: '12025550147', templateId: '1', channel: 'WHATSAPP' });
   });
 
-  it('does not send what the API would accept and ignore', async () => {
+  it('does not send what the API would refuse', async () => {
     const { client, requests } = fakeApi({ body: { data: {} } });
     await assert.rejects(client.messages.send({ to: '12025550147' } as never), { name: 'ChatwiseError', message: /templateId/ });
     await assert.rejects(client.messages.send({ to: '1', templateId: '1', channel: 'INSTAGRAM' } as never), { name: 'ChatwiseError', message: /WHATSAPP/ });
