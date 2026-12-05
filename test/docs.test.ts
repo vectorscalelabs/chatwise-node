@@ -166,9 +166,9 @@ describe('every snippet and example', () => {
 
   describe('examples/reply.ts', () => {
     const example = examples.find(({ name }) => name === 'examples/reply.ts')!;
-    const LATER = new Set(['KEY_UNCHECKED', 'MEDIA_DOWNLOAD_FAILED', 'REPLY_OWNERSHIP_CHANGED', 'SEND_IN_PROGRESS', 'MEDIA_PROCESSING', 'MEDIA_BUSY', 'RATE_LIMITED', 'REPLY_RATE_LIMITED', 'REPLY_SERVER_ERROR']);
+    const LATER = new Set(['KEY_UNCHECKED', 'MEDIA_DOWNLOAD_FAILED', 'SEND_IN_PROGRESS', 'MEDIA_PROCESSING', 'MEDIA_BUSY', 'RATE_LIMITED', 'REPLY_RATE_LIMITED', 'REPLY_SERVER_ERROR']);
     // Later, but not repeated by messages.reply itself.
-    const REPEATED = new Set([...LATER].filter((name) => !['KEY_UNCHECKED', 'MEDIA_DOWNLOAD_FAILED', 'REPLY_OWNERSHIP_CHANGED'].includes(name)));
+    const REPEATED = new Set([...LATER].filter((name) => !['KEY_UNCHECKED', 'MEDIA_DOWNLOAD_FAILED'].includes(name)));
     const answers = errors(operation('sendReply'));
 
     for (const { status, name, body } of answers.filter((answer) => !REPEATED.has(answer.name))) {
@@ -215,6 +215,22 @@ describe('every snippet and example', () => {
       assert.equal(await ended, 0, output());
       assert.match(output(), written);
       assert.deepEqual(calls.map(({ operationId }) => operationId), ['getMessage', ...lists.map(() => 'listMessageFiles')]);
+    }
+  });
+
+  it('examples/hand-over.ts pauses the AI unless someone did, and says when the key\'s creator may not', async () => {
+    const example = examples.find(({ name }) => name === 'examples/hand-over.ts')!;
+    const conversation = operation('getConversation').responses['200'].content['application/json'].example;
+    const refusal = errors(operation('pauseConversationAi')).find(({ name }) => name === 'AI_PAUSE_NOT_PERMITTED')!;
+    for (const [answers, called, code, written] of [
+      [[], ['getConversation', 'pauseConversationAi'], 0, /^Left to a person until 2026-11-12T10:31:02\.000Z\.$/m],
+      [[{ status: 200, body: { data: { ...conversation.data, aiPaused: true, aiPausedUntil: null } } }], ['getConversation'], 0, /^Paused already, until someone resumes it\.$/m],
+      [[{ status: 200, body: conversation }, { status: refusal.status, body: refusal.body }], ['getConversation', 'pauseConversationAi'], 1, /no longer an admin or owner/],
+    ] as const) {
+      const { ended, calls, output } = start(example, { EXAMPLE_ANSWERS: JSON.stringify(answers) });
+      assert.equal(await ended, code, output());
+      assert.match(output(), written);
+      assert.deepEqual(calls.map(({ operationId }) => operationId), called);
     }
   });
 

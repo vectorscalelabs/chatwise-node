@@ -151,7 +151,7 @@ describe('a reply is repeated', () => {
     }
   });
 
-  it('not after REPLY_OWNERSHIP_CHANGED, which it throws as a ReplyOwnershipChangedError', async () => {
+  it('not after REPLY_OWNERSHIP_CHANGED, which the API no longer sends, and which is still a ReplyOwnershipChangedError', async () => {
     const { client, requests } = fakeApi([coded(409, 'REPLY_OWNERSHIP_CHANGED'), sent]);
     const error = await failure(() => reply(client, { maxRetries: 2 }));
     assert.ok(error instanceof ReplyOwnershipChangedError, String(error));

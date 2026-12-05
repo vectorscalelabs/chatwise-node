@@ -87,7 +87,8 @@ export class PaymentRequiredError extends APIError {
 }
 /**
  * 403: the key lacks a scope, WhatsApp has to be reconnected (`code` is `WHATSAPP_REAUTH_REQUIRED`), or the
- * person who created the key may not send replies any more (`SEND_NOT_PERMITTED`).
+ * person who created the key may not send replies (`SEND_NOT_PERMITTED`) or pause the AI (`AI_PAUSE_NOT_PERMITTED`)
+ * any more.
  */
 export class PermissionDeniedError extends APIError {
   override name = 'PermissionDeniedError';
@@ -101,11 +102,12 @@ export class ConflictError extends APIError {
   override name = 'ConflictError';
 }
 /**
- * 409 with the code `REPLY_OWNERSHIP_CHANGED`: on WhatsApp, Instagram or Website Chat, one of the AI agents the
- * workspace set up in Chatwise is still answering the customer's latest message, or a teammate has taken the
- * conversation over. The reply wasn't sent. Leave it to them, or call again later with the same `idempotencyKey`,
- * after reading the conversation's messages: it is sent once neither holds the conversation. Resolving the
- * conversation releases both; a teammate's hold lasts until then. WhatsApp templates sent with this SDK aren't held.
+ * 409 with the code `REPLY_OWNERSHIP_CHANGED`, which the API doesn't answer with any more. Since December 2026 a
+ * reply is sent whoever else is in the conversation: an AI agent the workspace set up in Chatwise, a teammate, or a
+ * pause of the AI. So nothing throws this now. It is still exported, so that code which checks for it compiles.
+ *
+ * @deprecated The API no longer refuses a reply with `REPLY_OWNERSHIP_CHANGED`. Remove the checks for it. To leave
+ * a conversation to a teammate or an AI agent, read its `aiPaused`.
  */
 export class ReplyOwnershipChangedError extends ConflictError {
   override name = 'ReplyOwnershipChangedError';
@@ -152,6 +154,7 @@ export function apiError(details: APIErrorDetails): APIError {
     case 404: return new NotFoundError(details);
     case 409: {
       const { code } = typeof details.body === 'object' && details.body !== null ? (details.body as Record<string, unknown>) : {};
+      // The API doesn't answer with this code any more. Kept, so that the deprecated class still means what it did.
       return code === 'REPLY_OWNERSHIP_CHANGED' ? new ReplyOwnershipChangedError(details) : new ConflictError(details);
     }
     case 413: return new PayloadTooLargeError(details);

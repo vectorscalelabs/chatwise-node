@@ -26,7 +26,7 @@ describe('API errors', () => {
     });
   }
 
-  it('a reply a native agent or teammate owns is a ReplyOwnershipChangedError, which is a ConflictError', async () => {
+  it('the deprecated ReplyOwnershipChangedError is still exported, and is still a ConflictError for the code the API no longer sends', async () => {
     const error = await errorFor(409, { code: 'REPLY_OWNERSHIP_CHANGED', message: 'A native AI agent is answering this conversation.' });
     assert.ok(error instanceof sdk.ReplyOwnershipChangedError);
     assert.ok(error instanceof sdk.ConflictError, 'code that checks ConflictError keeps working');
@@ -41,6 +41,17 @@ describe('API errors', () => {
       assert.equal(plain.name, 'ConflictError', JSON.stringify(body));
     }
     assert.equal((await errorFor(422, { code: 'REPLY_OWNERSHIP_CHANGED', message: 'No.' })).name, 'UnprocessableEntityError');
+  });
+
+  it('a key whose creator may not pause the AI is a PermissionDeniedError with its code', async () => {
+    const body = { code: 'AI_PAUSE_NOT_PERMITTED', message: 'The person who created this API key is no longer an admin or owner of the workspace.' };
+    const { client } = fakeApi({ status: 403, body }, { maxRetries: 0 });
+    for (const call of [client.conversations.pauseAi('1234', { minutes: 60 }), client.conversations.resumeAi('1234')]) {
+      const error = await thrown(call) as sdk.APIError;
+      assert.ok(error instanceof sdk.PermissionDeniedError, String(error));
+      assert.equal(error.code, 'AI_PAUSE_NOT_PERMITTED');
+      assert.equal(error.message, body.message);
+    }
   });
 
   it('list the fields that were wrong in the message', async () => {

@@ -1,6 +1,6 @@
 # Chatwise for Node.js
 
-The official Node.js SDK for the [Chatwise API](https://chatwise.so/docs): read your WhatsApp, Instagram, Messenger and Website Chat inbox, reply to customers, send WhatsApp templates, and receive signed webhooks.
+The official Node.js SDK for the [Chatwise API](https://chatwise.so/docs): read your WhatsApp, Instagram, Messenger and Website Chat inbox, reply to customers, pause the AI on a conversation, send WhatsApp templates, and receive signed webhooks.
 
 - **Small.** No dependencies, and ES modules and CommonJS with types for both.
 - **Typed.** Requests, responses and webhook events, generated from the API's own specification.
@@ -124,6 +124,8 @@ console.log(`Sent as ${type}`);
 
 The answer means the channel accepted the message, not that it was delivered. A customer can be answered for 24 hours after their latest message, and a Website Chat visitor for 90 days after they opened the chat. Later the code is `REPLY_WINDOW_CLOSED`: on WhatsApp, [send a template](#send-a-whatsapp-template) then.
 
+A reply is sent whoever else is in the conversation: an AI agent the workspace set up in Chatwise, a teammate it is assigned to, or a [pause of the AI](#pause-the-ai). Those are for your program to weigh, for example by leaving alone a conversation whose `aiPaused` is true.
+
 **One `idempotencyKey` stands for one message.** Make it from what you answer, such as the event's id. A call that is repeated with the same key, content and API key doesn't send the message again, for 30 days. With another `idempotencyKey` or another API key it sends another message. What to do when a reply throws:
 
 | It throws | What to do |
@@ -131,7 +133,6 @@ The answer means the channel accepted the message, not that it was delivered. A 
 | `SEND_OUTCOME_UNKNOWN` | Let a person decide. The message [may have been sent](https://chatwise.so/docs/replies#when-it-isnt-clear), even if the conversation doesn't show it, and a repeat sends nothing. Send it again with a new key only if it is better that the customer gets it twice than not at all. |
 | A `ConnectionError`, a `RequestAbortedError`, any other 5xx, a 429, `SEND_IN_PROGRESS`, `MEDIA_PROCESSING`, or a 401 with the message `Invalid API key` | Call it again later, with the same key, content and API key. It may have been sent, and then the repeat returns that message. |
 | `MEDIA_DOWNLOAD_FAILED` | Call it again after a minute, and the file is downloaded again. For another address, use a new key. |
-| A `ReplyOwnershipChangedError` | One of the AI agents the workspace set up in Chatwise is still answering the customer, or a teammate has taken the conversation over, and nothing was sent. Leave the reply to them, or call it again later with the same key, content and API key, after reading the conversation's messages: it is sent once neither holds the conversation. Resolving it releases both; a teammate's hold lasts until then. |
 | Any other 4xx | Fix what it names first: until then it fails again. Other content, such as another file, needs a new key. |
 
 **An error is about the last request of the call.** If an earlier one got no answer, a 401, 403, 404 or 429 doesn't say that nothing was sent, so don't go on with another `idempotencyKey`. With a file no error says so while the earlier request is still running, because that one can send the file later: wait a minute and make the call once more first. The same goes for a new API key, such as after `SEND_NOT_PERMITTED`: first make sure that it wasn't sent.
@@ -160,6 +161,40 @@ for (const file of await chatwise.messages.listFiles('1234', '5678')) {
 ```
 
 A link works for five minutes, until `urlExpiresAt`. Don't store it: list the files again for a new one. `name` is what the sender called the file, so don't use it as a path. [Read the files](https://chatwise.so/docs/replies#4-read-the-files) says which files there are on which channel. [examples/download-files.ts](https://github.com/vectorscalelabs/chatwise-node/blob/main/examples/download-files.ts) waits for those that are still being copied.
+
+## Pause the AI
+
+Hand a conversation to a person: while the AI is paused on it, the AI agents the workspace set up in Chatwise don't answer the customer.
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+// For two hours from now. With `minutes: null` it lasts until someone resumes it.
+const { aiPausedUntil } = await chatwise.conversations.pauseAi('1234', { minutes: 120 });
+console.log(`Paused until ${aiPausedUntil}`);
+
+// Whoever paused it: a teammate, an AI agent that handed the conversation over, or a program.
+const { aiPaused } = await chatwise.conversations.resumeAi('1234');
+console.log(`Paused: ${aiPaused}`);
+```
+
+`minutes` is from 15 to 43,200, which is 30 days. A pause replaces the one the conversation has, also a teammate's, and repeating it starts it again from now. Resuming a conversation that isn't paused changes nothing, and neither changes who the conversation is assigned to. Both are done for the person who created the API key, who must be an admin or owner of the workspace: otherwise they throw a `PermissionDeniedError` with the code `AI_PAUSE_NOT_PERMITTED`, and nothing changed. They answer with the pause, not the conversation, which needs `conversations:read`.
+
+**Only Chatwise's own AI agents obey the pause.** Nothing in the API is refused because of it, and `messages.reply` still sends. Every conversation has it, as `aiPaused`, and `aiPausedUntil`, which is null while it lasts until someone resumes it. So your own program can decide too, for example to leave alone a conversation a teammate took over:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+const { aiPaused, aiPausedUntil } = await chatwise.conversations.get('1234');
+if (aiPaused) console.log(`Left to a person until ${aiPausedUntil ?? 'someone resumes the AI'}.`);
+else console.log('Not paused: answer it.');
+```
+
+A webhook event's `data.conversation` has the pause as it was when the event was prepared, and pausing or resuming sends no event. Events prepared before Chatwise added the two fields, in December 2026, lack them, also when they are retried or redelivered. [examples/hand-over.ts](https://github.com/vectorscalelabs/chatwise-node/blob/main/examples/hand-over.ts) hands a conversation to a person, unless someone did already.
 
 ## Send a WhatsApp template
 
@@ -470,10 +505,10 @@ try {
 | `BadRequestError` | 400: something in the request is invalid. `fieldErrors` says what. |
 | `AuthenticationError` | 401: the key is missing, invalid, expired or revoked. With the message `Invalid API key`, Chatwise couldn't check it: try again. |
 | `PaymentRequiredError` | 402: sending is paused for the workspace, or its subscription needs attention. |
-| `PermissionDeniedError` | 403: the key lacks a scope, WhatsApp has to be reconnected, or the key's creator may not send replies any more. |
+| `PermissionDeniedError` | 403: the key lacks a scope, WhatsApp has to be reconnected, or the key's creator may not send replies or pause the AI any more (`AI_PAUSE_NOT_PERMITTED`). |
 | `NotFoundError` | 404: it doesn't exist in the key's workspace. |
 | `ConflictError` | 409: it conflicts with an earlier request, or with how things are now. `code` says how, such as `REPLY_WINDOW_CLOSED` or `TEMPLATE_EXISTS`. |
-| `ReplyOwnershipChangedError` | A `ConflictError` with the code `REPLY_OWNERSHIP_CHANGED`: on WhatsApp, Instagram or Website Chat one of the AI agents the workspace set up in Chatwise is still answering the customer, or a teammate has taken the conversation over. The reply wasn't sent. WhatsApp templates sent with this SDK aren't held. |
+| `ReplyOwnershipChangedError` | Deprecated, and not thrown any more: the API no longer refuses a reply with `REPLY_OWNERSHIP_CHANGED`. It is still exported, so that code which checks for it compiles. Remove those checks. |
 | `PayloadTooLargeError` | 413: the request is larger than 100 KB. |
 | `UnprocessableEntityError` | 422: the channel refused a reply, or its file can't be downloaded or sent. `code` says which. |
 | `RateLimitError` | 429: more than 120 requests in a minute with this key, the default limit, or too many [replies or files](https://chatwise.so/docs/rate-limits#replies). |
@@ -531,6 +566,8 @@ A key can do only what its scopes allow, and no scope includes another.
 | --- | --- |
 | `conversations.list(params?)` | `conversations:read` |
 | `conversations.get(conversationId)` | `conversations:read` |
+| `conversations.pauseAi(conversationId, { minutes })` | `messages:reply` |
+| `conversations.resumeAi(conversationId)` | `messages:reply` |
 | `messages.list(params?)` | `messages:read` |
 | `messages.listInConversation(conversationId, params?)` | `messages:read` |
 | `messages.get(conversationId, messageId)` | `messages:read` |

@@ -8,6 +8,7 @@ Each file is a program of its own. The tests compile and run every one of them.
 | [copy-messages.ts](./copy-messages.ts) | Copies new messages on a schedule. |
 | [reply.ts](./reply.ts) | Answers a message with a text and a file, and says what to do when that fails. |
 | [download-files.ts](./download-files.ts) | Downloads the files a customer sent. |
+| [hand-over.ts](./hand-over.ts) | Hands a conversation to a person by pausing the AI on it, and resumes it. |
 | [send-template.ts](./send-template.ts) | Finds an approved WhatsApp template and sends it. |
 | [create-webhook-endpoint.ts](./create-webhook-endpoint.ts) | Creates a webhook endpoint and tests it. |
 | [redeliver-failed.ts](./redeliver-failed.ts) | Sends failed deliveries again. |

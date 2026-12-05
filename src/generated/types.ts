@@ -56,6 +56,10 @@ export interface Conversation {
   createdAt: string;
   /** When the latest message was sent. Null before the first one. ISO 8601, in UTC. */
   lastMessageAt: string | null;
+  /** Whether the AI is paused on the conversation: by a teammate, by an AI agent the workspace set up in Chatwise when it handed the conversation over, or through the API or MCP. Only those AI agents obey it. Nothing in the API or MCP is refused because of it; it is for your program to weigh, for example to leave alone a conversation a teammate took over. Missing from webhook events prepared before Chatwise added it, in December 2026, also when they are retried or redelivered. */
+  aiPaused: boolean;
+  /** When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC. */
+  aiPausedUntil: string | null;
 }
 
 export interface Message {
@@ -433,6 +437,32 @@ export interface ListConversationsParams {
   status?: ConversationStatus | undefined;
   /** Text in the customer's name, WhatsApp number or Instagram username (with or without `@`), in any case. On Website Chat the name is the one the visitor gave, or their email. Spaces around it are ignored. Can't be blank, or contain NUL characters or unpaired surrogates. */
   q?: string | undefined;
+}
+
+/** The body of "Pause the AI on a conversation". */
+export interface PauseConversationAiParams {
+  /** How long to pause the AI, from 15 to 43,200 minutes (30 days), or `null` until someone resumes it in Chatwise, with the API or through MCP. */
+  minutes: number | null;
+}
+
+/** What "Pause the AI on a conversation" answers. */
+export interface PauseConversationAiResult {
+  /** The conversation's id. */
+  conversationId: string;
+  /** Whether the AI is paused on the conversation now. */
+  aiPaused: boolean;
+  /** When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC. */
+  aiPausedUntil: string | null;
+}
+
+/** What "Resume the AI on a conversation" answers. */
+export interface ResumeConversationAiResult {
+  /** The conversation's id. */
+  conversationId: string;
+  /** Whether the AI is paused on the conversation now. */
+  aiPaused: boolean;
+  /** When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC. */
+  aiPausedUntil: string | null;
 }
 
 /** The filters of "List a conversation's messages". */
