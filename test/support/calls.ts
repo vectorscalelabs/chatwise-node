@@ -19,6 +19,14 @@ const query = (operationId: string): any => Object.fromEntries(
 export const CALLS: Record<string, { method: string; call: (client: Chatwise, options?: RequestOptions) => Promise<unknown> }> = {
   listConversations: { method: 'conversations.list', call: (client, options) => items(client.conversations.list(query('listConversations'), options)) },
   getConversation: { method: 'conversations.get', call: (client, options) => client.conversations.get(example('getConversation', 'conversationId'), options) },
+  pauseConversationAi: {
+    method: 'conversations.pauseAi',
+    call: (client, options) => client.conversations.pauseAi(example('pauseConversationAi', 'conversationId'), body('pauseConversationAi'), options),
+  },
+  resumeConversationAi: {
+    method: 'conversations.resumeAi',
+    call: (client, options) => client.conversations.resumeAi(example('resumeConversationAi', 'conversationId'), options),
+  },
   listConversationMessages: {
     method: 'messages.listInConversation',
     call: (client, options) => items(client.messages.listInConversation(

@@ -3,7 +3,8 @@ import type { IncomingMessage } from 'node:http';
 import {
   APIError, Chatwise, RateLimitError, verifyWebhook, WebhookVerificationError,
   type CommentReceivedEventData, type Conversation, type FetchLike, type KnownWebhookEventType, type Message, type MessageEventData,
-  type MessageFailedEventData, type MessageFile, type MessageReceivedEvent, type Page, type PagePromise, type ReplyMedia, type SendReplyParams, type SendReplyResult,
+  type MessageFailedEventData, type MessageFile, type MessageReceivedEvent, type Page, type PagePromise, type PauseConversationAiParams,
+  type PauseConversationAiResult, type ReplyMedia, type ResumeConversationAiResult, type SendReplyParams, type SendReplyResult,
   type UnknownWebhookEvent, type WebhookEndpoint, type WebhookEvent, type WebhookEventType, type WebhookHeaders, type WhatsappTemplate,
   type WhatsappTemplateComponent,
 } from '@chatwise/node';
@@ -64,6 +65,33 @@ export async function conversations(chatwise: Chatwise) {
     default:
       return conversation.channel.toLowerCase();
   }
+}
+
+export async function aiPause(chatwise: Chatwise, minutes: number | null) {
+  const conversation = await chatwise.conversations.get('1234');
+  same<[typeof conversation.aiPaused, typeof conversation.aiPausedUntil], [boolean, string | null]>(true);
+  const paused = await chatwise.conversations.pauseAi('1234', { minutes }, { maxRetries: 0 });
+  same<typeof paused, PauseConversationAiResult>(true);
+  same<PauseConversationAiParams, { minutes: number | null }>(true);
+  await chatwise.conversations.pauseAi('1234', { minutes: null });
+  const resumed = await chatwise.conversations.resumeAi('1234', { signal: AbortSignal.timeout(10) });
+  same<typeof resumed, ResumeConversationAiResult>(true);
+  // The same, so that one function can take either.
+  const either: PauseConversationAiResult = resumed;
+  same<typeof either.aiPausedUntil, string | null>(true);
+  // @ts-expect-error: how long has to be said, or null until someone resumes it
+  await chatwise.conversations.pauseAi('1234', {});
+  // @ts-expect-error: undefined isn't null
+  await chatwise.conversations.pauseAi('1234', { minutes: undefined });
+  // @ts-expect-error: a number of minutes, not a string
+  await chatwise.conversations.pauseAi('1234', { minutes: '60' });
+  // @ts-expect-error: a typo
+  await chatwise.conversations.pauseAi('1234', { minute: 60 });
+  // @ts-expect-error: ids are strings
+  await chatwise.conversations.resumeAi(1234);
+  // @ts-expect-error: resuming takes no body
+  await chatwise.conversations.resumeAi('1234', { minutes: null });
+  return paused.aiPaused && either.conversationId;
 }
 
 export async function sending(chatwise: Chatwise) {

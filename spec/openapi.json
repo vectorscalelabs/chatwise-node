@@ -16,7 +16,7 @@
   "tags": [
     {
       "name": "Conversations",
-      "description": "Read the conversations in the workspace's inbox."
+      "description": "Read the conversations in the workspace's inbox, and pause or resume the AI on them."
     },
     {
       "name": "Messages",
@@ -204,7 +204,9 @@
                         "email": null
                       },
                       "createdAt": "2026-11-01T09:12:00.000Z",
-                      "lastMessageAt": "2026-11-12T09:25:36.000Z"
+                      "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                      "aiPaused": false,
+                      "aiPausedUntil": null
                     }
                   ],
                   "pagination": {
@@ -327,7 +329,7 @@
         ],
         "operationId": "getConversation",
         "summary": "Get a conversation",
-        "description": "Reads one conversation: its channel, status and customer.",
+        "description": "Reads one conversation: its channel, status and customer, and whether the AI is paused on it.",
         "security": [
           {
             "apiKey": [
@@ -381,7 +383,9 @@
                       "email": null
                     },
                     "createdAt": "2026-11-01T09:12:00.000Z",
-                    "lastMessageAt": "2026-11-12T09:25:36.000Z"
+                    "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                    "aiPaused": false,
+                    "aiPausedUntil": null
                   }
                 }
               }
@@ -436,6 +440,473 @@
                     "value": {
                       "message": "API key does not have the required scope: conversations:read"
                     }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in the key's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "CONVERSATION_NOT_FOUND": {
+                    "$ref": "#/components/examples/CONVERSATION_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/conversations/{conversationId}/ai-pause": {
+      "put": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "pauseConversationAi",
+        "summary": "Pause the AI on a conversation",
+        "description": "Pauses the AI agents the workspace set up in Chatwise on a conversation, for a number of minutes or until someone resumes them, for example to hand the conversation to a person. They don't answer the customer while it is paused. It replaces any pause the conversation has, also one a teammate set or one an AI agent set when it handed the conversation over.\n\nOnly those AI agents obey the pause. Nothing in the API or MCP is refused because of it: [replies](/docs/api/send-reply) are still sent, and other programs read it as `aiPaused` and `aiPausedUntil` to decide for themselves. Resolving or reopening the conversation doesn't change it.\n\nThe pause is set for the person who created the API key, who must be an admin or owner of the workspace then. Teammates see it in the dashboard and the app. Repeating the request starts the pause again from now.\n\nThe answer is the pause, not the conversation: [reading the conversation](/docs/api/get-conversation) needs `conversations:read`.",
+        "security": [
+          {
+            "apiKey": [
+              "messages:reply"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "messages:reply"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "The conversation's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            },
+            "example": "1234"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "minutes": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 15,
+                        "maximum": 43200
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How long to pause the AI, from 15 to 43,200 minutes (30 days), or `null` until someone resumes it in Chatwise, with the API or through MCP."
+                  }
+                },
+                "required": [
+                  "minutes"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "minutes": 60
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The pause.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "description": "The conversation's id."
+                        },
+                        "aiPaused": {
+                          "type": "boolean",
+                          "description": "Whether the AI is paused on the conversation now."
+                        },
+                        "aiPausedUntil": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "aiPaused",
+                        "aiPausedUntil"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "conversationId": "1234",
+                    "aiPaused": true,
+                    "aiPausedUntil": "2026-11-12T10:31:02.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrors"
+                    }
+                  ]
+                },
+                "examples": {
+                  "BODY_NOT_JSON": {
+                    "$ref": "#/components/examples/BODY_NOT_JSON"
+                  },
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: messages:reply"
+                    }
+                  },
+                  "AI_PAUSE_NOT_PERMITTED": {
+                    "$ref": "#/components/examples/AI_PAUSE_NOT_PERMITTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in the key's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "CONVERSATION_NOT_FOUND": {
+                    "$ref": "#/components/examples/CONVERSATION_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "BODY_TOO_LARGE": {
+                    "$ref": "#/components/examples/BODY_TOO_LARGE"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "resumeConversationAi",
+        "summary": "Resume the AI on a conversation",
+        "description": "Resumes the AI agents the workspace set up in Chatwise on a conversation, whoever paused them: a teammate, an AI agent that handed the conversation over, the API or MCP. They answer the customer's next message again. A conversation that isn't paused stays as it is.\n\nIt doesn't change who the conversation is assigned to. It is done for the person who created the API key, who must be an admin or owner of the workspace then. The answer is the pause, now off.",
+        "security": [
+          {
+            "apiKey": [
+              "messages:reply"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "messages:reply"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "The conversation's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            },
+            "example": "1234"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The pause, now off.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "description": "The conversation's id."
+                        },
+                        "aiPaused": {
+                          "type": "boolean",
+                          "description": "Whether the AI is paused on the conversation now."
+                        },
+                        "aiPausedUntil": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "aiPaused",
+                        "aiPausedUntil"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "conversationId": "1234",
+                    "aiPaused": false,
+                    "aiPausedUntil": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrors"
+                },
+                "examples": {
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: messages:reply"
+                    }
+                  },
+                  "AI_PAUSE_NOT_PERMITTED": {
+                    "$ref": "#/components/examples/AI_PAUSE_NOT_PERMITTED"
                   }
                 }
               }
@@ -813,7 +1284,7 @@
         ],
         "operationId": "sendReply",
         "summary": "Reply in a conversation",
-        "description": "Sends a reply in a WhatsApp, Instagram, Messenger or Website Chat conversation, from the account the conversation is on: a text or a file. A request sends one message. If the conversation's WhatsApp number was disconnected, or it has none, and the workspace has exactly one connected, the reply leaves from that one. The answer means the channel accepted the message, not that it was delivered.\n\nFor a file, give the https address it can be downloaded from, on the usual port and without a redirect or a sign-in. Chatwise downloads it, up to 100 MB, and prepares it for the channel:\n\n- **Images** are JPEG, PNG, WebP, GIF, TIFF or AVIF, and are sent as JPEG or PNG. They can have 50 megapixels as JPEG (24 if progressive), 40 as PNG, 5 as AVIF and 16 otherwise, and are made smaller to fit 5 MB on WhatsApp and 8 MB on Instagram and Messenger. HEIC isn't taken, and an animation is sent as a still.\n- **Videos** can have pictures of up to 4096 × 2304, and are made smaller to fit 16 MB on WhatsApp and 25 MB on Instagram and Messenger. Converting one has 4 minutes, which is enough for about a minute of 1080p, or a quarter of one of 4K. An MP4 with H.264 (Main or Baseline profile, without B-frames) and AAC that fits is only copied, so it can be longer.\n- **Audio** is made smaller to fit 16 MB on WhatsApp and 25 MB on Instagram and Messenger, which is enough for about an hour.\n- **Documents** are sent as they are: on WhatsApp and Messenger PDF, Word, Excel, PowerPoint and plain text files, up to 100 MB and 25 MB, and on Instagram PDFs up to 25 MB. A CSV file is taken only if its server calls it plain text.\n\n**On Website Chat** a reply is a text or an image, and an image can have a caption, which is the text of the same message. The image is made a WebP of at most 768 pixels a side and 90 KB, as in the dashboard. It can be JPEG, PNG, WebP, GIF, TIFF or AVIF of up to 8 MB; other files aren't taken. The visitor sees the reply in the chat on the website at once.\n\nThe request waits up to 25 seconds for its file. After that it answers `MEDIA_PROCESSING`, the file is prepared meanwhile, and nothing is sent until you repeat the request. A prepared file that isn't sent is kept for 7 days. A file that couldn't be downloaded or prepared is tried again when you repeat the request after a minute; what the channel doesn't take isn't. A key can send 200 files an hour, and a workspace can have a few in preparation at a time.\n\nWhatsApp, Instagram and Messenger allow replies for 24 hours after the customer's latest message. After that, send a [WhatsApp template](/docs/api/send-whatsapp-template); on Instagram and Messenger, wait until the customer writes again. On Website Chat a visitor can get replies for 90 days after they opened the chat.\n\nUse a new `Idempotency-Key` for each message, and the same one, with the same body, when you repeat a request. For 30 days after the first request a repeat doesn't send the message again: it answers 200 with the first message, `SEND_IN_PROGRESS` while that is being sent and for up to 5 minutes if it was interrupted, or `SEND_OUTCOME_UNKNOWN` if it isn't clear whether it was sent. A repeat that gets 401, 403, 404 or 429 says nothing about the first request, and neither does any error while that one is still preparing its file. When Messenger refuses a video, the repeats of the next minute are told so and send nothing, also when the request had answered `SEND_IN_PROGRESS` by then. A later one tries it again. On Website Chat a repeat that comes before the reply is known to be in the inbox asks the website again, which adds it once at most. There it is `SEND_OUTCOME_UNKNOWN` only when the website refuses such a repeat, because the visitor's chat ended or the website's chat was switched off since the first request, which may have added the reply. Only what the channel or Chatwise definitely refused is tried again. After a timeout, a dropped connection or a 5xx, repeat the request with the same key rather than a new one.\n\nAn `Idempotency-Key` belongs to the API key it was used with: with another API key, the same request sends another message.\n\nThe reply is sent for the person who created the API key, who must be an admin or owner of the workspace when it is sent. On Website Chat it is shown as theirs. It doesn't mark the conversation read, or assign, resolve or reopen it.\n\nOn WhatsApp, Instagram and Website Chat a reply is refused with `REPLY_OWNERSHIP_CHANGED`, and nothing is sent, while one of the AI agents the workspace set up in Chatwise is still answering the customer's latest message, or once a teammate has taken the conversation over: the agent handed it to them, or, on WhatsApp and Instagram, a teammate replied in the Chatwise inbox or app while an agent is live on the account. Once the agent has answered, skipped the message or failed, a reply is sent, unless it handed the conversation over. Resolving the conversation releases both holds, except while an agent's reply is already being sent: normally seconds, a few minutes if sending was interrupted. A reply to a resolved conversation ends any answer an AI agent was still preparing there, just before the reply is sent (a file reply, once its file is ready), so that answer isn't sent as well if the conversation is reopened; the answer stays ended if the reply then fails at a limit or at the channel. Replies and templates through MCP follow the same rule; a [template](/docs/api/send-whatsapp-template) sent with this API isn't held back.\n\nBesides the limit on requests, by default a key can send 60 replies a minute, a workspace 180, and a conversation can get 10 a minute and 60 an hour. The last three count what AI clients send through MCP too, and not what people send in the dashboard. A reply the channel refuses counts. A repeat that isn't sent doesn't, unless it comes at the same moment as the first request.",
+        "description": "Sends a reply in a WhatsApp, Instagram, Messenger or Website Chat conversation, from the account the conversation is on: a text or a file. A request sends one message. If the conversation's WhatsApp number was disconnected, or it has none, and the workspace has exactly one connected, the reply leaves from that one. The answer means the channel accepted the message, not that it was delivered.\n\nFor a file, give the https address it can be downloaded from, on the usual port and without a redirect or a sign-in. Chatwise downloads it, up to 100 MB, and prepares it for the channel:\n\n- **Images** are JPEG, PNG, WebP, GIF, TIFF or AVIF, and are sent as JPEG or PNG. They can have 50 megapixels as JPEG (24 if progressive), 40 as PNG, 5 as AVIF and 16 otherwise, and are made smaller to fit 5 MB on WhatsApp and 8 MB on Instagram and Messenger. HEIC isn't taken, and an animation is sent as a still.\n- **Videos** can have pictures of up to 4096 × 2304, and are made smaller to fit 16 MB on WhatsApp and 25 MB on Instagram and Messenger. Converting one has 4 minutes, which is enough for about a minute of 1080p, or a quarter of one of 4K. An MP4 with H.264 (Main or Baseline profile, without B-frames) and AAC that fits is only copied, so it can be longer.\n- **Audio** is made smaller to fit 16 MB on WhatsApp and 25 MB on Instagram and Messenger, which is enough for about an hour.\n- **Documents** are sent as they are: on WhatsApp and Messenger PDF, Word, Excel, PowerPoint and plain text files, up to 100 MB and 25 MB, and on Instagram PDFs up to 25 MB. A CSV file is taken only if its server calls it plain text.\n\n**On Website Chat** a reply is a text or an image, and an image can have a caption, which is the text of the same message. The image is made a WebP of at most 768 pixels a side and 90 KB, as in the dashboard. It can be JPEG, PNG, WebP, GIF, TIFF or AVIF of up to 8 MB; other files aren't taken. The visitor sees the reply in the chat on the website at once.\n\nThe request waits up to 25 seconds for its file. After that it answers `MEDIA_PROCESSING`, the file is prepared meanwhile, and nothing is sent until you repeat the request. A prepared file that isn't sent is kept for 7 days. A file that couldn't be downloaded or prepared is tried again when you repeat the request after a minute; what the channel doesn't take isn't. A key can send 200 files an hour, and a workspace can have a few in preparation at a time.\n\nWhatsApp, Instagram and Messenger allow replies for 24 hours after the customer's latest message. After that, send a [WhatsApp template](/docs/api/send-whatsapp-template); on Instagram and Messenger, wait until the customer writes again. On Website Chat a visitor can get replies for 90 days after they opened the chat.\n\nUse a new `Idempotency-Key` for each message, and the same one, with the same body, when you repeat a request. For 30 days after the first request a repeat doesn't send the message again: it answers 200 with the first message, `SEND_IN_PROGRESS` while that is being sent and for up to 5 minutes if it was interrupted, or `SEND_OUTCOME_UNKNOWN` if it isn't clear whether it was sent. A repeat that gets 401, 403, 404 or 429 says nothing about the first request, and neither does any error while that one is still preparing its file. When Messenger refuses a video, the repeats of the next minute are told so and send nothing, also when the request had answered `SEND_IN_PROGRESS` by then. A later one tries it again. On Website Chat a repeat that comes before the reply is known to be in the inbox asks the website again, which adds it once at most. There it is `SEND_OUTCOME_UNKNOWN` only when the website refuses such a repeat, because the visitor's chat ended or the website's chat was switched off since the first request, which may have added the reply. Only what the channel or Chatwise definitely refused is tried again. After a timeout, a dropped connection or a 5xx, repeat the request with the same key rather than a new one.\n\nAn `Idempotency-Key` belongs to the API key it was used with: with another API key, the same request sends another message.\n\nThe reply is sent for the person who created the API key, who must be an admin or owner of the workspace when it is sent. On Website Chat it is shown as theirs. It doesn't mark the conversation read, or assign, resolve or reopen it.\n\nA reply is sent whoever else is in the conversation: an AI agent the workspace set up in Chatwise, a teammate it is assigned to, or a [pause of the AI](/docs/api/pause-conversation-ai) on the conversation. Those are for your program to weigh, not reasons to refuse it. Replies and templates through MCP follow the same rule; a [template](/docs/api/send-whatsapp-template) sent with this API isn't held back.\n\nBesides the limit on requests, by default a key can send 60 replies a minute, a workspace 180, and a conversation can get 10 a minute and 60 an hour. The last three count what AI clients send through MCP too, and not what people send in the dashboard. A reply the channel refuses counts. A repeat that isn't sent doesn't, unless it comes at the same moment as the first request.",
         "security": [
           {
             "apiKey": [
@@ -1161,9 +1632,6 @@
                   },
                   "REPLY_WEBSITE_DISCONNECTED": {
                     "$ref": "#/components/examples/REPLY_WEBSITE_DISCONNECTED"
-                  },
-                  "REPLY_OWNERSHIP_CHANGED": {
-                    "$ref": "#/components/examples/REPLY_OWNERSHIP_CHANGED"
                   },
                   "REPLY_KEY_REUSED": {
                     "$ref": "#/components/examples/REPLY_KEY_REUSED"
@@ -2134,7 +2602,7 @@
         ],
         "operationId": "sendMessage",
         "summary": "Send a template by id",
-        "description": "Sends an approved WhatsApp template by its id. The answer means WhatsApp accepted the message, not that it was delivered. A template goes out also while one of the AI agents the workspace set up in Chatwise, or a teammate, has the conversation: unlike a [reply](/docs/api/send-reply), it isn't held back with `REPLY_OWNERSHIP_CHANGED`. Through MCP, `send_whatsapp_template` is.\n\nThis route only sends WhatsApp templates. With another `channel` it answers `CHANNEL_NOT_SUPPORTED`, and without `templateId` `TEMPLATE_ID_REQUIRED`; neither sends anything.\n\nSending twice sends two messages. After a timeout or a 500 the message may have been sent, so check before you retry.",
+        "description": "Sends an approved WhatsApp template by its id. The answer means WhatsApp accepted the message, not that it was delivered.\n\nThis route only sends WhatsApp templates. With another `channel` it answers `CHANNEL_NOT_SUPPORTED`, and without `templateId` `TEMPLATE_ID_REQUIRED`; neither sends anything.\n\nSending twice sends two messages. After a timeout or a 500 the message may have been sent, so check before you retry.",
         "security": [
           {
             "apiKey": [
@@ -2985,7 +3453,7 @@
         ],
         "operationId": "sendWhatsappTemplate",
         "summary": "Send a template by name",
-        "description": "Sends an approved WhatsApp template by its name. The answer means WhatsApp accepted the message, not that it was delivered. A template goes out also while one of the AI agents the workspace set up in Chatwise, or a teammate, has the conversation: unlike a [reply](/docs/api/send-reply), it isn't held back with `REPLY_OWNERSHIP_CHANGED`. Through MCP, `send_whatsapp_template` is.\n\nSending twice sends two messages. After a timeout or a 500 the message may have been sent, so check before you retry.",
+        "description": "Sends an approved WhatsApp template by its name. The answer means WhatsApp accepted the message, not that it was delivered.\n\nSending twice sends two messages. After a timeout or a 500 the message may have been sent, so check before you retry.",
         "security": [
           {
             "apiKey": [
@@ -6951,7 +7419,9 @@
                           "email": null
                         },
                         "createdAt": "2026-11-01T09:12:00.000Z",
-                        "lastMessageAt": "2026-11-12T09:25:36.000Z"
+                        "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                        "aiPaused": false,
+                        "aiPausedUntil": null
                       },
                       "account": {
                         "id": "11",
@@ -7181,7 +7651,9 @@
                           "email": null
                         },
                         "createdAt": "2026-11-01T09:12:00.000Z",
-                        "lastMessageAt": "2026-11-12T09:25:36.000Z"
+                        "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                        "aiPaused": false,
+                        "aiPausedUntil": null
                       },
                       "account": {
                         "id": "11",
@@ -7747,7 +8219,9 @@
                       "email": null
                     },
                     "createdAt": "2026-11-01T09:12:00.000Z",
-                    "lastMessageAt": "2026-11-12T09:25:36.000Z"
+                    "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                    "aiPaused": false,
+                    "aiPausedUntil": null
                   },
                   "account": {
                     "id": "11",
@@ -7972,7 +8446,9 @@
                       "email": null
                     },
                     "createdAt": "2026-11-01T09:12:00.000Z",
-                    "lastMessageAt": "2026-11-12T09:25:36.000Z"
+                    "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                    "aiPaused": false,
+                    "aiPausedUntil": null
                   },
                   "account": {
                     "id": "11",
@@ -8195,7 +8671,9 @@
                       "email": null
                     },
                     "createdAt": "2026-11-01T09:12:00.000Z",
-                    "lastMessageAt": "2026-11-12T09:25:36.000Z"
+                    "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                    "aiPaused": false,
+                    "aiPausedUntil": null
                   },
                   "account": {
                     "id": "11",
@@ -8419,7 +8897,9 @@
                       "email": null
                     },
                     "createdAt": "2026-11-01T09:12:00.000Z",
-                    "lastMessageAt": "2026-11-12T09:25:36.000Z"
+                    "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                    "aiPaused": false,
+                    "aiPausedUntil": null
                   },
                   "account": {
                     "id": "11",
@@ -8681,7 +9161,9 @@
                       "email": null
                     },
                     "createdAt": "2026-11-01T09:12:00.000Z",
-                    "lastMessageAt": "2026-11-12T09:25:36.000Z"
+                    "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                    "aiPaused": false,
+                    "aiPausedUntil": null
                   },
                   "account": {
                     "id": "11",
@@ -9250,6 +9732,23 @@
               }
             ],
             "description": "When the latest message was sent. Null before the first one. ISO 8601, in UTC."
+          },
+          "aiPaused": {
+            "type": "boolean",
+            "description": "Whether the AI is paused on the conversation: by a teammate, by an AI agent the workspace set up in Chatwise when it handed the conversation over, or through the API or MCP. Only those AI agents obey it. Nothing in the API or MCP is refused because of it; it is for your program to weigh, for example to leave alone a conversation a teammate took over. Missing from webhook events prepared before Chatwise added it, in December 2026, also when they are retried or redelivered."
+          },
+          "aiPausedUntil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
           }
         },
         "required": [
@@ -9259,7 +9758,9 @@
           "status",
           "participant",
           "createdAt",
-          "lastMessageAt"
+          "lastMessageAt",
+          "aiPaused",
+          "aiPausedUntil"
         ]
       },
       "Message": {
@@ -10296,6 +10797,13 @@
           "message": "Conversation not found"
         }
       },
+      "AI_PAUSE_NOT_PERMITTED": {
+        "summary": "Have an admin create a new key. Nothing was changed.",
+        "value": {
+          "code": "AI_PAUSE_NOT_PERMITTED",
+          "message": "The person who created this API key is no longer an admin or owner of the workspace. An admin can create a new key to pause or resume the AI."
+        }
+      },
       "MESSAGE_NOT_FOUND": {
         "summary": "No visible message with this id in this conversation.",
         "value": {
@@ -10474,13 +10982,6 @@
         "value": {
           "code": "CHANNEL_NOT_CONNECTED",
           "message": "This website's chat is switched off or was removed. Turn it on again in Channels; its conversations stay readable."
-        }
-      },
-      "REPLY_OWNERSHIP_CHANGED": {
-        "summary": "On WhatsApp, Instagram and Website Chat: one of the AI agents the workspace set up in Chatwise is still answering the customer's latest message (until it has answered, handed over, skipped the message or failed), or a teammate has taken the conversation over. Resolving the conversation releases both, except while an agent's reply is already being sent: normally seconds, a few minutes if sending was interrupted. Nothing was sent, and none of the reply limits was used. Repeat later with the same key, after reading the conversation, or leave the reply to them.",
-        "value": {
-          "code": "REPLY_OWNERSHIP_CHANGED",
-          "message": "A native AI agent or a teammate has this conversation, so the reply wasn't sent. Repeat it later with the same Idempotency-Key, or leave the reply to them"
         }
       },
       "REPLY_KEY_REUSED": {
@@ -10761,7 +11262,7 @@
     {
       "scope": "messages:reply",
       "label": "Reply to conversations",
-      "description": "Send replies, text and files, in conversations, for the person who created the key. They must be an admin or owner of the workspace."
+      "description": "Send replies, text and files, in conversations, and pause or resume the AI on them, for the person who created the key. They must be an admin or owner of the workspace."
     },
     {
       "scope": "conversations:read",
@@ -10826,12 +11327,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
         "webhook-timestamp": "1794475538",
-        "webhook-signature": "v1,n0+O8Q9aXejlKLhtvrwFrKELCk7nj0/V89riAS0JOVk=",
+        "webhook-signature": "v1,yXCBCE/Ge1ovcBvrtb2k+7uScqFNwIeEzgqa/TTnXDQ=",
         "X-Chatwise-Event": "message.received",
         "X-Chatwise-Delivery": "wd_3f1c0a9b5d7e42688c1f0e2d4b6a8c90",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W1X3\",\"type\":\"message.received\",\"timestamp\":\"2026-11-12T09:25:36.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W1X3\",\"type\":\"message.received\",\"timestamp\":\"2026-11-12T09:25:36.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     },
     "rotation": {
       "secret": "whsec_ZXhhbXBsZS1zZWNyZXQtZG8tbm90LXVzZS0wMDAwMDA=",
@@ -10840,12 +11341,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
         "webhook-timestamp": "1794475538",
-        "webhook-signature": "v1,n0+O8Q9aXejlKLhtvrwFrKELCk7nj0/V89riAS0JOVk= v1,GqEDP7s1GtVplicEZYMo5THshG896q5H8Ny1imzw3bM=",
+        "webhook-signature": "v1,yXCBCE/Ge1ovcBvrtb2k+7uScqFNwIeEzgqa/TTnXDQ= v1,YqfQEYBzQqGmyv/5kYmdebpHHTVV6rmYFf9t6aKWxsE=",
         "X-Chatwise-Event": "message.received",
         "X-Chatwise-Delivery": "wd_3f1c0a9b5d7e42688c1f0e2d4b6a8c90",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W1X3\",\"type\":\"message.received\",\"timestamp\":\"2026-11-12T09:25:36.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W1X3\",\"type\":\"message.received\",\"timestamp\":\"2026-11-12T09:25:36.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     }
   }
 }

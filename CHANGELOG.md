@@ -2,6 +2,12 @@
 
 What changed in each version of `@chatwise/node`. Versions follow [semantic versioning](https://semver.org): before 1.0.0 a minor version can change what your code has to do, and says so here.
 
+## 0.1.6
+
+- `conversations.pauseAi(conversationId, { minutes })` pauses the AI agents the workspace set up in Chatwise on a conversation, for 15 to 43,200 minutes or, with `minutes: null`, until someone resumes them, to hand it to a person. `conversations.resumeAi(conversationId)` resumes them, whoever paused them. Both need `messages:reply`, and the key's creator must be an admin or owner of the workspace: otherwise they throw a `PermissionDeniedError` with the code `AI_PAUSE_NOT_PERMITTED`. They answer with the pause, not the conversation, and as changes they are retried only after a 429. `examples/hand-over.ts` uses them.
+- A conversation has `aiPaused` and `aiPausedUntil`: whether the AI is paused on it, and until when (null while it lasts until someone resumes it). Only Chatwise's own AI agents obey the pause: nothing in the API is refused because of it. A webhook event's `data.conversation` has them too, except an event prepared before Chatwise added them, in December 2026, also when it is retried or redelivered.
+- The API no longer refuses a reply with `REPLY_OWNERSHIP_CHANGED`: a reply is sent whoever else is in the conversation, an AI agent, a teammate or a pause of the AI. `ReplyOwnershipChangedError` is deprecated and isn't thrown any more. It stays exported, so that code which checks for it compiles. `examples/reply.ts` no longer handles it.
+
 ## 0.1.5
 
 - `SendMessageResult.from` is always there: `messages.send` returns the WhatsApp number that sent the template. The API now refuses a send by id without a `templateId` (`TEMPLATE_ID_REQUIRED`) or on Instagram (`CHANNEL_NOT_SUPPORTED`), with a 400, where it used to answer 201 and send nothing. `messages.send` refused both before asking the API, and still does.
