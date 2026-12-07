@@ -15066,7 +15066,7 @@
       "REACTION_NOT_WHATSAPP": {
         "summary": "The conversation isn't on WhatsApp.",
         "value": {
-          "code": "UNSUPPORTED_ON_CHANNEL",
+          "code": "CHANNEL_NOT_SUPPORTED",
           "message": "Reactions can be sent on WhatsApp only."
         }
       },
