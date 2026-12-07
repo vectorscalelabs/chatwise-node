@@ -2,10 +2,11 @@
 import type { IncomingMessage } from 'node:http';
 import {
   APIError, Chatwise, RateLimitError, verifyWebhook, WebhookVerificationError,
-  type CommentReceivedEventData, type Conversation, type FetchLike, type KnownWebhookEventType, type Message, type MessageEventData,
-  type MessageFailedEventData, type MessageFile, type MessageReceivedEvent, type Page, type PagePromise, type PauseConversationAiParams,
-  type PauseConversationAiResult, type ReplyMedia, type ResumeConversationAiResult, type SendReplyParams, type SendReplyResult,
-  type UnknownWebhookEvent, type WebhookEndpoint, type WebhookEvent, type WebhookEventType, type WebhookHeaders, type WhatsappTemplate,
+  type Category, type CommentReceivedEventData, type Conversation, type FetchLike, type GetConversationContextResult,
+  type KnownWebhookEventType, type ListInstagramPostsResult, type Message, type MessageEventData, type MessageFailedEventData, type MessageFile,
+  type MessageReceivedEvent, type Page, type PagePromise, type PauseConversationAiParams, type PauseConversationAiResult, type ReactToMessageResult,
+  type ReplyMedia, type ResumeConversationAiResult, type SendReplyParams, type SendReplyResult, type TeamMember, type UnknownWebhookEvent,
+  type UpdateConversationContextResult, type WebhookEndpoint, type WebhookEvent, type WebhookEventType, type WebhookHeaders, type WhatsappTemplate,
   type WhatsappTemplateComponent,
 } from '@chatwise/node';
 
@@ -92,6 +93,70 @@ export async function aiPause(chatwise: Chatwise, minutes: number | null) {
   // @ts-expect-error: resuming takes no body
   await chatwise.conversations.resumeAi('1234', { minutes: null });
   return paused.aiPaused && either.conversationId;
+}
+
+export async function inboxActions(chatwise: Chatwise, latest: Message | undefined) {
+  await chatwise.conversations.setStatus('1234', { status: 'resolved', expectedLatestMessageId: latest?.id ?? null });
+  await chatwise.conversations.setStatus('1234', { status: 'open' }, { maxRetries: 0 });
+  // @ts-expect-error: what to set it to has to be said
+  await chatwise.conversations.setStatus('1234', { expectedLatestMessageId: '5680' });
+  // @ts-expect-error: not a status
+  await chatwise.conversations.setStatus('1234', { status: 'closed' });
+  const { assignee } = await chatwise.conversations.assign('1234', { assigneeId: '77' });
+  same<typeof assignee, { id: string; name: string } | null>(true);
+  // @ts-expect-error: ids are strings
+  await chatwise.conversations.assign('1234', { assigneeId: 77 });
+  await chatwise.conversations.markRead('1234');
+  await chatwise.conversations.markRead('1234', {}, { signal: AbortSignal.timeout(10) });
+  const read = await chatwise.conversations.markRead('1234', { throughMessageId: '5678' });
+  same<typeof read.lastReadMessageId, string | null>(true);
+
+  const context = await chatwise.conversations.getContext('1234');
+  same<typeof context.text, string | null>(true);
+  // The same, so that one function can take either.
+  const either: GetConversationContextResult = await chatwise.conversations.updateContext('1234', { text: null, expectedRevision: context.revision });
+  same<UpdateConversationContextResult, typeof either>(true);
+  // @ts-expect-error: a change needs the revision it was read at
+  await chatwise.conversations.updateContext('1234', { text: 'Order 1042.' });
+  // @ts-expect-error: undefined isn't null, which clears it
+  await chatwise.conversations.updateContext('1234', { text: undefined, expectedRevision: 3 });
+
+  const customer = await chatwise.conversations.getCustomer('1234');
+  same<typeof customer.category, { id: string; name: string } | null>(true);
+  const categories = await chatwise.categories.list();
+  same<typeof categories, Category[]>(true);
+  const members = await chatwise.teamMembers.list();
+  same<typeof members, TeamMember[]>(true);
+
+  const metrics = await chatwise.inboxMetrics.get({ from: new Date(), to: '2026-11-08T00:00:00Z', channel: 'WEBSITE_CHAT', groupBy: 'assignee' });
+  same<typeof metrics.groups[number]['id'], string | null>(true);
+  // @ts-expect-error: a range has to be said
+  await chatwise.inboxMetrics.get({ from: new Date() });
+  // @ts-expect-error: not something to group by
+  await chatwise.inboxMetrics.get({ from: new Date(), to: new Date(), groupBy: 'status' });
+
+  const reaction = await chatwise.messages.react('1234', '5678', { emoji: '' }, { idempotencyKey: 'react-5678-1', maxRetries: 1 });
+  same<typeof reaction, ReactToMessageResult>(true);
+  // @ts-expect-error: without a key a repeat would send it twice
+  await chatwise.messages.react('1234', '5678', { emoji: '👍' });
+  // @ts-expect-error: other options don't stand in for a key
+  await chatwise.messages.react('1234', '5678', { emoji: '👍' }, { maxRetries: 1 });
+  // @ts-expect-error: only a reply waits for a file
+  await chatwise.messages.react('1234', '5678', { emoji: '👍' }, { idempotencyKey: 'react-5678-1', mediaTimeoutMs: 0 });
+
+  // `nextPage` is a number, and can be passed back as it is.
+  const page: ListInstagramPostsResult = await chatwise.automations.listInstagramPosts({ limit: 50 });
+  if (page.nextPage !== null) await chatwise.automations.listInstagramPosts({ page: page.nextPage, accountId: '12' });
+  await chatwise.automations.listInstagramPosts({ page: '2' });
+  // @ts-expect-error: account ids are strings
+  await chatwise.automations.listInstagramPosts({ accountId: 12 });
+  const { rule } = await chatwise.automations.getCommentToDm({ accountId: '12' });
+  await chatwise.automations.saveCommentToDm({ postId: null, accountId: '12', expectedRevision: rule?.revision ?? null, settings: { name: null, isActive: false } });
+  // @ts-expect-error: a new rule's revision is null, which has to be said
+  await chatwise.automations.saveCommentToDm({ postId: '17900000000000003', settings: { isActive: true } });
+  // @ts-expect-error: not a trigger
+  await chatwise.automations.saveCommentToDm({ postId: null, expectedRevision: null, settings: { triggerType: 'mentions' } });
+  return customer.name ?? metrics.totalConversations;
 }
 
 export async function sending(chatwise: Chatwise) {

@@ -98,7 +98,8 @@ describe('the client and the spec', () => {
 });
 
 describe('the scopes the docs name', () => {
-  const sources = ['conversations', 'messages', 'whatsapp-templates', 'webhook-endpoints', 'webhook-deliveries', 'webhook-event-types']
+  const sources = ['conversations', 'messages', 'categories', 'team-members', 'inbox-metrics', 'whatsapp-templates', 'automations', 'webhook-endpoints',
+    'webhook-deliveries', 'webhook-event-types']
     .map((name) => [name.replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase()), read(`src/resources/${name}.ts`)] as const);
   const readme = read('README.md');
 

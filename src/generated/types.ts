@@ -534,6 +534,391 @@ export interface MessageFile {
   urlExpiresAt: string | null;
 }
 
+/** The body of "Resolve or reopen a conversation". */
+export interface SetConversationStatusParams {
+  /** `resolved` or `open`. */
+  status: ConversationStatus;
+  /** The id of the latest message you saw, or `null` if you saw none. Leave out to change the status whatever came in. */
+  expectedLatestMessageId?: string | null | undefined;
+}
+
+/** What "Resolve or reopen a conversation" answers. */
+export interface SetConversationStatusResult {
+  /** The conversation's id. */
+  conversationId: string;
+  /** The conversation's status now. */
+  status: Open<ConversationStatus>;
+  /** False when it already had this status, which then stays as it was. */
+  changed: boolean;
+  /** When it was resolved. Null while it is open. ISO 8601, in UTC. */
+  resolvedAt: string | null;
+  /** The latest visible message the change was made after. Null when there is none. */
+  latestMessageId: string | null;
+}
+
+/** The body of "Assign a conversation". */
+export interface AssignConversationParams {
+  /** The id of the member to assign it to. */
+  assigneeId: string;
+}
+
+/** What "Assign a conversation" answers. */
+export interface AssignConversationResult {
+  /** The conversation's id. */
+  conversationId: string;
+  /** Who the conversation is assigned to now. */
+  assignee: {
+    /** The member's id. */
+    id: string;
+    /** Their name. */
+    name: string;
+  } | null;
+}
+
+/** The body of "Mark a conversation read". */
+export interface MarkConversationReadParams {
+  /** Mark read up to this message. Leave out for the latest one. */
+  throughMessageId?: string | undefined;
+}
+
+/** What "Mark a conversation read" answers. */
+export interface MarkConversationReadResult {
+  /** The conversation's id. */
+  conversationId: string;
+  /** The latest message marked read. Null when the conversation has none. */
+  lastReadMessageId: string | null;
+  /** How many messages are still unread for the key's creator: those after `lastReadMessageId`. */
+  unreadCount: number;
+  /** What the customer was told on WhatsApp: `sent`, `disabled` (the workspace doesn't send read receipts), `already_sent`, `not_applicable` (other channels) or `failed`. */
+  customerReadReceipt: string;
+}
+
+/** What "Read a conversation's shared context" answers. */
+export interface GetConversationContextResult {
+  /** The conversation's id. */
+  conversationId: string;
+  /** The context. Null when there is none. */
+  text: string | null;
+  /** Goes up by one with each change. Send it as `expectedRevision` to change the context. */
+  revision: number;
+  /** When it last changed. Null if it never did. ISO 8601, in UTC. */
+  updatedAt: string | null;
+  /** The id of the member who last changed it, through the API, MCP or the dashboard. Null if nobody did. */
+  updatedBy: string | null;
+}
+
+/** The body of "Change a conversation's shared context". */
+export interface UpdateConversationContextParams {
+  /** The new context, up to 16,000 characters, or `null` to clear it. */
+  text: string | null;
+  /** The `revision` you read. */
+  expectedRevision: number;
+}
+
+/** What "Change a conversation's shared context" answers. */
+export interface UpdateConversationContextResult {
+  /** The conversation's id. */
+  conversationId: string;
+  /** The context. Null when there is none. */
+  text: string | null;
+  /** Goes up by one with each change. Send it as `expectedRevision` to change the context. */
+  revision: number;
+  /** When it last changed. Null if it never did. ISO 8601, in UTC. */
+  updatedAt: string | null;
+  /** The id of the member who last changed it, through the API, MCP or the dashboard. Null if nobody did. */
+  updatedBy: string | null;
+}
+
+/** What "Read a conversation's customer" answers. */
+export interface GetConversationCustomerResult {
+  /** The conversation's id. */
+  conversationId: string;
+  /** The channel the conversation is on. */
+  channel: Open<Channel>;
+  /** The customer's name, when Chatwise knows it. */
+  name: string | null;
+  /** Their Instagram username, when known. */
+  username: string | null;
+  /** Their WhatsApp number. Null on other channels. */
+  phoneNumber: string | null;
+  /** Their id on the channel: the WhatsApp number, or an Instagram, Messenger or Website Chat id. */
+  channelId: string | null;
+  /** The conversation's category. Null when it has none. */
+  category: {
+    /** The category's id. */
+    id: string;
+    /** Its name. */
+    name: string;
+  } | null;
+  /** Who the conversation is assigned to. Null when nobody is. */
+  assignee: {
+    /** The member's id. */
+    id: string;
+    /** Their name. */
+    name: string;
+  } | null;
+  /** When the conversation was created in Chatwise. ISO 8601, in UTC. */
+  firstSeenAt: string;
+  /** When the latest message was sent. Null before the first one. ISO 8601, in UTC. */
+  lastMessageAt: string | null;
+  /** When the customer last wrote. Null if they haven't. ISO 8601, in UTC. */
+  lastCustomerMessageAt: string | null;
+}
+
+/** The body of "React to a WhatsApp message". */
+export interface ReactToMessageParams {
+  /** One emoji, or an empty string to remove the reaction. */
+  emoji: string;
+}
+
+/** What "React to a WhatsApp message" answers. */
+export interface ReactToMessageResult {
+  /** The conversation's id. */
+  conversationId: string;
+  /** The message reacted to. */
+  messageId: string;
+  /** The reaction. Empty when it was removed. */
+  emoji: string;
+  /** Whether the reaction was set or removed. */
+  action: Open<'set' | 'removed'>;
+}
+
+/** The filters of "List Instagram posts". */
+export interface ListInstagramPostsParams {
+  /**
+   * The page, from 1.
+   * @defaultValue '1'
+   */
+  page?: string | undefined;
+  /**
+   * How many to return, from 1 to 100. A page has at most 50.
+   * @defaultValue 20
+   */
+  limit?: number | undefined;
+  /** Only this Instagram account's posts. */
+  accountId?: string | undefined;
+}
+
+/** What "List Instagram posts" answers. */
+export interface ListInstagramPostsResult {
+  /** The posts, newest first. */
+  posts: {
+    /** The post's id on Instagram. */
+    id: string;
+    /** The Instagram account the post is on. */
+    accountId: string | null;
+    /** `IMAGE`, `VIDEO` or `CAROUSEL_ALBUM`. */
+    mediaType: string;
+    /** The first 500 characters of its caption, if any. */
+    caption: string | null;
+    /** When it was published. ISO 8601, in UTC. */
+    publishedAt: string;
+    /** Whether its own Comment-to-DM rule is on. Null when it has none, and the account's rule applies. */
+    commentToDmActive: boolean | null;
+  }[];
+  /** Send it as `page` for the next page. Null on the last page. */
+  nextPage: number | null;
+}
+
+/** The filters of "Read a Comment-to-DM rule". */
+export interface GetCommentToDmRuleParams {
+  /** The post's id. Leave out for the account's rule. */
+  postId?: string | undefined;
+  /** Without `postId`, the Instagram account whose rule it is. Needed when the workspace has more than one. */
+  accountId?: string | undefined;
+}
+
+/** What "Read a Comment-to-DM rule" answers. */
+export interface GetCommentToDmRuleResult {
+  /** The post the rule is for. Null for the account's rule, for posts without one of their own. */
+  postId: string | null;
+  /** The rule. Null when there is none. */
+  rule: {
+    /** The rule's id. */
+    id: string;
+    /** Send it as `expectedRevision` to change the rule. */
+    revision: string;
+    /** Its name, if it has one. */
+    name: string | null;
+    /** Whether it answers new comments. */
+    isActive: boolean;
+    /** Whether it sends a DM to the commenter. */
+    enableDm: boolean;
+    /** The DM's text. */
+    dmText: string | null;
+    /** Link buttons under the DM, at most 3. */
+    dmButtons: {
+      /** The button's id. */
+      id?: string;
+      /** Its label. */
+      label: string;
+      /** The address it opens. */
+      link: string;
+    }[];
+    /** Whether it replies to the comment in public. */
+    enableCommentReply: boolean;
+    /** The public replies; each reply uses one of them. */
+    commentReplies: string[];
+    /** `all` answers every comment, `keywords` those with one of `triggerKeywords`. */
+    triggerType: Open<'all' | 'keywords'>;
+    /** The words that make it answer, with `keywords`. */
+    triggerKeywords: string[];
+    /** Instagram usernames it never answers. */
+    excludedHandles: string[];
+  } | null;
+}
+
+/** The body of "Create or change a Comment-to-DM rule". */
+export interface SaveCommentToDmRuleParams {
+  /** The post's id, or `null` for the account's rule. */
+  postId: string | null;
+  /** With a null `postId`, the Instagram account whose rule it is. Needed when the workspace has more than one. */
+  accountId?: string | undefined;
+  /** The rule's `revision`, or `null` to create one. */
+  expectedRevision: string | null;
+  /** What to change, at least one setting. */
+  settings: {
+    /** A name for the rule, up to 200 characters, or `null`. */
+    name?: string | null | undefined;
+    /** Whether it answers new comments. */
+    isActive?: boolean | undefined;
+    /** Whether it sends a DM to the commenter. */
+    enableDm?: boolean | undefined;
+    /** The DM's text, up to 4,096 characters. */
+    dmText?: string | null | undefined;
+    /** Up to 3 link buttons under the DM. They replace the ones it had. */
+    dmButtons?: {
+      /** The id of a button to keep, from the rule. Leave out for a new one. */
+      id?: string | undefined;
+      /** Its label, up to 20 characters. Can't contain NUL characters or unpaired surrogates. */
+      label: string;
+      /** The http or https address it opens. Can't contain NUL characters or unpaired surrogates. */
+      link: string;
+    }[] | undefined;
+    /** Whether it replies to the comment in public. */
+    enableCommentReply?: boolean | undefined;
+    /** Up to 20 public replies, up to 1,000 characters each; each reply uses one of them. */
+    commentReplies?: string[] | undefined;
+    /** `all` to answer every comment, `keywords` for those with one of `triggerKeywords`. */
+    triggerType?: 'all' | 'keywords' | undefined;
+    /** Up to 100 words or phrases. */
+    triggerKeywords?: string[] | undefined;
+    /** Up to 100 Instagram usernames it never answers. */
+    excludedHandles?: string[] | undefined;
+  };
+}
+
+/** What "Create or change a Comment-to-DM rule" answers. */
+export interface SaveCommentToDmRuleResult {
+  /** The post the rule is for. Null for the account's rule, for posts without one of their own. */
+  postId: string | null;
+  /** The rule. Null when there is none. */
+  rule: {
+    /** The rule's id. */
+    id: string;
+    /** Send it as `expectedRevision` to change the rule. */
+    revision: string;
+    /** Its name, if it has one. */
+    name: string | null;
+    /** Whether it answers new comments. */
+    isActive: boolean;
+    /** Whether it sends a DM to the commenter. */
+    enableDm: boolean;
+    /** The DM's text. */
+    dmText: string | null;
+    /** Link buttons under the DM, at most 3. */
+    dmButtons: {
+      /** The button's id. */
+      id?: string;
+      /** Its label. */
+      label: string;
+      /** The address it opens. */
+      link: string;
+    }[];
+    /** Whether it replies to the comment in public. */
+    enableCommentReply: boolean;
+    /** The public replies; each reply uses one of them. */
+    commentReplies: string[];
+    /** `all` answers every comment, `keywords` those with one of `triggerKeywords`. */
+    triggerType: Open<'all' | 'keywords'>;
+    /** The words that make it answer, with `keywords`. */
+    triggerKeywords: string[];
+    /** Instagram usernames it never answers. */
+    excludedHandles: string[];
+  } | null;
+}
+
+/** The filters of "Count conversations". */
+export interface GetInboxMetricsParams {
+  /** The start of the range. ISO 8601 with a time zone. */
+  from: Date | string;
+  /** The end of the range, not included, after `from`. ISO 8601 with a time zone. */
+  to: Date | string;
+  /** Only conversations on this channel. */
+  channel?: Channel | undefined;
+  /** `category`, `assignee` or `channel`. */
+  groupBy?: 'category' | 'assignee' | 'channel' | undefined;
+}
+
+/** What "Count conversations" answers. */
+export interface GetInboxMetricsResult {
+  /** The start of the range. ISO 8601, in UTC. */
+  from: string;
+  /** The end of the range, not included. ISO 8601, in UTC. */
+  to: string;
+  /** Conversations with a visible message in the range. */
+  totalConversations: number;
+  /** Those with a message from the customer in the range. */
+  inboundConversations: number;
+  /** Those that are open now. */
+  open: number;
+  /** Those that are resolved now. */
+  resolved: number;
+  /** What `groups` are by. Null without `groupBy`. */
+  groupBy: Open<'category' | 'assignee' | 'channel'> | null;
+  /** The counts by `groupBy`, at most 100. Empty without it. */
+  groups: {
+    /** The category's or member's id, or the channel. Null for conversations without a category or an assignee. */
+    id: string | null;
+    /** Its name: `Uncategorized` or `Unassigned` for those without one. */
+    name: string | null;
+    /** Conversations with a visible message in the range. */
+    totalConversations: number;
+    /** Those with a message from the customer in the range. */
+    inboundConversations: number;
+    /** Those that are open now. */
+    open: number;
+    /** Those that are resolved now. */
+    resolved: number;
+  }[];
+  /** True when there were more than 100 groups. */
+  groupsTruncated: boolean;
+}
+
+/** What "List categories" answers. */
+export interface Category {
+  /** The category's id. */
+  id: string;
+  /** Its name. */
+  name: string;
+  /** What it is for, when someone wrote it. */
+  description: string | null;
+  /** `manual` for one a member made, `ai` for one Chatwise suggested and a member accepted. */
+  origin: string;
+}
+
+/** What "List team members" answers. */
+export interface TeamMember {
+  /** The member's id. Send it as `assigneeId` to assign a conversation. */
+  id: string;
+  /** Their name. */
+  name: string;
+  /** Their email address. */
+  email: string;
+  /** `owner`, `admin` or `member`. */
+  role: string;
+}
+
 /** The filters of "List or search messages". */
 export interface ListMessagesParams {
   /**

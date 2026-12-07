@@ -1,6 +1,6 @@
 {
   "name": "@chatwise/node",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Official Node.js SDK for the Chatwise API: read your WhatsApp, Instagram, Messenger and Website Chat inbox, reply to customers, send WhatsApp templates and verify webhooks.",
   "keywords": [
     "chatwise",

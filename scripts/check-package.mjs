@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 /** The largest the package may be when installed. Raise it knowingly. */
-const MAX_UNPACKED_BYTES = 344 * 1024;
+const MAX_UNPACKED_BYTES = 424 * 1024;
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const work = mkdtempSync(path.join(tmpdir(), 'chatwise-node-'));
@@ -32,8 +32,9 @@ try {
 
   step(`${packed.filename}: ${packed.files.length} files, ${packed.size} bytes packed, ${packed.unpackedSize} unpacked`);
   const modules = ['client', 'core/errors', 'core/http', 'core/pagination', 'generated/types', 'index', 'version', 'webhooks',
-    'resources/conversations', 'resources/messages', 'resources/webhook-deliveries', 'resources/webhook-endpoints',
-    'resources/webhook-event-types', 'resources/whatsapp-templates'];
+    'resources/automations', 'resources/categories', 'resources/conversations', 'resources/inbox-metrics', 'resources/messages',
+    'resources/team-members', 'resources/webhook-deliveries', 'resources/webhook-endpoints', 'resources/webhook-event-types',
+    'resources/whatsapp-templates'];
   assert.deepEqual(packed.files.map(({ path: file }) => file).sort(), [
     'CHANGELOG.md', 'LICENSE', 'README.md', 'package.json',
     ...['cjs', 'esm'].flatMap((format) => [`dist/${format}/package.json`, ...modules.flatMap((name) => [`dist/${format}/${name}.d.ts`, `dist/${format}/${name}.js`])]),

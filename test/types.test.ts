@@ -34,7 +34,10 @@ function examples(): [type: string, value: unknown][] {
     const { schema, example } = success(operation);
     const { data } = schema.properties;
     const item = data.type === 'array' ? data.items : data;
-    const names: Record<string, string> = { createWebhookEndpoint: 'WebhookEndpointWithSecret', listMessageFiles: 'MessageFile', listWebhookEventTypes: 'WebhookEventTypeInfo' };
+    const names: Record<string, string> = {
+      createWebhookEndpoint: 'WebhookEndpointWithSecret', listCategories: 'Category', listMessageFiles: 'MessageFile', listTeamMembers: 'TeamMember',
+      listWebhookEventTypes: 'WebhookEventTypeInfo',
+    };
     const name = item.$ref?.replace('#/components/schemas/', '') ?? names[operation.operationId] ?? `${pascal(operation.operationId)}Result`;
     for (const value of data.type === 'array' ? example.data : [example.data]) found.push([name, value]);
     if (operation.body) found.push([`${pascal(operation.operationId)}Params`, operation.bodyExample]);
@@ -87,7 +90,7 @@ export const same: Same<keyof Chatwise.${name}, ${keys}> = true;`), [], name);
     };
     for (const symbol of exported) symbol.declarations?.forEach(visit);
     // The generated ones, which the package's own types of these names are an Omit<…> of. Declarations use those names.
-    assert.deepEqual([...unnamed].sort(), ['SendMessageParams', 'SendReplyParams']);
+    assert.deepEqual([...unnamed].sort(), ['ListInstagramPostsParams', 'SendMessageParams', 'SendReplyParams']);
   });
 
   it('allow null exactly where the spec does', () => {

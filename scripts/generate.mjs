@@ -12,7 +12,9 @@ const OUT = new URL('../src/generated/types.ts', import.meta.url);
 /** Names for things the spec writes inline. Everything else is named after its operation. */
 const RESULT_NAMES = {
   createWebhookEndpoint: 'WebhookEndpointWithSecret',
+  listCategories: 'Category',
   listMessageFiles: 'MessageFile',
+  listTeamMembers: 'TeamMember',
   listWebhookEventTypes: 'WebhookEventTypeInfo',
 };
 /** Parts of requests that get a name of their own, wherever they appear. */

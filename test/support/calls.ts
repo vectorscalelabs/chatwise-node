@@ -27,6 +27,31 @@ export const CALLS: Record<string, { method: string; call: (client: Chatwise, op
     method: 'conversations.resumeAi',
     call: (client, options) => client.conversations.resumeAi(example('resumeConversationAi', 'conversationId'), options),
   },
+  getConversationCustomer: {
+    method: 'conversations.getCustomer',
+    call: (client, options) => client.conversations.getCustomer(example('getConversationCustomer', 'conversationId'), options),
+  },
+  setConversationStatus: {
+    method: 'conversations.setStatus',
+    call: (client, options) => client.conversations.setStatus(example('setConversationStatus', 'conversationId'), body('setConversationStatus'), options),
+  },
+  assignConversation: {
+    method: 'conversations.assign',
+    call: (client, options) => client.conversations.assign(example('assignConversation', 'conversationId'), body('assignConversation'), options),
+  },
+  markConversationRead: {
+    method: 'conversations.markRead',
+    call: (client, options) => client.conversations.markRead(example('markConversationRead', 'conversationId'), body('markConversationRead'), options),
+  },
+  getConversationContext: {
+    method: 'conversations.getContext',
+    call: (client, options) => client.conversations.getContext(example('getConversationContext', 'conversationId'), options),
+  },
+  updateConversationContext: {
+    method: 'conversations.updateContext',
+    call: (client, options) =>
+      client.conversations.updateContext(example('updateConversationContext', 'conversationId'), body('updateConversationContext'), options),
+  },
   listConversationMessages: {
     method: 'messages.listInConversation',
     call: (client, options) => items(client.messages.listInConversation(
@@ -46,6 +71,12 @@ export const CALLS: Record<string, { method: string; call: (client: Chatwise, op
       idempotencyKey: example('sendReply', 'Idempotency-Key'), ...options,
     }),
   },
+  reactToMessage: {
+    method: 'messages.react',
+    call: (client, options) => client.messages.react(example('reactToMessage', 'conversationId'), example('reactToMessage', 'messageId'), body('reactToMessage'), {
+      idempotencyKey: example('reactToMessage', 'Idempotency-Key'), ...options,
+    }),
+  },
   listMessages: { method: 'messages.list', call: (client, options) => items(client.messages.list(query('listMessages'), options)) },
   sendMessage: { method: 'messages.send', call: (client, options) => client.messages.send(body('sendMessage'), options) },
   sendWhatsappTemplate: { method: 'whatsappTemplates.send', call: (client, options) => client.whatsappTemplates.send(body('sendWhatsappTemplate'), options) },
@@ -62,6 +93,21 @@ export const CALLS: Record<string, { method: string; call: (client: Chatwise, op
     call: (client, options) => client.whatsappTemplates.create(body('createWhatsappTemplate'), {
       idempotencyKey: example('createWhatsappTemplate', 'Idempotency-Key'), ...options,
     }),
+  },
+  getInboxMetrics: { method: 'inboxMetrics.get', call: (client, options) => client.inboxMetrics.get(query('getInboxMetrics'), options) },
+  listCategories: { method: 'categories.list', call: (client, options) => client.categories.list(options) },
+  listTeamMembers: { method: 'teamMembers.list', call: (client, options) => client.teamMembers.list(options) },
+  listInstagramPosts: {
+    method: 'automations.listInstagramPosts',
+    call: (client, options) => client.automations.listInstagramPosts(query('listInstagramPosts'), options),
+  },
+  getCommentToDmRule: {
+    method: 'automations.getCommentToDm',
+    call: (client, options) => client.automations.getCommentToDm(query('getCommentToDmRule'), options),
+  },
+  saveCommentToDmRule: {
+    method: 'automations.saveCommentToDm',
+    call: (client, options) => client.automations.saveCommentToDm(body('saveCommentToDmRule'), options),
   },
   listWebhookEndpoints: { method: 'webhookEndpoints.list', call: (client, options) => client.webhookEndpoints.list(options) },
   createWebhookEndpoint: { method: 'webhookEndpoints.create', call: (client, options) => client.webhookEndpoints.create(body('createWebhookEndpoint'), options) },

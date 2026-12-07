@@ -47,8 +47,8 @@ export interface ChatwiseOptions {
    */
   timeoutMs?: number | undefined;
   /**
-   * How many times to retry what is safe to retry: reads, replies and creating a template after a 429, a
-   * 5xx or a network error; anything else only after a 429, because such a request wasn't carried out.
+   * How many times to retry what is safe to retry: reads, replies, reactions and creating a template after a 429,
+   * a 5xx or a network error; anything else only after a 429, because such a request wasn't carried out.
    * @defaultValue 2
    */
   maxRetries?: number | undefined;
