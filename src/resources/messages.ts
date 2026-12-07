@@ -1,4 +1,4 @@
-import { ChatwiseError } from '../core/errors.js';
+import { ChatwiseError, type APIError } from '../core/errors.js';
 import { path, type RequestOptions, type Requester } from '../core/http.js';
 import { list, type PagePromise } from '../core/pagination.js';
 import type {
@@ -6,6 +6,8 @@ import type {
   ListMessagesParams,
   Message,
   MessageFile,
+  ReactToMessageParams,
+  ReactToMessageResult,
   ReplyMedia,
   SendMessageParams as SendMessageBody,
   SendMessageResult,
@@ -54,6 +56,29 @@ export interface SendReplyOptions extends RequestOptions {
    */
   mediaTimeoutMs?: number | undefined;
 }
+
+export interface ReactToMessageOptions extends RequestOptions {
+  /**
+   * A key you choose for this reaction, 8 to 128 letters, digits, dots, underscores, hyphens or colons. A new one for
+   * each reaction, and the same one, with the same message and emoji, when you repeat the call: a repeat answers with
+   * the first one's result and sends nothing.
+   */
+  idempotencyKey: string;
+}
+
+/** Without one the header would be "undefined", which is a key the API takes, and the same for every call. */
+function checkIdempotencyKey(method: string, idempotencyKey: unknown): asserts idempotencyKey is string {
+  // Other characters can't be in a header. The rest is for the API to check.
+  if (typeof idempotencyKey !== 'string' || !/^[\x21-\x7e]+$/.test(idempotencyKey)) {
+    throw new ChatwiseError(`${method} needs an idempotencyKey: 8 to 128 letters, digits, dots, underscores, hyphens or colons.`);
+  }
+}
+
+/**
+ * The answers after which a send that the route recognizes by its key is repeated, besides a 429. Not after
+ * SEND_OUTCOME_UNKNOWN, which a repeat only answers again.
+ */
+const repeatSend = ({ status, code }: APIError) => (status >= 500 ? code !== 'SEND_OUTCOME_UNKNOWN' : status === 409 && code === 'SEND_IN_PROGRESS');
 
 /** Messages on every channel. */
 export class Messages {
@@ -134,21 +159,43 @@ export class Messages {
    */
   async reply(conversationId: string, params: SendReplyParams, options: SendReplyOptions): Promise<SendReplyResult> {
     const { idempotencyKey, mediaTimeoutMs, ...rest } = options ?? {};
-    // Without one the header would be "undefined", which is a key the API takes, and the same for every reply.
-    // Other characters can't be in a header. The rest is for the API to check.
-    if (typeof idempotencyKey !== 'string' || !/^[\x21-\x7e]+$/.test(idempotencyKey)) {
-      throw new ChatwiseError('messages.reply needs an idempotencyKey: 8 to 128 letters, digits, dots, underscores, hyphens or colons.');
-    }
+    checkIdempotencyKey('messages.reply', idempotencyKey);
     const { data } = await this.#request({
       method: 'POST',
       path: path`/v1/conversations/${conversationId}/messages`,
       body: params,
       headers: { 'Idempotency-Key': idempotencyKey },
-      // Not after SEND_OUTCOME_UNKNOWN, which a repeat only answers again.
-      repeatAfter: ({ status, code }) => (status >= 500 ? code !== 'SEND_OUTCOME_UNKNOWN' : status === 409 && code === 'SEND_IN_PROGRESS'),
+      repeatAfter: repeatSend,
       pending: { codes: ['MEDIA_PROCESSING', 'MEDIA_BUSY'], timeoutMs: mediaTimeoutMs },
     }, rest);
     return data as SendReplyResult;
+  }
+
+  /**
+   * Reacts to a message the customer sent on WhatsApp with one emoji, replacing the workspace's reaction on it, or
+   * removes the reaction with `emoji: ''`. The answer means WhatsApp accepted it. The customer must have written in
+   * the last 24 hours, or it throws a `ConflictError` with the code `REPLY_WINDOW_CLOSED`. On another channel, or on a
+   * message that isn't the customer's or is more than 30 days old, it throws a `BadRequestError`. Nothing was sent then.
+   *
+   * The route recognizes a repeat by `idempotencyKey`: it answers with the first one's result and sends nothing. So
+   * this is retried like `messages.reply`. After a timeout, a connection error or a 5xx, call it again with the same key.
+   *
+   * It is sent for the person who created the key, who must be an admin or owner of the workspace, or it throws a
+   * `PermissionDeniedError` with the code `SEND_NOT_PERMITTED`. Reactions count toward the limits of replies.
+   *
+   * Scope: `messages:reply`.
+   */
+  async react(conversationId: string, messageId: string, params: ReactToMessageParams, options: ReactToMessageOptions): Promise<ReactToMessageResult> {
+    const { idempotencyKey, ...rest } = options ?? {};
+    checkIdempotencyKey('messages.react', idempotencyKey);
+    const { data } = await this.#request({
+      method: 'PUT',
+      path: path`/v1/conversations/${conversationId}/messages/${messageId}/reaction`,
+      body: params,
+      headers: { 'Idempotency-Key': idempotencyKey },
+      repeatAfter: repeatSend,
+    }, rest);
+    return data as ReactToMessageResult;
   }
 
   /**

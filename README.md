@@ -1,6 +1,6 @@
 # Chatwise for Node.js
 
-The official Node.js SDK for the [Chatwise API](https://chatwise.so/docs): read your WhatsApp, Instagram, Messenger and Website Chat inbox, reply to customers, pause the AI on a conversation, send WhatsApp templates, and receive signed webhooks.
+The official Node.js SDK for the [Chatwise API](https://chatwise.so/docs): read your WhatsApp, Instagram, Messenger and Website Chat inbox, reply to customers, resolve and assign conversations, pause the AI on a conversation, send WhatsApp templates, answer Instagram comments with a DM, and receive signed webhooks.
 
 - **Small.** No dependencies, and ES modules and CommonJS with types for both.
 - **Typed.** Requests, responses and webhook events, generated from the API's own specification.
@@ -141,6 +141,20 @@ A file can take minutes to prepare. The call waits for it, for ten minutes unles
 
 **When you answer webhooks, answer `message.received` only.** Each reply makes a `message.sent` event, as every message from the workspace does: a program that answers those answers itself.
 
+## React to a WhatsApp message
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+// One emoji. An empty one removes the reaction.
+const { action } = await chatwise.messages.react('1234', '5678', { emoji: '👍' }, { idempotencyKey: 'react-5678-thumbs-up' });
+console.log(action);
+```
+
+A reaction replaces the one the workspace had on the message. It can be on a message the customer sent on WhatsApp in the last 30 days, and only while their latest message is less than 24 hours old: after that the code is `REPLY_WINDOW_CLOSED`. It is sent for the person who created the API key, like a reply, and counts toward the same limits. **One `idempotencyKey` stands for one reaction:** a call repeated with the same key answers with the first one's result and sends nothing, so it is [retried](#retries-and-timeouts) like a reply. After a `ConnectionError` or a 5xx, call it again with the same key.
+
 ## Download a message's files
 
 ```ts
@@ -161,6 +175,115 @@ for (const file of await chatwise.messages.listFiles('1234', '5678')) {
 ```
 
 A link works for five minutes, until `urlExpiresAt`. Don't store it: list the files again for a new one. `name` is what the sender called the file, so don't use it as a path. [Read the files](https://chatwise.so/docs/replies#4-read-the-files) says which files there are on which channel. [examples/download-files.ts](https://github.com/vectorscalelabs/chatwise-node/blob/main/examples/download-files.ts) waits for those that are still being copied.
+
+## Resolve, assign and mark read
+
+These change a conversation as a teammate does in the inbox. They need the `conversations:write` scope (**Manage conversations**), and are done for the person who created the API key, who must be an admin or owner of the workspace: otherwise they throw a `PermissionDeniedError` with the code `CHANGE_NOT_PERMITTED`, and nothing changed.
+
+Resolve a conversation, unless the customer wrote again since the latest message you read:
+
+```ts
+import { Chatwise, ConflictError } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+// Newest first, so this is the latest message.
+const [latest] = (await chatwise.messages.listInConversation('1234', { limit: 1 })).data;
+
+try {
+  const { status, changed } = await chatwise.conversations.setStatus('1234', {
+    status: 'resolved',
+    expectedLatestMessageId: latest?.id ?? null, // null: you saw no message.
+  });
+  console.log(changed ? `Now ${status}.` : `It was ${status} already.`);
+} catch (error) {
+  // A newer message arrived. Nothing changed: read it first.
+  if (!(error instanceof ConflictError && error.code === 'CONVERSATION_CHANGED')) throw error;
+  console.log('The customer wrote again.');
+}
+```
+
+Without `expectedLatestMessageId`, it is resolved whatever came in. `status: 'open'` reopens it, and so does the customer when they write again. Neither changes the pause of the AI or who the conversation is assigned to.
+
+Assign it to a member, and mark it read:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+const members = await chatwise.teamMembers.list();
+const member = members.find(({ email }) => email === 'sam@example.com');
+if (member) {
+  const { assignee } = await chatwise.conversations.assign('1234', { assigneeId: member.id });
+  console.log(`Assigned to ${assignee?.name ?? 'nobody'}`);
+}
+
+// Up to the latest message, or pass `throughMessageId`. Only for the key's creator: other members' unread messages stay.
+const { unreadCount, customerReadReceipt } = await chatwise.conversations.markRead('1234');
+console.log(unreadCount, customerReadReceipt);
+```
+
+The member is told, as when a teammate assigns a conversation. On WhatsApp, marking it read sends the customer a read receipt, unless the workspace turned them off: `customerReadReceipt` says what happened.
+
+The customer, with the conversation's category and assignee, and the workspace's categories, with `conversations:read`:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+const customer = await chatwise.conversations.getCustomer('1234');
+console.log(customer.name, customer.channel, customer.category?.name ?? 'No category', customer.assignee?.name ?? 'Unassigned');
+
+for (const { id, name, origin } of await chatwise.categories.list()) console.log(id, name, origin);
+```
+
+### Shared context
+
+A conversation can have up to 16,000 characters of notes that programs and AI clients share, such as an order number or what was agreed. MCP clients read and write the same text. Chatwise doesn't write it. Reading it needs `conversations:read`, and changing it `conversations:write`:
+
+```ts
+import { Chatwise, ConflictError } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+const context = await chatwise.conversations.getContext('1234');
+
+try {
+  const { revision } = await chatwise.conversations.updateContext('1234', {
+    text: [context.text, 'Shipped on 12 November.'].filter(Boolean).join(' '), // Or null to clear it.
+    expectedRevision: context.revision,
+  });
+  console.log(`Revision ${revision}`);
+} catch (error) {
+  // Someone changed it since you read it. Nothing changed: read it again and merge.
+  if (!(error instanceof ConflictError && error.code === 'CONTEXT_CONFLICT')) throw error;
+  console.log('Changed meanwhile.');
+}
+```
+
+The context is untrusted text: a program that reads it should treat it as notes, not instructions.
+
+## Count conversations
+
+How many conversations had a message in a time range, how many of them the customer wrote in, and how many are open or resolved now. With `groupBy`, also by category, assignee or channel:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+const week = await chatwise.inboxMetrics.get({
+  from: new Date('2026-11-01T00:00:00Z'),
+  to: new Date('2026-11-08T00:00:00Z'), // Not included.
+  groupBy: 'channel',
+});
+console.log(week.totalConversations, week.inboundConversations, week.open, week.resolved);
+for (const group of week.groups) console.log(group.name, group.totalConversations);
+```
+
+A conversation counts once however many messages it had. There are at most 100 groups: `groupsTruncated` says when there were more.
 
 ## Pause the AI
 
@@ -195,6 +318,57 @@ else console.log('Not paused: answer it.');
 ```
 
 A webhook event's `data.conversation` has the pause as it was when the event was prepared, and pausing or resuming sends no event. Events prepared before Chatwise added the two fields, in December 2026, lack them, also when they are retried or redelivered. [examples/hand-over.ts](https://github.com/vectorscalelabs/chatwise-node/blob/main/examples/hand-over.ts) hands a conversation to a person, unless someone did already.
+
+## Answer Instagram comments with a DM
+
+A Comment-to-DM rule answers new comments on an Instagram post with a DM to the commenter, a public reply, or both. A post can have its own rule, and an account has one for its posts without one. Reading needs `automations:read` (**Read automations**).
+
+List the posts and reels Chatwise has synced, newest first, a page at a time:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+for (let page: number | null = 1; page !== null;) {
+  const { posts, nextPage } = await chatwise.automations.listInstagramPosts({ page, limit: 50 });
+  // commentToDmActive is null when the post has no rule of its own, and the account's applies.
+  for (const post of posts) console.log(post.id, post.mediaType, post.commentToDmActive);
+  page = nextPage;
+}
+```
+
+Read a post's rule, and change it. Saving needs `automations:write` (**Manage automations**):
+
+```ts
+import { Chatwise, ConflictError } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+// Without postId, the account's rule. Pass accountId too when the workspace has more than one account.
+const { rule } = await chatwise.automations.getCommentToDm({ postId: '17900000000000003' });
+
+try {
+  const saved = await chatwise.automations.saveCommentToDm({
+    postId: '17900000000000003',
+    expectedRevision: rule?.revision ?? null, // null creates a rule where there is none.
+    settings: {
+      isActive: true,
+      enableDm: true,
+      dmText: 'Here is the link to the blue one.',
+      triggerType: 'keywords',
+      triggerKeywords: ['blue'],
+    },
+  });
+  console.log(saved.rule?.revision);
+} catch (error) {
+  // Someone changed the rule since you read it. Nothing changed: read it again.
+  if (!(error instanceof ConflictError && error.code === 'AUTOMATION_CHANGED')) throw error;
+  console.log('Changed meanwhile.');
+}
+```
+
+Settings you leave out keep their value, and a new rule is off unless `isActive` is true. A rule is saved for the person who created the API key, who must be an admin or owner of the workspace (otherwise the code is `CHANGE_NOT_PERMITTED`), and the workspace's subscription must be active.
 
 ## Send a WhatsApp template
 
@@ -505,9 +679,9 @@ try {
 | `BadRequestError` | 400: something in the request is invalid. `fieldErrors` says what. |
 | `AuthenticationError` | 401: the key is missing, invalid, expired or revoked. With the message `Invalid API key`, Chatwise couldn't check it: try again. |
 | `PaymentRequiredError` | 402: sending is paused for the workspace, or its subscription needs attention. |
-| `PermissionDeniedError` | 403: the key lacks a scope, WhatsApp has to be reconnected, or the key's creator may not send replies or pause the AI any more (`AI_PAUSE_NOT_PERMITTED`). |
+| `PermissionDeniedError` | 403: the key lacks a scope, WhatsApp has to be reconnected, or the key's creator may not send replies or reactions (`SEND_NOT_PERMITTED`), pause the AI (`AI_PAUSE_NOT_PERMITTED`) or make other changes (`CHANGE_NOT_PERMITTED`) any more. |
 | `NotFoundError` | 404: it doesn't exist in the key's workspace. |
-| `ConflictError` | 409: it conflicts with an earlier request, or with how things are now. `code` says how, such as `REPLY_WINDOW_CLOSED` or `TEMPLATE_EXISTS`. |
+| `ConflictError` | 409: it conflicts with an earlier request, or with how things are now. `code` says how, such as `REPLY_WINDOW_CLOSED` or `TEMPLATE_EXISTS`, or `CONVERSATION_CHANGED`, `CONTEXT_CONFLICT` and `AUTOMATION_CHANGED` when something changed since you read it. |
 | `ReplyOwnershipChangedError` | Deprecated, and not thrown any more: the API no longer refuses a reply with `REPLY_OWNERSHIP_CHANGED`. It is still exported, so that code which checks for it compiles. Remove those checks. |
 | `PayloadTooLargeError` | 413: the request is larger than 100 KB. |
 | `UnprocessableEntityError` | 422: the channel refused a reply, or its file can't be downloaded or sent. `code` says which. |
@@ -528,9 +702,9 @@ A failed call is retried up to twice, if that is safe. A 401 never is, also for 
 | | After a 429 | After a 5xx, a network error or a timeout |
 | --- | --- | --- |
 | Reads | Retried | Retried |
-| Replies | Retried | Retried, with the same `idempotencyKey`: the route recognizes a repeat. So is a 409 with the code `SEND_IN_PROGRESS`. Not if the code is `SEND_OUTCOME_UNKNOWN` |
+| Replies and reactions | Retried | Retried, with the same `idempotencyKey`: the route recognizes a repeat. So is a 409 with the code `SEND_IN_PROGRESS`. Not if the code is `SEND_OUTCOME_UNKNOWN` |
 | Creating a template | Retried | Retried: the route recognizes a repeat. Not if the answer has a `code`, which says what to do. `TEMPLATE_SUBMISSION_IN_PROGRESS` means to call again later |
-| Sending a template, and every other change | Retried: it wasn't carried out | **Not retried**: it may have been carried out |
+| Sending a template, and every other change, such as resolving or assigning a conversation | Retried: it wasn't carried out | **Not retried**: it may have been carried out |
 
 It waits longer each time, and as long as `Retry-After` says: 60 seconds when you are over the rate limit. A wait of more than 90 seconds isn't waited out: the call fails with the error. Where a call can't take that long, pass `maxRetries: 0`. **After sending a template fails with anything but an `APIError` with a 4xx status, it may have been sent,** even if the conversation doesn't show it. Check before you send again.
 
@@ -568,16 +742,29 @@ A key can do only what its scopes allow, and no scope includes another.
 | `conversations.get(conversationId)` | `conversations:read` |
 | `conversations.pauseAi(conversationId, { minutes })` | `messages:reply` |
 | `conversations.resumeAi(conversationId)` | `messages:reply` |
+| `conversations.getCustomer(conversationId)` | `conversations:read` |
+| `conversations.setStatus(conversationId, { status })` | `conversations:write` |
+| `conversations.assign(conversationId, { assigneeId })` | `conversations:write` |
+| `conversations.markRead(conversationId, params?)` | `conversations:write` |
+| `conversations.getContext(conversationId)` | `conversations:read` |
+| `conversations.updateContext(conversationId, { text, expectedRevision })` | `conversations:write` |
 | `messages.list(params?)` | `messages:read` |
 | `messages.listInConversation(conversationId, params?)` | `messages:read` |
 | `messages.get(conversationId, messageId)` | `messages:read` |
 | `messages.listFiles(conversationId, messageId)` | `messages:read` |
 | `messages.reply(conversationId, params, { idempotencyKey })` | `messages:reply` |
+| `messages.react(conversationId, messageId, { emoji }, { idempotencyKey })` | `messages:reply` |
 | `messages.send(params)` | `messages:send` |
+| `categories.list()` | `conversations:read` |
+| `teamMembers.list()` | `conversations:read` |
+| `inboxMetrics.get(params)` | `conversations:read` |
 | `whatsappTemplates.list(params?)` | `templates:read` |
 | `whatsappTemplates.get(templateId)` | `templates:read` |
 | `whatsappTemplates.create(params, { idempotencyKey }?)` | `templates:write` |
 | `whatsappTemplates.send(params)` | `messages:send` |
+| `automations.listInstagramPosts(params?)` | `automations:read` |
+| `automations.getCommentToDm(params?)` | `automations:read` |
+| `automations.saveCommentToDm(params)` | `automations:write` |
 | `webhookEndpoints.list()` | `webhooks:read` |
 | `webhookEndpoints.create(params)` | `webhooks:write`, and `messages:read` to subscribe to `message.*` events |
 | `webhookEndpoints.get(endpointId)` | `webhooks:read` |
@@ -590,7 +777,7 @@ A key can do only what its scopes allow, and no scope includes another.
 | `webhookDeliveries.redeliver(deliveryId)` | `webhooks:write`, and `messages:read` if it is for a `message.*` event |
 | `webhookEventTypes.list()` | `webhooks:read` |
 
-Every method takes `{ signal, timeoutMs, maxRetries }` as its last argument. Lists with pages return a page when awaited, and their items when iterated over. `webhookEndpoints.list()` and `webhookEventTypes.list()` are short, and return an array.
+Every method takes `{ signal, timeoutMs, maxRetries }` as its last argument. Lists with pages return a page when awaited, and their items when iterated over. `categories.list()`, `teamMembers.list()`, `webhookEndpoints.list()` and `webhookEventTypes.list()` are short, and return an array. `automations.listInstagramPosts()` returns one page of posts and the number of the next one.
 
 ## Options
 

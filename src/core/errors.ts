@@ -87,8 +87,8 @@ export class PaymentRequiredError extends APIError {
 }
 /**
  * 403: the key lacks a scope, WhatsApp has to be reconnected (`code` is `WHATSAPP_REAUTH_REQUIRED`), or the
- * person who created the key may not send replies (`SEND_NOT_PERMITTED`) or pause the AI (`AI_PAUSE_NOT_PERMITTED`)
- * any more.
+ * person who created the key may not send replies or reactions (`SEND_NOT_PERMITTED`), pause the AI
+ * (`AI_PAUSE_NOT_PERMITTED`) or make other changes (`CHANGE_NOT_PERMITTED`) any more.
  */
 export class PermissionDeniedError extends APIError {
   override name = 'PermissionDeniedError';
@@ -97,7 +97,10 @@ export class PermissionDeniedError extends APIError {
 export class NotFoundError extends APIError {
   override name = 'NotFoundError';
 }
-/** 409: it conflicts with an earlier request, or with how things are now. `code` says how, such as `REPLY_WINDOW_CLOSED`. */
+/**
+ * 409: it conflicts with an earlier request, or with how things are now. `code` says how, such as `REPLY_WINDOW_CLOSED`,
+ * or `CONVERSATION_CHANGED`, `CONTEXT_CONFLICT` and `AUTOMATION_CHANGED` when something changed since you read it.
+ */
 export class ConflictError extends APIError {
   override name = 'ConflictError';
 }

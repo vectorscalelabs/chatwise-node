@@ -16,7 +16,7 @@
   "tags": [
     {
       "name": "Conversations",
-      "description": "Read the conversations in the workspace's inbox, and pause or resume the AI on them."
+      "description": "Read the conversations in the workspace's inbox and their customers; resolve, reopen, assign and mark them read; keep shared context on them; and pause or resume the AI on them."
     },
     {
       "name": "Messages",
@@ -33,6 +33,14 @@
     {
       "name": "Webhook deliveries",
       "description": "See what was sent to an endpoint, and send it again."
+    },
+    {
+      "name": "Workspace",
+      "description": "Count conversations, and list the workspace's categories and team members."
+    },
+    {
+      "name": "Instagram automations",
+      "description": "Read and change the Comment-to-DM rules of Instagram posts."
     }
   ],
   "paths": {
@@ -2257,6 +2265,3783 @@
                   "type": "string"
                 },
                 "example": "10"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/conversations/{conversationId}/status": {
+      "put": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "setConversationStatus",
+        "summary": "Resolve or reopen a conversation",
+        "description": "Resolves or reopens a conversation, as a teammate does in the inbox. A conversation that already has the status stays as it is, with `changed` false. A customer who writes again reopens a resolved conversation.\n\nTo make sure nothing new came in since you decided, send the latest message you saw as `expectedLatestMessageId`: if a newer one arrived, nothing changes and the answer is `CONVERSATION_CHANGED`. Without it, the change is made after the latest message at the time of the request.\n\nThe change is made for the person who created the API key, who must be an admin or owner of the workspace then. It doesn't change the pause of the AI or who the conversation is assigned to.",
+        "security": [
+          {
+            "apiKey": [
+              "conversations:write"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "conversations:write"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "The conversation's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            },
+            "example": "1234"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "open",
+                      "resolved"
+                    ],
+                    "description": "`resolved` or `open`."
+                  },
+                  "expectedLatestMessageId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The id of the latest message you saw, or `null` if you saw none. Leave out to change the status whatever came in."
+                  }
+                },
+                "required": [
+                  "status"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "status": "resolved",
+                "expectedLatestMessageId": "5680"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The status now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "description": "The conversation's id."
+                        },
+                        "status": {
+                          "type": "string",
+                          "enum": [
+                            "open",
+                            "resolved"
+                          ],
+                          "description": "The conversation's status now."
+                        },
+                        "changed": {
+                          "type": "boolean",
+                          "description": "False when it already had this status, which then stays as it was."
+                        },
+                        "resolvedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "When it was resolved. Null while it is open. ISO 8601, in UTC."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When it was resolved. Null while it is open. ISO 8601, in UTC."
+                        },
+                        "latestMessageId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The latest visible message the change was made after. Null when there is none."
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "status",
+                        "changed",
+                        "resolvedAt",
+                        "latestMessageId"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "conversationId": "1234",
+                    "status": "resolved",
+                    "changed": true,
+                    "resolvedAt": "2026-11-12T09:40:00.000Z",
+                    "latestMessageId": "5680"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrors"
+                    }
+                  ]
+                },
+                "examples": {
+                  "BODY_NOT_JSON": {
+                    "$ref": "#/components/examples/BODY_NOT_JSON"
+                  },
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: conversations:write"
+                    }
+                  },
+                  "CHANGE_NOT_PERMITTED": {
+                    "$ref": "#/components/examples/CHANGE_NOT_PERMITTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in the key's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "CONVERSATION_NOT_FOUND": {
+                    "$ref": "#/components/examples/CONVERSATION_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request, or with how things are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedError"
+                },
+                "examples": {
+                  "CONVERSATION_CHANGED": {
+                    "$ref": "#/components/examples/CONVERSATION_CHANGED"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "BODY_TOO_LARGE": {
+                    "$ref": "#/components/examples/BODY_TOO_LARGE"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/conversations/{conversationId}/assignee": {
+      "put": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "assignConversation",
+        "summary": "Assign a conversation",
+        "description": "Assigns a conversation to a member of the workspace. [List the team members](/docs/api/list-team-members) for their ids. Assigning it to whoever has it already changes nothing.\n\nIt is done for the person who created the API key, who must be an admin or owner of the workspace then. The member is told as when a teammate assigns it in the dashboard.",
+        "security": [
+          {
+            "apiKey": [
+              "conversations:write"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "conversations:write"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "The conversation's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            },
+            "example": "1234"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "assigneeId": {
+                    "type": "string",
+                    "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$",
+                    "description": "The id of the member to assign it to."
+                  }
+                },
+                "required": [
+                  "assigneeId"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "assigneeId": "77"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Who has the conversation now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "description": "The conversation's id."
+                        },
+                        "assignee": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "description": "The member's id."
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "Their name."
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Who the conversation is assigned to now."
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "assignee"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "conversationId": "1234",
+                    "assignee": {
+                      "id": "77",
+                      "name": "Sam Example"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrors"
+                    }
+                  ]
+                },
+                "examples": {
+                  "BODY_NOT_JSON": {
+                    "$ref": "#/components/examples/BODY_NOT_JSON"
+                  },
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: conversations:write"
+                    }
+                  },
+                  "CHANGE_NOT_PERMITTED": {
+                    "$ref": "#/components/examples/CHANGE_NOT_PERMITTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in the key's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "CONVERSATION_NOT_FOUND": {
+                    "$ref": "#/components/examples/CONVERSATION_NOT_FOUND"
+                  },
+                  "TEAM_MEMBER_NOT_FOUND": {
+                    "$ref": "#/components/examples/TEAM_MEMBER_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "BODY_TOO_LARGE": {
+                    "$ref": "#/components/examples/BODY_TOO_LARGE"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/conversations/{conversationId}/read": {
+      "post": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "markConversationRead",
+        "summary": "Mark a conversation read",
+        "description": "Marks a conversation read for the person who created the API key, up to a message or the latest one. Messages after it stay unread. Other members' unread messages don't change.\n\nOn WhatsApp the customer is sent a read receipt, unless the workspace turned them off in Settings; `customerReadReceipt` says what happened. The person who created the API key must be an admin or owner of the workspace.",
+        "security": [
+          {
+            "apiKey": [
+              "conversations:write"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "conversations:write"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "The conversation's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            },
+            "example": "1234"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "throughMessageId": {
+                    "type": "string",
+                    "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$",
+                    "description": "Mark read up to this message. Leave out for the latest one."
+                  }
+                },
+                "additionalProperties": false
+              },
+              "example": {}
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "What is read now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "description": "The conversation's id."
+                        },
+                        "lastReadMessageId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The latest message marked read. Null when the conversation has none."
+                        },
+                        "unreadCount": {
+                          "type": "integer",
+                          "description": "How many messages are still unread for the key's creator: those after `lastReadMessageId`."
+                        },
+                        "customerReadReceipt": {
+                          "type": "string",
+                          "description": "What the customer was told on WhatsApp: `sent`, `disabled` (the workspace doesn't send read receipts), `already_sent`, `not_applicable` (other channels) or `failed`."
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "lastReadMessageId",
+                        "unreadCount",
+                        "customerReadReceipt"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "conversationId": "1234",
+                    "lastReadMessageId": "5678",
+                    "unreadCount": 0,
+                    "customerReadReceipt": "sent"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrors"
+                    }
+                  ]
+                },
+                "examples": {
+                  "BODY_NOT_JSON": {
+                    "$ref": "#/components/examples/BODY_NOT_JSON"
+                  },
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: conversations:write"
+                    }
+                  },
+                  "CHANGE_NOT_PERMITTED": {
+                    "$ref": "#/components/examples/CHANGE_NOT_PERMITTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in the key's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "CONVERSATION_NOT_FOUND": {
+                    "$ref": "#/components/examples/CONVERSATION_NOT_FOUND"
+                  },
+                  "MESSAGE_NOT_FOUND": {
+                    "$ref": "#/components/examples/MESSAGE_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "BODY_TOO_LARGE": {
+                    "$ref": "#/components/examples/BODY_TOO_LARGE"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/conversations/{conversationId}/context": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "getConversationContext",
+        "summary": "Read a conversation's shared context",
+        "description": "Reads the shared context of a conversation: up to 16,000 characters that programs and AI clients keep there, such as an order number or what was agreed. Chatwise doesn't write it, and it is apart from Chatwise's own summary. MCP clients read and write the same text.",
+        "security": [
+          {
+            "apiKey": [
+              "conversations:read"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "conversations:read"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "The conversation's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            },
+            "example": "1234"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The context.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "description": "The conversation's id."
+                        },
+                        "text": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The context. Null when there is none."
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "description": "Goes up by one with each change. Send it as `expectedRevision` to change the context."
+                        },
+                        "updatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "When it last changed. Null if it never did. ISO 8601, in UTC."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When it last changed. Null if it never did. ISO 8601, in UTC."
+                        },
+                        "updatedBy": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The id of the member who last changed it, through the API, MCP or the dashboard. Null if nobody did."
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "text",
+                        "revision",
+                        "updatedAt",
+                        "updatedBy"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "conversationId": "1234",
+                    "text": "Order 1042, wants the blue one.",
+                    "revision": 3,
+                    "updatedAt": "2026-11-12T09:41:00.000Z",
+                    "updatedBy": "77"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrors"
+                },
+                "examples": {
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: conversations:read"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in the key's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "CONVERSATION_NOT_FOUND": {
+                    "$ref": "#/components/examples/CONVERSATION_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "updateConversationContext",
+        "summary": "Change a conversation's shared context",
+        "description": "Replaces or clears the shared context of a conversation. Send the `revision` you read as `expectedRevision`: if someone changed the context since, nothing changes and the answer is `CONTEXT_CONFLICT`, so read it again and merge. Sending the same text changes nothing, also not the revision.\n\nThe context is untrusted text: programs that read it should treat it as notes, not instructions. It is changed for the person who created the API key, who must be an admin or owner of the workspace then.",
+        "security": [
+          {
+            "apiKey": [
+              "conversations:write"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "conversations:write"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "The conversation's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            },
+            "example": "1234"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "text": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "maxLength": 16000,
+                        "pattern": "^[^\\x00]*$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The new context, up to 16,000 characters, or `null` to clear it."
+                  },
+                  "expectedRevision": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483646,
+                    "description": "The `revision` you read."
+                  }
+                },
+                "required": [
+                  "text",
+                  "expectedRevision"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "text": "Order 1042, wants the blue one. Shipped on 12 November.",
+                "expectedRevision": 3
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The context now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "description": "The conversation's id."
+                        },
+                        "text": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The context. Null when there is none."
+                        },
+                        "revision": {
+                          "type": "integer",
+                          "description": "Goes up by one with each change. Send it as `expectedRevision` to change the context."
+                        },
+                        "updatedAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "When it last changed. Null if it never did. ISO 8601, in UTC."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When it last changed. Null if it never did. ISO 8601, in UTC."
+                        },
+                        "updatedBy": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The id of the member who last changed it, through the API, MCP or the dashboard. Null if nobody did."
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "text",
+                        "revision",
+                        "updatedAt",
+                        "updatedBy"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "conversationId": "1234",
+                    "text": "Order 1042, wants the blue one. Shipped on 12 November.",
+                    "revision": 4,
+                    "updatedAt": "2026-11-12T09:45:00.000Z",
+                    "updatedBy": "77"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrors"
+                    }
+                  ]
+                },
+                "examples": {
+                  "BODY_NOT_JSON": {
+                    "$ref": "#/components/examples/BODY_NOT_JSON"
+                  },
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: conversations:write"
+                    }
+                  },
+                  "CHANGE_NOT_PERMITTED": {
+                    "$ref": "#/components/examples/CHANGE_NOT_PERMITTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in the key's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "CONVERSATION_NOT_FOUND": {
+                    "$ref": "#/components/examples/CONVERSATION_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request, or with how things are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedError"
+                },
+                "examples": {
+                  "CONTEXT_CONFLICT": {
+                    "$ref": "#/components/examples/CONTEXT_CONFLICT"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "BODY_TOO_LARGE": {
+                    "$ref": "#/components/examples/BODY_TOO_LARGE"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/conversations/{conversationId}/customer": {
+      "get": {
+        "tags": [
+          "Conversations"
+        ],
+        "operationId": "getConversationCustomer",
+        "summary": "Read a conversation's customer",
+        "description": "Reads the customer of a conversation, with the conversation's category, who it is assigned to, and when the customer last wrote. A customer who writes on two channels, or to two numbers, has a conversation on each.",
+        "security": [
+          {
+            "apiKey": [
+              "conversations:read"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "conversations:read"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "The conversation's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            },
+            "example": "1234"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The customer.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "description": "The conversation's id."
+                        },
+                        "channel": {
+                          "type": "string",
+                          "enum": [
+                            "WHATSAPP",
+                            "INSTAGRAM",
+                            "MESSENGER",
+                            "WEBSITE_CHAT"
+                          ],
+                          "description": "The channel the conversation is on."
+                        },
+                        "name": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The customer's name, when Chatwise knows it."
+                        },
+                        "username": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Their Instagram username, when known."
+                        },
+                        "phoneNumber": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Their WhatsApp number. Null on other channels."
+                        },
+                        "channelId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "Their id on the channel: the WhatsApp number, or an Instagram, Messenger or Website Chat id."
+                        },
+                        "category": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "description": "The category's id."
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "Its name."
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The conversation's category. Null when it has none."
+                        },
+                        "assignee": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "description": "The member's id."
+                                },
+                                "name": {
+                                  "type": "string",
+                                  "description": "Their name."
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "name"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Who the conversation is assigned to. Null when nobody is."
+                        },
+                        "firstSeenAt": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "When the conversation was created in Chatwise. ISO 8601, in UTC."
+                        },
+                        "lastMessageAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "When the latest message was sent. Null before the first one. ISO 8601, in UTC."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When the latest message was sent. Null before the first one. ISO 8601, in UTC."
+                        },
+                        "lastCustomerMessageAt": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "format": "date-time",
+                              "description": "When the customer last wrote. Null if they haven't. ISO 8601, in UTC."
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "When the customer last wrote. Null if they haven't. ISO 8601, in UTC."
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "channel",
+                        "name",
+                        "username",
+                        "phoneNumber",
+                        "channelId",
+                        "category",
+                        "assignee",
+                        "firstSeenAt",
+                        "lastMessageAt",
+                        "lastCustomerMessageAt"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "conversationId": "1234",
+                    "channel": "WHATSAPP",
+                    "name": "Jordan Example",
+                    "username": null,
+                    "phoneNumber": "12025550147",
+                    "channelId": "12025550147",
+                    "category": {
+                      "id": "9",
+                      "name": "Orders"
+                    },
+                    "assignee": {
+                      "id": "77",
+                      "name": "Sam Example"
+                    },
+                    "firstSeenAt": "2026-11-01T09:12:00.000Z",
+                    "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                    "lastCustomerMessageAt": "2026-11-12T09:25:36.000Z"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrors"
+                },
+                "examples": {
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: conversations:read"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in the key's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "CONVERSATION_NOT_FOUND": {
+                    "$ref": "#/components/examples/CONVERSATION_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/conversations/{conversationId}/messages/{messageId}/reaction": {
+      "put": {
+        "tags": [
+          "Messages"
+        ],
+        "operationId": "reactToMessage",
+        "summary": "React to a WhatsApp message",
+        "description": "Sets the workspace's reaction on a message the customer sent on WhatsApp, replacing any it had, or removes it with an empty `emoji`. The message must be less than 30 days old, and the customer must have written in the last 24 hours.\n\nUse a new `Idempotency-Key` for each reaction, and the same one when you repeat a request: a repeat answers with the first one's result and sends nothing. The reaction is sent for the person who created the API key, who must be an admin or owner of the workspace then. Reactions count toward the limits of [replies](/docs/api/send-reply).",
+        "security": [
+          {
+            "apiKey": [
+              "messages:reply"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "messages:reply"
+        ],
+        "parameters": [
+          {
+            "name": "conversationId",
+            "in": "path",
+            "required": true,
+            "description": "The conversation's id.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            },
+            "example": "1234"
+          },
+          {
+            "name": "messageId",
+            "in": "path",
+            "required": true,
+            "description": "The id of the customer's message.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            },
+            "example": "5678"
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "description": "A key you choose for this reaction: 8 to 128 letters, digits, dots, underscores, hyphens or colons.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9._:-]{8,128}$"
+            },
+            "example": "react-5678-1"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "emoji": {
+                    "type": "string",
+                    "maxLength": 64,
+                    "description": "One emoji, or an empty string to remove the reaction."
+                  }
+                },
+                "required": [
+                  "emoji"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "emoji": "👍"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "WhatsApp accepted the reaction.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "conversationId": {
+                          "type": "string",
+                          "description": "The conversation's id."
+                        },
+                        "messageId": {
+                          "type": "string",
+                          "description": "The message reacted to."
+                        },
+                        "emoji": {
+                          "type": "string",
+                          "description": "The reaction. Empty when it was removed."
+                        },
+                        "action": {
+                          "type": "string",
+                          "enum": [
+                            "set",
+                            "removed"
+                          ],
+                          "description": "Whether the reaction was set or removed."
+                        }
+                      },
+                      "required": [
+                        "conversationId",
+                        "messageId",
+                        "emoji",
+                        "action"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "conversationId": "1234",
+                    "messageId": "5678",
+                    "emoji": "👍",
+                    "action": "set"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrors"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "BODY_NOT_JSON": {
+                    "$ref": "#/components/examples/BODY_NOT_JSON"
+                  },
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  },
+                  "REACTION_EMOJI_INVALID": {
+                    "$ref": "#/components/examples/REACTION_EMOJI_INVALID"
+                  },
+                  "REACTION_NOT_WHATSAPP": {
+                    "$ref": "#/components/examples/REACTION_NOT_WHATSAPP"
+                  },
+                  "REACTION_NOT_SUPPORTED": {
+                    "$ref": "#/components/examples/REACTION_NOT_SUPPORTED"
+                  },
+                  "REACTION_TARGET_EXPIRED": {
+                    "$ref": "#/components/examples/REACTION_TARGET_EXPIRED"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: messages:reply"
+                    }
+                  },
+                  "SEND_NOT_PERMITTED": {
+                    "$ref": "#/components/examples/SEND_NOT_PERMITTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in the key's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "CONVERSATION_NOT_FOUND": {
+                    "$ref": "#/components/examples/CONVERSATION_NOT_FOUND"
+                  },
+                  "MESSAGE_NOT_FOUND": {
+                    "$ref": "#/components/examples/MESSAGE_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request, or with how things are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedError"
+                },
+                "examples": {
+                  "REACTION_WINDOW_CLOSED": {
+                    "$ref": "#/components/examples/REACTION_WINDOW_CLOSED"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "BODY_TOO_LARGE": {
+                    "$ref": "#/components/examples/BODY_TOO_LARGE"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/automations/instagram-posts": {
+      "get": {
+        "tags": [
+          "Instagram automations"
+        ],
+        "operationId": "listInstagramPosts",
+        "summary": "List Instagram posts",
+        "description": "Lists the posts and reels of the workspace's Instagram accounts that Chatwise has synced, newest first, with whether each has a Comment-to-DM rule of its own that is on.",
+        "security": [
+          {
+            "apiKey": [
+              "automations:read"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "automations:read"
+        ],
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "The page, from 1.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[1-9]\\d{0,6}$",
+              "default": "1"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "How many to return, from 1 to 100. A page has at most 50.",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            },
+            "example": 20
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "description": "Only this Instagram account's posts.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The posts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "posts": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "The post's id on Instagram."
+                              },
+                              "accountId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The Instagram account the post is on."
+                              },
+                              "mediaType": {
+                                "type": "string",
+                                "description": "`IMAGE`, `VIDEO` or `CAROUSEL_ALBUM`."
+                              },
+                              "caption": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The first 500 characters of its caption, if any."
+                              },
+                              "publishedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When it was published. ISO 8601, in UTC."
+                              },
+                              "commentToDmActive": {
+                                "type": [
+                                  "boolean",
+                                  "null"
+                                ],
+                                "description": "Whether its own Comment-to-DM rule is on. Null when it has none, and the account's rule applies."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "accountId",
+                              "mediaType",
+                              "caption",
+                              "publishedAt",
+                              "commentToDmActive"
+                            ]
+                          },
+                          "description": "The posts, newest first."
+                        },
+                        "nextPage": {
+                          "anyOf": [
+                            {
+                              "type": "integer"
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Send it as `page` for the next page. Null on the last page."
+                        }
+                      },
+                      "required": [
+                        "posts",
+                        "nextPage"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "posts": [
+                      {
+                        "id": "17900000000000003",
+                        "accountId": "12",
+                        "mediaType": "IMAGE",
+                        "caption": "New colours are here.",
+                        "publishedAt": "2026-11-10T12:00:00.000Z",
+                        "commentToDmActive": true
+                      }
+                    ],
+                    "nextPage": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrors"
+                },
+                "examples": {
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: automations:read"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in the key's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INSTAGRAM_ACCOUNT_NOT_FOUND": {
+                    "$ref": "#/components/examples/INSTAGRAM_ACCOUNT_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/automations/comment-to-dm": {
+      "get": {
+        "tags": [
+          "Instagram automations"
+        ],
+        "operationId": "getCommentToDmRule",
+        "summary": "Read a Comment-to-DM rule",
+        "description": "Reads the Comment-to-DM rule of a post, or without `postId`, the rule of an Instagram account for its posts without one of their own. `rule` is null when there is none.",
+        "security": [
+          {
+            "apiKey": [
+              "automations:read"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "automations:read"
+        ],
+        "parameters": [
+          {
+            "name": "postId",
+            "in": "query",
+            "required": false,
+            "description": "The post's id. Leave out for the account's rule.",
+            "schema": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9_-]{1,64}$"
+            },
+            "example": "17900000000000003"
+          },
+          {
+            "name": "accountId",
+            "in": "query",
+            "required": false,
+            "description": "Without `postId`, the Instagram account whose rule it is. Needed when the workspace has more than one.",
+            "schema": {
+              "type": "string",
+              "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The rule.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "postId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The post the rule is for. Null for the account's rule, for posts without one of their own."
+                        },
+                        "rule": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "description": "The rule's id."
+                                },
+                                "revision": {
+                                  "type": "string",
+                                  "description": "Send it as `expectedRevision` to change the rule."
+                                },
+                                "name": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "description": "Its name, if it has one."
+                                },
+                                "isActive": {
+                                  "type": "boolean",
+                                  "description": "Whether it answers new comments."
+                                },
+                                "enableDm": {
+                                  "type": "boolean",
+                                  "description": "Whether it sends a DM to the commenter."
+                                },
+                                "dmText": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "description": "The DM's text."
+                                },
+                                "dmButtons": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "description": "The button's id."
+                                      },
+                                      "label": {
+                                        "type": "string",
+                                        "description": "Its label."
+                                      },
+                                      "link": {
+                                        "type": "string",
+                                        "description": "The address it opens."
+                                      }
+                                    },
+                                    "required": [
+                                      "label",
+                                      "link"
+                                    ]
+                                  },
+                                  "description": "Link buttons under the DM, at most 3."
+                                },
+                                "enableCommentReply": {
+                                  "type": "boolean",
+                                  "description": "Whether it replies to the comment in public."
+                                },
+                                "commentReplies": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "The public replies; each reply uses one of them."
+                                },
+                                "triggerType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "all",
+                                    "keywords"
+                                  ],
+                                  "description": "`all` answers every comment, `keywords` those with one of `triggerKeywords`."
+                                },
+                                "triggerKeywords": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "The words that make it answer, with `keywords`."
+                                },
+                                "excludedHandles": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "Instagram usernames it never answers."
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "revision",
+                                "name",
+                                "isActive",
+                                "enableDm",
+                                "dmText",
+                                "dmButtons",
+                                "enableCommentReply",
+                                "commentReplies",
+                                "triggerType",
+                                "triggerKeywords",
+                                "excludedHandles"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The rule. Null when there is none."
+                        }
+                      },
+                      "required": [
+                        "postId",
+                        "rule"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "postId": "17900000000000003",
+                    "rule": {
+                      "id": "31",
+                      "revision": "31:1794470400000",
+                      "name": null,
+                      "isActive": true,
+                      "enableDm": true,
+                      "dmText": "Here is the link to the blue one.",
+                      "dmButtons": [],
+                      "enableCommentReply": false,
+                      "commentReplies": [],
+                      "triggerType": "keywords",
+                      "triggerKeywords": [
+                        "blue"
+                      ],
+                      "excludedHandles": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/ValidationErrors"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  },
+                  "INSTAGRAM_ACCOUNT_REQUIRED": {
+                    "$ref": "#/components/examples/INSTAGRAM_ACCOUNT_REQUIRED"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: automations:read"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in the key's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INSTAGRAM_POST_NOT_FOUND": {
+                    "$ref": "#/components/examples/INSTAGRAM_POST_NOT_FOUND"
+                  },
+                  "INSTAGRAM_ACCOUNT_NOT_FOUND": {
+                    "$ref": "#/components/examples/INSTAGRAM_ACCOUNT_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Instagram automations"
+        ],
+        "operationId": "saveCommentToDmRule",
+        "summary": "Create or change a Comment-to-DM rule",
+        "description": "Creates or changes the Comment-to-DM rule of a post, or with a null `postId`, of an Instagram account for its posts without one of their own. An active rule answers new comments that match: with a DM to the commenter, a public reply, or both.\n\nRead the rule first. Send its `revision` as `expectedRevision`, or `null` to create one where there is none: if it changed since, nothing changes and the answer is `AUTOMATION_CHANGED`. Settings you leave out keep their value, and a new rule starts off unless `isActive` is true.\n\nIt is saved for the person who created the API key, who must be an admin or owner of the workspace then, and the workspace's subscription must be active.",
+        "security": [
+          {
+            "apiKey": [
+              "automations:write"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "automations:write"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "postId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9_-]{1,64}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The post's id, or `null` for the account's rule."
+                  },
+                  "accountId": {
+                    "type": "string",
+                    "pattern": "^(?:[1-9]\\d{0,17}|[1-8]\\d{18}|9[0-1]\\d{17}|92[0-1]\\d{16}|922[0-2]\\d{15}|9223[0-2]\\d{14}|92233[0-6]\\d{13}|922337[0-1]\\d{12}|92233720[0-2]\\d{10}|922337203[0-5]\\d{9}|9223372036[0-7]\\d{8}|92233720368[0-4]\\d{7}|922337203685[0-3]\\d{6}|9223372036854[0-6]\\d{5}|92233720368547[0-6]\\d{4}|922337203685477[0-4]\\d{3}|9223372036854775[0-7]\\d{2}|922337203685477580[0-6]|9223372036854775807)$",
+                    "description": "With a null `postId`, the Instagram account whose rule it is. Needed when the workspace has more than one."
+                  },
+                  "expectedRevision": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^[0-9]{1,19}:[0-9]{1,17}$"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The rule's `revision`, or `null` to create one."
+                  },
+                  "settings": {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 200,
+                            "pattern": "^[^\\x00]*$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "A name for the rule, up to 200 characters, or `null`."
+                      },
+                      "isActive": {
+                        "type": "boolean",
+                        "description": "Whether it answers new comments."
+                      },
+                      "enableDm": {
+                        "type": "boolean",
+                        "description": "Whether it sends a DM to the commenter."
+                      },
+                      "dmText": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 4096,
+                            "pattern": "^[^\\x00]*$"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The DM's text, up to 4,096 characters."
+                      },
+                      "dmButtons": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "id": {
+                              "type": "string",
+                              "pattern": "^[A-Za-z0-9_-]{8,32}$",
+                              "description": "The id of a button to keep, from the rule. Leave out for a new one."
+                            },
+                            "label": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 20,
+                              "pattern": "^[^\\x00]*$",
+                              "description": "Its label, up to 20 characters. Can't contain NUL characters or unpaired surrogates."
+                            },
+                            "link": {
+                              "type": "string",
+                              "minLength": 1,
+                              "maxLength": 4096,
+                              "pattern": "^[^\\x00]*$",
+                              "description": "The http or https address it opens. Can't contain NUL characters or unpaired surrogates."
+                            }
+                          },
+                          "required": [
+                            "label",
+                            "link"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "maxItems": 3,
+                        "description": "Up to 3 link buttons under the DM. They replace the ones it had."
+                      },
+                      "enableCommentReply": {
+                        "type": "boolean",
+                        "description": "Whether it replies to the comment in public."
+                      },
+                      "commentReplies": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 1000,
+                          "pattern": "^[^\\x00]*$"
+                        },
+                        "maxItems": 20,
+                        "description": "Up to 20 public replies, up to 1,000 characters each; each reply uses one of them."
+                      },
+                      "triggerType": {
+                        "type": "string",
+                        "enum": [
+                          "all",
+                          "keywords"
+                        ],
+                        "description": "`all` to answer every comment, `keywords` for those with one of `triggerKeywords`."
+                      },
+                      "triggerKeywords": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200,
+                          "pattern": "^[^\\x00]*$"
+                        },
+                        "maxItems": 100,
+                        "description": "Up to 100 words or phrases."
+                      },
+                      "excludedHandles": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 100,
+                          "pattern": "^[^\\x00]*$"
+                        },
+                        "maxItems": 100,
+                        "description": "Up to 100 Instagram usernames it never answers."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "minProperties": 1,
+                    "description": "What to change, at least one setting."
+                  }
+                },
+                "required": [
+                  "postId",
+                  "expectedRevision",
+                  "settings"
+                ],
+                "additionalProperties": false
+              },
+              "example": {
+                "postId": "17900000000000003",
+                "expectedRevision": null,
+                "settings": {
+                  "isActive": true,
+                  "enableDm": true,
+                  "dmText": "Here is the link to the blue one.",
+                  "triggerType": "keywords",
+                  "triggerKeywords": [
+                    "blue"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The rule now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "postId": {
+                          "type": [
+                            "string",
+                            "null"
+                          ],
+                          "description": "The post the rule is for. Null for the account's rule, for posts without one of their own."
+                        },
+                        "rule": {
+                          "anyOf": [
+                            {
+                              "type": "object",
+                              "properties": {
+                                "id": {
+                                  "type": "string",
+                                  "description": "The rule's id."
+                                },
+                                "revision": {
+                                  "type": "string",
+                                  "description": "Send it as `expectedRevision` to change the rule."
+                                },
+                                "name": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "description": "Its name, if it has one."
+                                },
+                                "isActive": {
+                                  "type": "boolean",
+                                  "description": "Whether it answers new comments."
+                                },
+                                "enableDm": {
+                                  "type": "boolean",
+                                  "description": "Whether it sends a DM to the commenter."
+                                },
+                                "dmText": {
+                                  "type": [
+                                    "string",
+                                    "null"
+                                  ],
+                                  "description": "The DM's text."
+                                },
+                                "dmButtons": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "id": {
+                                        "type": "string",
+                                        "description": "The button's id."
+                                      },
+                                      "label": {
+                                        "type": "string",
+                                        "description": "Its label."
+                                      },
+                                      "link": {
+                                        "type": "string",
+                                        "description": "The address it opens."
+                                      }
+                                    },
+                                    "required": [
+                                      "label",
+                                      "link"
+                                    ]
+                                  },
+                                  "description": "Link buttons under the DM, at most 3."
+                                },
+                                "enableCommentReply": {
+                                  "type": "boolean",
+                                  "description": "Whether it replies to the comment in public."
+                                },
+                                "commentReplies": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "The public replies; each reply uses one of them."
+                                },
+                                "triggerType": {
+                                  "type": "string",
+                                  "enum": [
+                                    "all",
+                                    "keywords"
+                                  ],
+                                  "description": "`all` answers every comment, `keywords` those with one of `triggerKeywords`."
+                                },
+                                "triggerKeywords": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "The words that make it answer, with `keywords`."
+                                },
+                                "excludedHandles": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "string"
+                                  },
+                                  "description": "Instagram usernames it never answers."
+                                }
+                              },
+                              "required": [
+                                "id",
+                                "revision",
+                                "name",
+                                "isActive",
+                                "enableDm",
+                                "dmText",
+                                "dmButtons",
+                                "enableCommentReply",
+                                "commentReplies",
+                                "triggerType",
+                                "triggerKeywords",
+                                "excludedHandles"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The rule. Null when there is none."
+                        }
+                      },
+                      "required": [
+                        "postId",
+                        "rule"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "postId": "17900000000000003",
+                    "rule": {
+                      "id": "31",
+                      "revision": "31:1794470400000",
+                      "name": null,
+                      "isActive": true,
+                      "enableDm": true,
+                      "dmText": "Here is the link to the blue one.",
+                      "dmButtons": [],
+                      "enableCommentReply": false,
+                      "commentReplies": [],
+                      "triggerType": "keywords",
+                      "triggerKeywords": [
+                        "blue"
+                      ],
+                      "excludedHandles": []
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/ValidationErrors"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "BODY_NOT_JSON": {
+                    "$ref": "#/components/examples/BODY_NOT_JSON"
+                  },
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  },
+                  "AUTOMATION_INVALID": {
+                    "$ref": "#/components/examples/AUTOMATION_INVALID"
+                  },
+                  "INSTAGRAM_ACCOUNT_REQUIRED": {
+                    "$ref": "#/components/examples/INSTAGRAM_ACCOUNT_REQUIRED"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/Error"
+                    },
+                    {
+                      "$ref": "#/components/schemas/CodedError"
+                    }
+                  ]
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: automations:write"
+                    }
+                  },
+                  "CHANGE_NOT_PERMITTED": {
+                    "$ref": "#/components/examples/CHANGE_NOT_PERMITTED"
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found in the key's workspace.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "INSTAGRAM_POST_NOT_FOUND": {
+                    "$ref": "#/components/examples/INSTAGRAM_POST_NOT_FOUND"
+                  },
+                  "INSTAGRAM_ACCOUNT_NOT_FOUND": {
+                    "$ref": "#/components/examples/INSTAGRAM_ACCOUNT_NOT_FOUND"
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "It conflicts with an earlier request, or with how things are now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedError"
+                },
+                "examples": {
+                  "AUTOMATION_CHANGED": {
+                    "$ref": "#/components/examples/AUTOMATION_CHANGED"
+                  }
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "The body is too large.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "BODY_TOO_LARGE": {
+                    "$ref": "#/components/examples/BODY_TOO_LARGE"
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/inbox-metrics": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "operationId": "getInboxMetrics",
+        "summary": "Count conversations",
+        "description": "Counts the conversations with a visible message in a time range, those with one from the customer, and how many of them are open or resolved now. With `groupBy`, also by their category, assignee or channel now, at most 100 groups. A conversation counts once however many messages it had.",
+        "security": [
+          {
+            "apiKey": [
+              "conversations:read"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "conversations:read"
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "description": "The start of the range. ISO 8601 with a time zone.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-11-01T00:00:00Z"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "description": "The end of the range, not included, after `from`. ISO 8601 with a time zone.",
+            "schema": {
+              "type": "string",
+              "format": "date-time"
+            },
+            "example": "2026-11-08T00:00:00Z"
+          },
+          {
+            "name": "channel",
+            "in": "query",
+            "required": false,
+            "description": "Only conversations on this channel.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "WHATSAPP",
+                "INSTAGRAM",
+                "MESSENGER",
+                "WEBSITE_CHAT"
+              ]
+            }
+          },
+          {
+            "name": "groupBy",
+            "in": "query",
+            "required": false,
+            "description": "`category`, `assignee` or `channel`.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "category",
+                "assignee",
+                "channel"
+              ]
+            },
+            "example": "channel"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The counts.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "from": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "The start of the range. ISO 8601, in UTC."
+                        },
+                        "to": {
+                          "type": "string",
+                          "format": "date-time",
+                          "description": "The end of the range, not included. ISO 8601, in UTC."
+                        },
+                        "totalConversations": {
+                          "type": "integer",
+                          "description": "Conversations with a visible message in the range."
+                        },
+                        "inboundConversations": {
+                          "type": "integer",
+                          "description": "Those with a message from the customer in the range."
+                        },
+                        "open": {
+                          "type": "integer",
+                          "description": "Those that are open now."
+                        },
+                        "resolved": {
+                          "type": "integer",
+                          "description": "Those that are resolved now."
+                        },
+                        "groupBy": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "enum": [
+                                "category",
+                                "assignee",
+                                "channel"
+                              ]
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "What `groups` are by. Null without `groupBy`."
+                        },
+                        "groups": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The category's or member's id, or the channel. Null for conversations without a category or an assignee."
+                              },
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "Its name: `Uncategorized` or `Unassigned` for those without one."
+                              },
+                              "totalConversations": {
+                                "type": "integer",
+                                "description": "Conversations with a visible message in the range."
+                              },
+                              "inboundConversations": {
+                                "type": "integer",
+                                "description": "Those with a message from the customer in the range."
+                              },
+                              "open": {
+                                "type": "integer",
+                                "description": "Those that are open now."
+                              },
+                              "resolved": {
+                                "type": "integer",
+                                "description": "Those that are resolved now."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "name",
+                              "totalConversations",
+                              "inboundConversations",
+                              "open",
+                              "resolved"
+                            ]
+                          },
+                          "description": "The counts by `groupBy`, at most 100. Empty without it."
+                        },
+                        "groupsTruncated": {
+                          "type": "boolean",
+                          "description": "True when there were more than 100 groups."
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to",
+                        "totalConversations",
+                        "inboundConversations",
+                        "open",
+                        "resolved",
+                        "groupBy",
+                        "groups",
+                        "groupsTruncated"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": {
+                    "from": "2026-11-01T00:00:00.000Z",
+                    "to": "2026-11-08T00:00:00.000Z",
+                    "totalConversations": 42,
+                    "inboundConversations": 39,
+                    "open": 12,
+                    "resolved": 30,
+                    "groupBy": "channel",
+                    "groups": [
+                      {
+                        "id": "whatsapp",
+                        "name": "whatsapp",
+                        "totalConversations": 30,
+                        "inboundConversations": 28,
+                        "open": 8,
+                        "resolved": 22
+                      },
+                      {
+                        "id": "instagram",
+                        "name": "instagram",
+                        "totalConversations": 12,
+                        "inboundConversations": 11,
+                        "open": 4,
+                        "resolved": 8
+                      }
+                    ],
+                    "groupsTruncated": false
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrors"
+                },
+                "examples": {
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: conversations:read"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/categories": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "operationId": "listCategories",
+        "summary": "List categories",
+        "description": "Lists the workspace's active categories, the ones members made and the ones Chatwise suggested that a member accepted, at most 100.",
+        "security": [
+          {
+            "apiKey": [
+              "conversations:read"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "conversations:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "The categories.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The category's id."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Its name."
+                          },
+                          "description": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "What it is for, when someone wrote it."
+                          },
+                          "origin": {
+                            "type": "string",
+                            "description": "`manual` for one a member made, `ai` for one Chatwise suggested and a member accepted."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "description",
+                          "origin"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "9",
+                      "name": "Orders",
+                      "description": "Questions about an order",
+                      "origin": "manual"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrors"
+                },
+                "examples": {
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: conversations:read"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/team-members": {
+      "get": {
+        "tags": [
+          "Workspace"
+        ],
+        "operationId": "listTeamMembers",
+        "summary": "List team members",
+        "description": "Lists the workspace's members who accepted their invitation and can be assigned conversations, at most 100.",
+        "security": [
+          {
+            "apiKey": [
+              "conversations:read"
+            ]
+          }
+        ],
+        "x-required-scopes": [
+          "conversations:read"
+        ],
+        "responses": {
+          "200": {
+            "description": "The members.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The member's id. Send it as `assigneeId` to assign a conversation."
+                          },
+                          "name": {
+                            "type": "string",
+                            "description": "Their name."
+                          },
+                          "email": {
+                            "type": "string",
+                            "description": "Their email address."
+                          },
+                          "role": {
+                            "type": "string",
+                            "description": "`owner`, `admin` or `member`."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "email",
+                          "role"
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "data"
+                  ]
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "77",
+                      "name": "Sam Example",
+                      "email": "sam@example.com",
+                      "role": "admin"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The request is invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationErrors"
+                },
+                "examples": {
+                  "INVALID_INPUT": {
+                    "$ref": "#/components/examples/INVALID_INPUT"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "The API key is missing or invalid.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "KEY_MISSING": {
+                    "$ref": "#/components/examples/KEY_MISSING"
+                  },
+                  "KEY_INVALID": {
+                    "$ref": "#/components/examples/KEY_INVALID"
+                  },
+                  "KEY_UNCHECKED": {
+                    "$ref": "#/components/examples/KEY_UNCHECKED"
+                  }
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "The key or the workspace may not do this.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SCOPE_MISSING": {
+                    "summary": "The key lacks the route's scope. Create a key that has it.",
+                    "value": {
+                      "message": "API key does not have the required scope: conversations:read"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too many requests.",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds to wait before the next request.",
+                "schema": {
+                  "type": "string"
+                },
+                "example": "60"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "RATE_LIMITED": {
+                    "$ref": "#/components/examples/RATE_LIMITED"
+                  }
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Something failed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                },
+                "examples": {
+                  "SERVER_ERROR": {
+                    "$ref": "#/components/examples/SERVER_ERROR"
+                  }
+                }
               }
             }
           }
@@ -11250,6 +15035,101 @@
           "field": "id",
           "message": "The comment was hidden or is no longer stored, so it can't be sent again."
         }
+      },
+      "CHANGE_NOT_PERMITTED": {
+        "summary": "Have an admin create a new key. Nothing was changed.",
+        "value": {
+          "code": "CHANGE_NOT_PERMITTED",
+          "message": "The person who created this API key is no longer an admin or owner of the workspace. An admin can create a new key to make changes."
+        }
+      },
+      "CONVERSATION_CHANGED": {
+        "summary": "A message came after `expectedLatestMessageId`, or after the latest one when it was left out. Nothing was changed.",
+        "value": {
+          "code": "CONVERSATION_CHANGED",
+          "message": "A newer message arrived in the conversation. Read it, and repeat the request if the change is still right."
+        }
+      },
+      "CONTEXT_CONFLICT": {
+        "summary": "Someone changed the context since you read it. Nothing was changed.",
+        "value": {
+          "code": "CONTEXT_CONFLICT",
+          "message": "The context changed since expectedRevision. Read it again, merge your changes and repeat the request with its revision."
+        }
+      },
+      "TEAM_MEMBER_NOT_FOUND": {
+        "summary": "No active member with this id. [List the team members](/docs/api/list-team-members).",
+        "value": {
+          "message": "Team member not found"
+        }
+      },
+      "REACTION_NOT_WHATSAPP": {
+        "summary": "The conversation isn't on WhatsApp.",
+        "value": {
+          "code": "CHANNEL_NOT_SUPPORTED",
+          "message": "Reactions can be sent on WhatsApp only."
+        }
+      },
+      "REACTION_NOT_SUPPORTED": {
+        "summary": "The message isn't one the customer sent, or is a reaction or a system message.",
+        "value": {
+          "code": "REACTION_NOT_SUPPORTED",
+          "message": "Choose a customer WhatsApp message with a provider ID; reactions and system events cannot be reaction targets."
+        }
+      },
+      "REACTION_TARGET_EXPIRED": {
+        "summary": "The message is more than 30 days old.",
+        "value": {
+          "code": "REACTION_TARGET_EXPIRED",
+          "message": "WhatsApp reactions require a message received within the last 30 days."
+        }
+      },
+      "REACTION_EMOJI_INVALID": {
+        "summary": "`emoji` isn't one emoji or empty.",
+        "value": {
+          "code": "INVALID_INPUT",
+          "message": "emoji must be one emoji, or an empty string to remove the business reaction."
+        }
+      },
+      "REACTION_WINDOW_CLOSED": {
+        "summary": "The customer's latest message is more than 24 hours old.",
+        "value": {
+          "code": "REPLY_WINDOW_CLOSED",
+          "message": "The WhatsApp reply window is closed. Wait for the customer to message again before reacting."
+        }
+      },
+      "INSTAGRAM_ACCOUNT_NOT_FOUND": {
+        "summary": "`accountId` isn't one of the workspace's Instagram accounts, or it has none.",
+        "value": {
+          "message": "Instagram account not found."
+        }
+      },
+      "INSTAGRAM_ACCOUNT_REQUIRED": {
+        "summary": "Without `postId`, say whose account's rule with `accountId`.",
+        "value": {
+          "code": "ACCOUNT_REQUIRED",
+          "message": "This workspace has more than one Instagram account, each with its own rule for posts without one. Send the accountId of the one you mean."
+        }
+      },
+      "INSTAGRAM_POST_NOT_FOUND": {
+        "summary": "No synced post or reel with this id in the workspace. [List the posts](/docs/api/list-instagram-posts).",
+        "value": {
+          "message": "Instagram post not found."
+        }
+      },
+      "AUTOMATION_CHANGED": {
+        "summary": "Someone changed the rule since you read it, or created one when `expectedRevision` was null. Nothing was changed.",
+        "value": {
+          "code": "AUTOMATION_CHANGED",
+          "message": "The rule changed since it was read. Read it again, and repeat the request with its revision if the change is still right."
+        }
+      },
+      "AUTOMATION_INVALID": {
+        "summary": "The settings don't make a rule that can work. The message says what is missing.",
+        "value": {
+          "code": "INVALID_INPUT",
+          "message": "An active rule needs a DM or a public comment reply."
+        }
       }
     }
   },
@@ -11262,12 +15142,17 @@
     {
       "scope": "messages:reply",
       "label": "Reply to conversations",
-      "description": "Send replies, text and files, in conversations, and pause or resume the AI on them, for the person who created the key. They must be an admin or owner of the workspace."
+      "description": "Send replies, text and files, in conversations, react to WhatsApp messages, and pause or resume the AI on them, for the person who created the key. They must be an admin or owner of the workspace."
     },
     {
       "scope": "conversations:read",
       "label": "Read conversations",
-      "description": "List, find and read conversations."
+      "description": "List, find and read conversations, their customers and shared context; count them; and list the categories and team members."
+    },
+    {
+      "scope": "conversations:write",
+      "label": "Manage conversations",
+      "description": "Resolve, reopen, assign and mark read conversations, and change their shared context, for the person who created the key. They must be an admin or owner of the workspace."
     },
     {
       "scope": "messages:read",
@@ -11293,6 +15178,16 @@
       "scope": "webhooks:write",
       "label": "Manage webhook endpoints",
       "description": "Create, change, test and delete webhook endpoints, rotate their secrets and redeliver. With `message.*` events, all of these but testing and deleting also need `messages:read`."
+    },
+    {
+      "scope": "automations:read",
+      "label": "Read automations",
+      "description": "List Instagram posts and read their Comment-to-DM rules."
+    },
+    {
+      "scope": "automations:write",
+      "label": "Manage automations",
+      "description": "Create and change Comment-to-DM rules, for the person who created the key. They must be an admin or owner of the workspace."
     }
   ],
   "x-rate-limit": {
