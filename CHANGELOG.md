@@ -2,6 +2,11 @@
 
 What changed in each version of `@chatwise/node`. Versions follow [semantic versioning](https://semver.org): before 1.0.0 a minor version can change what your code has to do, and says so here.
 
+## 0.1.8
+
+- A `Message` has `status`, `statusAt` and `error`: where a message from the workspace has got to (`pending`, `sent`, `delivered`, `read`, `failed`, or `unknown` when Chatwise has no status for it), when it got there, and for a `failed` one why, as the channel reported it, in the same form as a `message.failed` event's `error`. The status is the furthest its receipts took it, whatever order they came in. Channels report different receipts: `delivered` on WhatsApp and Messenger, `read` on WhatsApp, Instagram and Messenger, `failed` on WhatsApp only, and none on Website Chat. They are null for messages from the customer. `messages.get`, `messages.list` and `messages.listInConversation` return them.
+- A webhook event's `data.message` is a `WebhookMessage`: a `Message` with the status from when the event was prepared, so a `message.sent` event can already say `delivered`, or `unknown`. An event prepared before Chatwise added the three fields, in December 2026, doesn't have them, also when it is retried or redelivered, so they are optional there.
+
 ## 0.1.7
 
 - `conversations.setStatus(conversationId, { status, expectedLatestMessageId })` resolves or reopens a conversation. With `expectedLatestMessageId`, the latest message you saw, or null for none, it throws a `ConflictError` with the code `CONVERSATION_CHANGED` and changes nothing when a newer one arrived. `conversations.assign(conversationId, { assigneeId })` assigns it to a member, and `conversations.markRead(conversationId, { throughMessageId }?)` marks it read for the key's creator, which on WhatsApp sends the customer a read receipt unless the workspace turned them off. They need the new scope `conversations:write`.

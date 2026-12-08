@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
 /** The largest the package may be when installed. Raise it knowingly. */
-const MAX_UNPACKED_BYTES = 424 * 1024;
+const MAX_UNPACKED_BYTES = 448 * 1024;
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const work = mkdtempSync(path.join(tmpdir(), 'chatwise-node-'));

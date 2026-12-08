@@ -51,7 +51,7 @@
         ],
         "operationId": "listConversations",
         "summary": "List conversations",
-        "description": "Lists the workspace's conversations, or finds them by customer. The latest activity comes first; conversations without a message come last. A conversation that gets a message while you read the pages moves to the top, so you can miss it.\n\n`from` and `to` filter by `lastMessageAt`.",
+        "description": "Lists the workspace's conversations, or finds them by customer. Instagram follower counts use saved values. The latest activity comes first; conversations without a message come last. A conversation that gets a message while you read the pages moves to the top, so you can miss it.\n\n`from` and `to` filter by `lastMessageAt`.",
         "security": [
           {
             "apiKey": [
@@ -209,6 +209,7 @@
                         "channelId": "12025550147",
                         "phoneNumber": "12025550147",
                         "instagramUsername": null,
+                        "instagramFollowerCount": null,
                         "email": null
                       },
                       "createdAt": "2026-11-01T09:12:00.000Z",
@@ -337,7 +338,7 @@
         ],
         "operationId": "getConversation",
         "summary": "Get a conversation",
-        "description": "Reads one conversation: its channel, status and customer, and whether the AI is paused on it.",
+        "description": "Reads one conversation: its channel, status and customer, and whether the AI is paused on it. An Instagram follower count can refresh on this read if the saved result is missing or at least 90 days old.",
         "security": [
           {
             "apiKey": [
@@ -388,6 +389,7 @@
                       "channelId": "12025550147",
                       "phoneNumber": "12025550147",
                       "instagramUsername": null,
+                      "instagramFollowerCount": null,
                       "email": null
                     },
                     "createdAt": "2026-11-01T09:12:00.000Z",
@@ -1144,7 +1146,10 @@
                       "sentAt": "2026-11-12T09:25:36.000Z",
                       "ingestedAt": "2026-11-12T09:25:36.412Z",
                       "replyToMessageId": null,
-                      "attachments": []
+                      "attachments": [],
+                      "status": null,
+                      "statusAt": null,
+                      "error": null
                     },
                     {
                       "id": "5680",
@@ -1156,7 +1161,10 @@
                       "sentAt": "2026-11-12T09:31:02.000Z",
                       "ingestedAt": "2026-11-12T09:31:02.350Z",
                       "replyToMessageId": null,
-                      "attachments": []
+                      "attachments": [],
+                      "status": "delivered",
+                      "statusAt": "2026-11-12T09:31:04.000Z",
+                      "error": null
                     }
                   ],
                   "pagination": {
@@ -1800,7 +1808,7 @@
         ],
         "operationId": "getMessage",
         "summary": "Get a message",
-        "description": "Reads one message. A deleted or hidden message is not found.",
+        "description": "Reads one message. A deleted or hidden message is not found.\n\nAn outbound message has its delivery `status`, and for a `failed` one the channel's `error`. To learn of changes as they happen, use the [message.delivered](/docs/webhooks/events/message-delivered), [message.read](/docs/webhooks/events/message-read) and [message.failed](/docs/webhooks/events/message-failed) webhooks instead of reading the message again.",
         "security": [
           {
             "apiKey": [
@@ -1862,7 +1870,10 @@
                     "sentAt": "2026-11-12T09:25:36.000Z",
                     "ingestedAt": "2026-11-12T09:25:36.412Z",
                     "replyToMessageId": null,
-                    "attachments": []
+                    "attachments": [],
+                    "status": null,
+                    "statusAt": null,
+                    "error": null
                   }
                 }
               }
@@ -3619,7 +3630,7 @@
         ],
         "operationId": "getConversationCustomer",
         "summary": "Read a conversation's customer",
-        "description": "Reads the customer of a conversation, with the conversation's category, who it is assigned to, and when the customer last wrote. A customer who writes on two channels, or to two numbers, has a conversation on each.",
+        "description": "Reads the customer of a conversation, with the conversation's category, who it is assigned to, and when the customer last wrote. For Instagram, this includes the follower count when available. A customer who writes on two channels, or to two numbers, has a conversation on each.",
         "security": [
           {
             "apiKey": [
@@ -3681,6 +3692,18 @@
                             "null"
                           ],
                           "description": "Their Instagram username, when known."
+                        },
+                        "instagramFollowerCount": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 0
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "Their Instagram follower count, when known. Null when unavailable or on other channels."
                         },
                         "phoneNumber": {
                           "type": [
@@ -3783,6 +3806,7 @@
                         "channel",
                         "name",
                         "username",
+                        "instagramFollowerCount",
                         "phoneNumber",
                         "channelId",
                         "category",
@@ -3803,6 +3827,7 @@
                     "channel": "WHATSAPP",
                     "name": "Jordan Example",
                     "username": null,
+                    "instagramFollowerCount": null,
                     "phoneNumber": "12025550147",
                     "channelId": "12025550147",
                     "category": {
@@ -6251,7 +6276,10 @@
                       "sentAt": "2026-11-12T09:25:36.000Z",
                       "ingestedAt": "2026-11-12T09:25:36.412Z",
                       "replyToMessageId": null,
-                      "attachments": []
+                      "attachments": [],
+                      "status": null,
+                      "statusAt": null,
+                      "error": null
                     }
                   ],
                   "pagination": {
@@ -11189,7 +11217,10 @@
                         "sentAt": "2026-11-12T09:25:36.000Z",
                         "ingestedAt": "2026-11-12T09:25:36.412Z",
                         "replyToMessageId": null,
-                        "attachments": []
+                        "attachments": [],
+                        "status": null,
+                        "statusAt": null,
+                        "error": null
                       },
                       "conversation": {
                         "id": "1234",
@@ -11201,6 +11232,7 @@
                           "channelId": "12025550147",
                           "phoneNumber": "12025550147",
                           "instagramUsername": null,
+                          "instagramFollowerCount": null,
                           "email": null
                         },
                         "createdAt": "2026-11-01T09:12:00.000Z",
@@ -11421,7 +11453,10 @@
                         "sentAt": "2026-11-12T09:25:36.000Z",
                         "ingestedAt": "2026-11-12T09:25:36.412Z",
                         "replyToMessageId": null,
-                        "attachments": []
+                        "attachments": [],
+                        "status": null,
+                        "statusAt": null,
+                        "error": null
                       },
                       "conversation": {
                         "id": "1234",
@@ -11433,6 +11468,7 @@
                           "channelId": "12025550147",
                           "phoneNumber": "12025550147",
                           "instagramUsername": null,
+                          "instagramFollowerCount": null,
                           "email": null
                         },
                         "createdAt": "2026-11-01T09:12:00.000Z",
@@ -11916,12 +11952,149 @@
                     "type": "object",
                     "properties": {
                       "message": {
-                        "$ref": "#/components/schemas/Message",
-                        "description": "The message, as the API returns it."
+                        "$ref": "#/components/schemas/WebhookMessage",
+                        "description": "The message, as the API returns it. Its `status` is the one when Chatwise prepared the event, so a `message.sent` event can already say `delivered`, or `unknown` when Chatwise hadn't stored the first status yet; the event's type says what happened. Older events can omit `status`, `statusAt` and `error`."
                       },
                       "conversation": {
-                        "$ref": "#/components/schemas/Conversation",
-                        "description": "Its conversation, as the API returns it."
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The conversation's id."
+                          },
+                          "channel": {
+                            "type": "string",
+                            "enum": [
+                              "WHATSAPP",
+                              "INSTAGRAM",
+                              "MESSENGER",
+                              "WEBSITE_CHAT"
+                            ],
+                            "description": "The channel the conversation is on."
+                          },
+                          "accountId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The account the conversation is on: a WhatsApp number, an Instagram account, a Messenger Page or a Website Chat site. The same id as `data.account.id` in webhook events and `accountIds` of an endpoint. Null for a few conversations from before accounts had ids."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "resolved"
+                            ],
+                            "description": "Whether the conversation is open or resolved in the inbox."
+                          },
+                          "participant": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's name. A placeholder, or on Website Chat their email, when Chatwise doesn't know it."
+                              },
+                              "channelId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's id on the channel: the WhatsApp number, or an Instagram or Messenger id. Null on Website Chat."
+                              },
+                              "phoneNumber": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's phone number, digits only. On WhatsApp, null when WhatsApp doesn't show it. On Website Chat, the number the visitor typed in the chat's form, which can lack a country code; null when they gave none. Null on Instagram and Messenger."
+                              },
+                              "instagramFollowerCount": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The customer’s Instagram follower count, when known. Null when unavailable or on other channels."
+                              },
+                              "instagramUsername": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's Instagram username, when known. Null on WhatsApp."
+                              },
+                              "email": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The email address a Website Chat visitor typed in the chat's form. Null when they gave none, and on other channels."
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "channelId",
+                              "phoneNumber",
+                              "instagramUsername",
+                              "email"
+                            ],
+                            "description": "The customer."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the conversation was created in Chatwise. ISO 8601, in UTC."
+                          },
+                          "lastMessageAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When the latest message was sent. Null before the first one. ISO 8601, in UTC."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the latest message was sent. Null before the first one. ISO 8601, in UTC."
+                          },
+                          "aiPaused": {
+                            "type": "boolean",
+                            "description": "Whether the AI is paused on the conversation: by a teammate, by an AI agent the workspace set up in Chatwise when it handed the conversation over, or through the API or MCP. Only those AI agents obey it. Nothing in the API or MCP is refused because of it; it is for your program to weigh, for example to leave alone a conversation a teammate took over. Missing from webhook events prepared before Chatwise added it, in December 2026, also when they are retried or redelivered."
+                          },
+                          "aiPausedUntil": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "channel",
+                          "accountId",
+                          "status",
+                          "participant",
+                          "createdAt",
+                          "lastMessageAt",
+                          "aiPaused",
+                          "aiPausedUntil"
+                        ],
+                        "description": "Its conversation, as the API returns it. Older events can omit the follower count."
                       },
                       "account": {
                         "anyOf": [
@@ -11989,7 +12162,10 @@
                     "sentAt": "2026-11-12T09:25:36.000Z",
                     "ingestedAt": "2026-11-12T09:25:36.412Z",
                     "replyToMessageId": null,
-                    "attachments": []
+                    "attachments": [],
+                    "status": null,
+                    "statusAt": null,
+                    "error": null
                   },
                   "conversation": {
                     "id": "1234",
@@ -12001,6 +12177,7 @@
                       "channelId": "12025550147",
                       "phoneNumber": "12025550147",
                       "instagramUsername": null,
+                      "instagramFollowerCount": null,
                       "email": null
                     },
                     "createdAt": "2026-11-01T09:12:00.000Z",
@@ -12143,12 +12320,149 @@
                     "type": "object",
                     "properties": {
                       "message": {
-                        "$ref": "#/components/schemas/Message",
-                        "description": "The message, as the API returns it."
+                        "$ref": "#/components/schemas/WebhookMessage",
+                        "description": "The message, as the API returns it. Its `status` is the one when Chatwise prepared the event, so a `message.sent` event can already say `delivered`, or `unknown` when Chatwise hadn't stored the first status yet; the event's type says what happened. Older events can omit `status`, `statusAt` and `error`."
                       },
                       "conversation": {
-                        "$ref": "#/components/schemas/Conversation",
-                        "description": "Its conversation, as the API returns it."
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The conversation's id."
+                          },
+                          "channel": {
+                            "type": "string",
+                            "enum": [
+                              "WHATSAPP",
+                              "INSTAGRAM",
+                              "MESSENGER",
+                              "WEBSITE_CHAT"
+                            ],
+                            "description": "The channel the conversation is on."
+                          },
+                          "accountId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The account the conversation is on: a WhatsApp number, an Instagram account, a Messenger Page or a Website Chat site. The same id as `data.account.id` in webhook events and `accountIds` of an endpoint. Null for a few conversations from before accounts had ids."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "resolved"
+                            ],
+                            "description": "Whether the conversation is open or resolved in the inbox."
+                          },
+                          "participant": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's name. A placeholder, or on Website Chat their email, when Chatwise doesn't know it."
+                              },
+                              "channelId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's id on the channel: the WhatsApp number, or an Instagram or Messenger id. Null on Website Chat."
+                              },
+                              "phoneNumber": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's phone number, digits only. On WhatsApp, null when WhatsApp doesn't show it. On Website Chat, the number the visitor typed in the chat's form, which can lack a country code; null when they gave none. Null on Instagram and Messenger."
+                              },
+                              "instagramFollowerCount": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The customer’s Instagram follower count, when known. Null when unavailable or on other channels."
+                              },
+                              "instagramUsername": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's Instagram username, when known. Null on WhatsApp."
+                              },
+                              "email": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The email address a Website Chat visitor typed in the chat's form. Null when they gave none, and on other channels."
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "channelId",
+                              "phoneNumber",
+                              "instagramUsername",
+                              "email"
+                            ],
+                            "description": "The customer."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the conversation was created in Chatwise. ISO 8601, in UTC."
+                          },
+                          "lastMessageAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When the latest message was sent. Null before the first one. ISO 8601, in UTC."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the latest message was sent. Null before the first one. ISO 8601, in UTC."
+                          },
+                          "aiPaused": {
+                            "type": "boolean",
+                            "description": "Whether the AI is paused on the conversation: by a teammate, by an AI agent the workspace set up in Chatwise when it handed the conversation over, or through the API or MCP. Only those AI agents obey it. Nothing in the API or MCP is refused because of it; it is for your program to weigh, for example to leave alone a conversation a teammate took over. Missing from webhook events prepared before Chatwise added it, in December 2026, also when they are retried or redelivered."
+                          },
+                          "aiPausedUntil": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "channel",
+                          "accountId",
+                          "status",
+                          "participant",
+                          "createdAt",
+                          "lastMessageAt",
+                          "aiPaused",
+                          "aiPausedUntil"
+                        ],
+                        "description": "Its conversation, as the API returns it. Older events can omit the follower count."
                       },
                       "account": {
                         "anyOf": [
@@ -12216,7 +12530,10 @@
                     "sentAt": "2026-11-12T09:31:02.000Z",
                     "ingestedAt": "2026-11-12T09:31:02.350Z",
                     "replyToMessageId": null,
-                    "attachments": []
+                    "attachments": [],
+                    "status": "sent",
+                    "statusAt": "2026-11-12T09:31:02.000Z",
+                    "error": null
                   },
                   "conversation": {
                     "id": "1234",
@@ -12228,6 +12545,7 @@
                       "channelId": "12025550147",
                       "phoneNumber": "12025550147",
                       "instagramUsername": null,
+                      "instagramFollowerCount": null,
                       "email": null
                     },
                     "createdAt": "2026-11-01T09:12:00.000Z",
@@ -12368,12 +12686,149 @@
                     "type": "object",
                     "properties": {
                       "message": {
-                        "$ref": "#/components/schemas/Message",
-                        "description": "The message, as the API returns it."
+                        "$ref": "#/components/schemas/WebhookMessage",
+                        "description": "The message, as the API returns it. Its `status` is the one when Chatwise prepared the event, so a `message.sent` event can already say `delivered`, or `unknown` when Chatwise hadn't stored the first status yet; the event's type says what happened. Older events can omit `status`, `statusAt` and `error`."
                       },
                       "conversation": {
-                        "$ref": "#/components/schemas/Conversation",
-                        "description": "Its conversation, as the API returns it."
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The conversation's id."
+                          },
+                          "channel": {
+                            "type": "string",
+                            "enum": [
+                              "WHATSAPP",
+                              "INSTAGRAM",
+                              "MESSENGER",
+                              "WEBSITE_CHAT"
+                            ],
+                            "description": "The channel the conversation is on."
+                          },
+                          "accountId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The account the conversation is on: a WhatsApp number, an Instagram account, a Messenger Page or a Website Chat site. The same id as `data.account.id` in webhook events and `accountIds` of an endpoint. Null for a few conversations from before accounts had ids."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "resolved"
+                            ],
+                            "description": "Whether the conversation is open or resolved in the inbox."
+                          },
+                          "participant": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's name. A placeholder, or on Website Chat their email, when Chatwise doesn't know it."
+                              },
+                              "channelId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's id on the channel: the WhatsApp number, or an Instagram or Messenger id. Null on Website Chat."
+                              },
+                              "phoneNumber": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's phone number, digits only. On WhatsApp, null when WhatsApp doesn't show it. On Website Chat, the number the visitor typed in the chat's form, which can lack a country code; null when they gave none. Null on Instagram and Messenger."
+                              },
+                              "instagramFollowerCount": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The customer’s Instagram follower count, when known. Null when unavailable or on other channels."
+                              },
+                              "instagramUsername": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's Instagram username, when known. Null on WhatsApp."
+                              },
+                              "email": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The email address a Website Chat visitor typed in the chat's form. Null when they gave none, and on other channels."
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "channelId",
+                              "phoneNumber",
+                              "instagramUsername",
+                              "email"
+                            ],
+                            "description": "The customer."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the conversation was created in Chatwise. ISO 8601, in UTC."
+                          },
+                          "lastMessageAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When the latest message was sent. Null before the first one. ISO 8601, in UTC."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the latest message was sent. Null before the first one. ISO 8601, in UTC."
+                          },
+                          "aiPaused": {
+                            "type": "boolean",
+                            "description": "Whether the AI is paused on the conversation: by a teammate, by an AI agent the workspace set up in Chatwise when it handed the conversation over, or through the API or MCP. Only those AI agents obey it. Nothing in the API or MCP is refused because of it; it is for your program to weigh, for example to leave alone a conversation a teammate took over. Missing from webhook events prepared before Chatwise added it, in December 2026, also when they are retried or redelivered."
+                          },
+                          "aiPausedUntil": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "channel",
+                          "accountId",
+                          "status",
+                          "participant",
+                          "createdAt",
+                          "lastMessageAt",
+                          "aiPaused",
+                          "aiPausedUntil"
+                        ],
+                        "description": "Its conversation, as the API returns it. Older events can omit the follower count."
                       },
                       "account": {
                         "anyOf": [
@@ -12441,7 +12896,10 @@
                     "sentAt": "2026-11-12T09:31:02.000Z",
                     "ingestedAt": "2026-11-12T09:31:02.350Z",
                     "replyToMessageId": null,
-                    "attachments": []
+                    "attachments": [],
+                    "status": "delivered",
+                    "statusAt": "2026-11-12T09:31:04.000Z",
+                    "error": null
                   },
                   "conversation": {
                     "id": "1234",
@@ -12453,6 +12911,7 @@
                       "channelId": "12025550147",
                       "phoneNumber": "12025550147",
                       "instagramUsername": null,
+                      "instagramFollowerCount": null,
                       "email": null
                     },
                     "createdAt": "2026-11-01T09:12:00.000Z",
@@ -12594,12 +13053,149 @@
                     "type": "object",
                     "properties": {
                       "message": {
-                        "$ref": "#/components/schemas/Message",
-                        "description": "The message, as the API returns it."
+                        "$ref": "#/components/schemas/WebhookMessage",
+                        "description": "The message, as the API returns it. Its `status` is the one when Chatwise prepared the event, so a `message.sent` event can already say `delivered`, or `unknown` when Chatwise hadn't stored the first status yet; the event's type says what happened. Older events can omit `status`, `statusAt` and `error`."
                       },
                       "conversation": {
-                        "$ref": "#/components/schemas/Conversation",
-                        "description": "Its conversation, as the API returns it."
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The conversation's id."
+                          },
+                          "channel": {
+                            "type": "string",
+                            "enum": [
+                              "WHATSAPP",
+                              "INSTAGRAM",
+                              "MESSENGER",
+                              "WEBSITE_CHAT"
+                            ],
+                            "description": "The channel the conversation is on."
+                          },
+                          "accountId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The account the conversation is on: a WhatsApp number, an Instagram account, a Messenger Page or a Website Chat site. The same id as `data.account.id` in webhook events and `accountIds` of an endpoint. Null for a few conversations from before accounts had ids."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "resolved"
+                            ],
+                            "description": "Whether the conversation is open or resolved in the inbox."
+                          },
+                          "participant": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's name. A placeholder, or on Website Chat their email, when Chatwise doesn't know it."
+                              },
+                              "channelId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's id on the channel: the WhatsApp number, or an Instagram or Messenger id. Null on Website Chat."
+                              },
+                              "phoneNumber": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's phone number, digits only. On WhatsApp, null when WhatsApp doesn't show it. On Website Chat, the number the visitor typed in the chat's form, which can lack a country code; null when they gave none. Null on Instagram and Messenger."
+                              },
+                              "instagramFollowerCount": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The customer’s Instagram follower count, when known. Null when unavailable or on other channels."
+                              },
+                              "instagramUsername": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's Instagram username, when known. Null on WhatsApp."
+                              },
+                              "email": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The email address a Website Chat visitor typed in the chat's form. Null when they gave none, and on other channels."
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "channelId",
+                              "phoneNumber",
+                              "instagramUsername",
+                              "email"
+                            ],
+                            "description": "The customer."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the conversation was created in Chatwise. ISO 8601, in UTC."
+                          },
+                          "lastMessageAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When the latest message was sent. Null before the first one. ISO 8601, in UTC."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the latest message was sent. Null before the first one. ISO 8601, in UTC."
+                          },
+                          "aiPaused": {
+                            "type": "boolean",
+                            "description": "Whether the AI is paused on the conversation: by a teammate, by an AI agent the workspace set up in Chatwise when it handed the conversation over, or through the API or MCP. Only those AI agents obey it. Nothing in the API or MCP is refused because of it; it is for your program to weigh, for example to leave alone a conversation a teammate took over. Missing from webhook events prepared before Chatwise added it, in December 2026, also when they are retried or redelivered."
+                          },
+                          "aiPausedUntil": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "channel",
+                          "accountId",
+                          "status",
+                          "participant",
+                          "createdAt",
+                          "lastMessageAt",
+                          "aiPaused",
+                          "aiPausedUntil"
+                        ],
+                        "description": "Its conversation, as the API returns it. Older events can omit the follower count."
                       },
                       "account": {
                         "anyOf": [
@@ -12667,7 +13263,10 @@
                     "sentAt": "2026-11-12T09:31:02.000Z",
                     "ingestedAt": "2026-11-12T09:31:02.350Z",
                     "replyToMessageId": null,
-                    "attachments": []
+                    "attachments": [],
+                    "status": "read",
+                    "statusAt": "2026-11-12T09:33:10.000Z",
+                    "error": null
                   },
                   "conversation": {
                     "id": "1234",
@@ -12679,6 +13278,7 @@
                       "channelId": "12025550147",
                       "phoneNumber": "12025550147",
                       "instagramUsername": null,
+                      "instagramFollowerCount": null,
                       "email": null
                     },
                     "createdAt": "2026-11-01T09:12:00.000Z",
@@ -12818,12 +13418,149 @@
                     "type": "object",
                     "properties": {
                       "message": {
-                        "$ref": "#/components/schemas/Message",
-                        "description": "The message, as the API returns it."
+                        "$ref": "#/components/schemas/WebhookMessage",
+                        "description": "The message, as the API returns it. Its `status` is the one when Chatwise prepared the event, so a `message.sent` event can already say `delivered`, or `unknown` when Chatwise hadn't stored the first status yet; the event's type says what happened. Older events can omit `status`, `statusAt` and `error`."
                       },
                       "conversation": {
-                        "$ref": "#/components/schemas/Conversation",
-                        "description": "Its conversation, as the API returns it."
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string",
+                            "description": "The conversation's id."
+                          },
+                          "channel": {
+                            "type": "string",
+                            "enum": [
+                              "WHATSAPP",
+                              "INSTAGRAM",
+                              "MESSENGER",
+                              "WEBSITE_CHAT"
+                            ],
+                            "description": "The channel the conversation is on."
+                          },
+                          "accountId": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The account the conversation is on: a WhatsApp number, an Instagram account, a Messenger Page or a Website Chat site. The same id as `data.account.id` in webhook events and `accountIds` of an endpoint. Null for a few conversations from before accounts had ids."
+                          },
+                          "status": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "resolved"
+                            ],
+                            "description": "Whether the conversation is open or resolved in the inbox."
+                          },
+                          "participant": {
+                            "type": "object",
+                            "properties": {
+                              "name": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's name. A placeholder, or on Website Chat their email, when Chatwise doesn't know it."
+                              },
+                              "channelId": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's id on the channel: the WhatsApp number, or an Instagram or Messenger id. Null on Website Chat."
+                              },
+                              "phoneNumber": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's phone number, digits only. On WhatsApp, null when WhatsApp doesn't show it. On Website Chat, the number the visitor typed in the chat's form, which can lack a country code; null when they gave none. Null on Instagram and Messenger."
+                              },
+                              "instagramFollowerCount": {
+                                "anyOf": [
+                                  {
+                                    "type": "integer",
+                                    "minimum": 0
+                                  },
+                                  {
+                                    "type": "null"
+                                  }
+                                ],
+                                "description": "The customer’s Instagram follower count, when known. Null when unavailable or on other channels."
+                              },
+                              "instagramUsername": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The customer's Instagram username, when known. Null on WhatsApp."
+                              },
+                              "email": {
+                                "type": [
+                                  "string",
+                                  "null"
+                                ],
+                                "description": "The email address a Website Chat visitor typed in the chat's form. Null when they gave none, and on other channels."
+                              }
+                            },
+                            "required": [
+                              "name",
+                              "channelId",
+                              "phoneNumber",
+                              "instagramUsername",
+                              "email"
+                            ],
+                            "description": "The customer."
+                          },
+                          "createdAt": {
+                            "type": "string",
+                            "format": "date-time",
+                            "description": "When the conversation was created in Chatwise. ISO 8601, in UTC."
+                          },
+                          "lastMessageAt": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When the latest message was sent. Null before the first one. ISO 8601, in UTC."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the latest message was sent. Null before the first one. ISO 8601, in UTC."
+                          },
+                          "aiPaused": {
+                            "type": "boolean",
+                            "description": "Whether the AI is paused on the conversation: by a teammate, by an AI agent the workspace set up in Chatwise when it handed the conversation over, or through the API or MCP. Only those AI agents obey it. Nothing in the API or MCP is refused because of it; it is for your program to weigh, for example to leave alone a conversation a teammate took over. Missing from webhook events prepared before Chatwise added it, in December 2026, also when they are retried or redelivered."
+                          },
+                          "aiPausedUntil": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time",
+                                "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "channel",
+                          "accountId",
+                          "status",
+                          "participant",
+                          "createdAt",
+                          "lastMessageAt",
+                          "aiPaused",
+                          "aiPausedUntil"
+                        ],
+                        "description": "Its conversation, as the API returns it. Older events can omit the follower count."
                       },
                       "account": {
                         "anyOf": [
@@ -12931,7 +13668,14 @@
                     "sentAt": "2026-11-12T09:31:02.000Z",
                     "ingestedAt": "2026-11-12T09:31:02.350Z",
                     "replyToMessageId": null,
-                    "attachments": []
+                    "attachments": [],
+                    "status": "failed",
+                    "statusAt": "2026-11-12T09:31:05.000Z",
+                    "error": {
+                      "code": "131026",
+                      "title": "Message undeliverable",
+                      "details": "Message Undeliverable."
+                    }
                   },
                   "conversation": {
                     "id": "1234",
@@ -12943,6 +13687,7 @@
                       "channelId": "12025550147",
                       "phoneNumber": "12025550147",
                       "instagramUsername": null,
+                      "instagramFollowerCount": null,
                       "email": null
                     },
                     "createdAt": "2026-11-01T09:12:00.000Z",
@@ -13476,6 +14221,18 @@
                 ],
                 "description": "The customer's phone number, digits only. On WhatsApp, null when WhatsApp doesn't show it. On Website Chat, the number the visitor typed in the chat's form, which can lack a country code; null when they gave none. Null on Instagram and Messenger."
               },
+              "instagramFollowerCount": {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The customer’s Instagram follower count, when known. Null when unavailable or on other channels."
+              },
               "instagramUsername": {
                 "type": [
                   "string",
@@ -13495,6 +14252,7 @@
               "name",
               "channelId",
               "phoneNumber",
+              "instagramFollowerCount",
               "instagramUsername",
               "email"
             ],
@@ -13628,6 +14386,246 @@
               ]
             },
             "description": "The message's attachments, at most 10. On Website Chat, its picture, if it has one. Empty for WhatsApp authentication templates, and for Messenger messages from before Chatwise kept their attachments, in December 2026."
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "sent",
+                  "delivered",
+                  "read",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where an outbound message has got to, the furthest its receipts took it, in whatever order they came: `pending` until the channel confirms it was sent, then `sent`, `delivered`, `read` or `failed`. `unknown` when Chatwise has no status for it. Channels report different receipts: `delivered` on WhatsApp and Messenger, `read` on WhatsApp, Instagram and Messenger, and `failed` on WhatsApp only; Website Chat reports none. Null for inbound messages."
+          },
+          "statusAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the message reached its `status`. Null when there is no status, and for inbound messages. ISO 8601, in UTC."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the message reached its `status`. Null when there is no status, and for inbound messages. ISO 8601, in UTC."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The channel's error code, such as `131026` on WhatsApp."
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the channel calls the error."
+                  },
+                  "details": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the channel says about it."
+                  }
+                },
+                "required": [
+                  "code",
+                  "title",
+                  "details"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why a `failed` message wasn't delivered, as the channel reported it, in the same form as the `message.failed` event's `error`. Null unless `status` is `failed`, and when the channel gave no reason."
+          }
+        },
+        "required": [
+          "id",
+          "conversationId",
+          "channel",
+          "direction",
+          "type",
+          "text",
+          "sentAt",
+          "ingestedAt",
+          "replyToMessageId",
+          "attachments",
+          "status",
+          "statusAt",
+          "error"
+        ]
+      },
+      "WebhookMessage": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "The message's id."
+          },
+          "conversationId": {
+            "type": "string",
+            "description": "The conversation the message is in."
+          },
+          "channel": {
+            "type": "string",
+            "enum": [
+              "WHATSAPP",
+              "INSTAGRAM",
+              "MESSENGER",
+              "WEBSITE_CHAT"
+            ],
+            "description": "The channel the message is on."
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "inbound",
+              "outbound"
+            ],
+            "description": "`inbound` from the customer, `outbound` from the workspace."
+          },
+          "type": {
+            "type": "string",
+            "description": "The message's type, such as `text`, `image`, `audio`, `interactive` or `whatsapp_template`."
+          },
+          "text": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The text or caption. For other types, text that Chatwise makes of the message, such as JSON for a location or contacts. On Messenger, a message without a text has the title and address of what is shared in it, such as a link, also when it has a file. With neither, it has words of Chatwise's such as `Attachment sent in Messenger`. Null for WhatsApp authentication templates, so a one-time code is never returned."
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When the message was sent. ISO 8601, in UTC."
+          },
+          "ingestedAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "When Chatwise stored the message. ISO 8601, in UTC."
+          },
+          "replyToMessageId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The message this one replies to, if any and still visible."
+          },
+          "attachments": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "type": {
+                  "type": "string",
+                  "description": "The attachment's type, such as `image`, `video`, `audio` or `document`."
+                },
+                "mediaId": {
+                  "type": [
+                    "string",
+                    "null"
+                  ],
+                  "description": "The channel's id for the media, when Chatwise has it: usually on Instagram only."
+                }
+              },
+              "required": [
+                "type",
+                "mediaId"
+              ]
+            },
+            "description": "The message's attachments, at most 10. On Website Chat, its picture, if it has one. Empty for WhatsApp authentication templates, and for Messenger messages from before Chatwise kept their attachments, in December 2026."
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pending",
+                  "sent",
+                  "delivered",
+                  "read",
+                  "failed",
+                  "unknown"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where an outbound message has got to, the furthest its receipts took it, in whatever order they came: `pending` until the channel confirms it was sent, then `sent`, `delivered`, `read` or `failed`. `unknown` when Chatwise has no status for it. Channels report different receipts: `delivered` on WhatsApp and Messenger, `read` on WhatsApp, Instagram and Messenger, and `failed` on WhatsApp only; Website Chat reports none. Null for inbound messages."
+          },
+          "statusAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time",
+                "description": "When the message reached its `status`. Null when there is no status, and for inbound messages. ISO 8601, in UTC."
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When the message reached its `status`. Null when there is no status, and for inbound messages. ISO 8601, in UTC."
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "code": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "The channel's error code, such as `131026` on WhatsApp."
+                  },
+                  "title": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the channel calls the error."
+                  },
+                  "details": {
+                    "type": [
+                      "string",
+                      "null"
+                    ],
+                    "description": "What the channel says about it."
+                  }
+                },
+                "required": [
+                  "code",
+                  "title",
+                  "details"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Why a `failed` message wasn't delivered, as the channel reported it, in the same form as the `message.failed` event's `error`. Null unless `status` is `failed`, and when the channel gave no reason."
           }
         },
         "required": [
@@ -15222,12 +16220,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
         "webhook-timestamp": "1794475538",
-        "webhook-signature": "v1,yXCBCE/Ge1ovcBvrtb2k+7uScqFNwIeEzgqa/TTnXDQ=",
+        "webhook-signature": "v1,/FfHT4u36+lPclHIITRbF1myxqVrPFs8wEnEGBoveJM=",
         "X-Chatwise-Event": "message.received",
         "X-Chatwise-Delivery": "wd_3f1c0a9b5d7e42688c1f0e2d4b6a8c90",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W1X3\",\"type\":\"message.received\",\"timestamp\":\"2026-11-12T09:25:36.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W1X3\",\"type\":\"message.received\",\"timestamp\":\"2026-11-12T09:25:36.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[],\"status\":null,\"statusAt\":null,\"error\":null},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"instagramFollowerCount\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     },
     "rotation": {
       "secret": "whsec_ZXhhbXBsZS1zZWNyZXQtZG8tbm90LXVzZS0wMDAwMDA=",
@@ -15236,12 +16234,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
         "webhook-timestamp": "1794475538",
-        "webhook-signature": "v1,yXCBCE/Ge1ovcBvrtb2k+7uScqFNwIeEzgqa/TTnXDQ= v1,YqfQEYBzQqGmyv/5kYmdebpHHTVV6rmYFf9t6aKWxsE=",
+        "webhook-signature": "v1,/FfHT4u36+lPclHIITRbF1myxqVrPFs8wEnEGBoveJM= v1,CV9I7DKoFuuJqAnZO5mgN4IdHgqwZOMLmxiD96Pwzio=",
         "X-Chatwise-Event": "message.received",
         "X-Chatwise-Delivery": "wd_3f1c0a9b5d7e42688c1f0e2d4b6a8c90",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W1X3\",\"type\":\"message.received\",\"timestamp\":\"2026-11-12T09:25:36.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[]},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W1X3\",\"type\":\"message.received\",\"timestamp\":\"2026-11-12T09:25:36.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[],\"status\":null,\"statusAt\":null,\"error\":null},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"instagramFollowerCount\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     }
   }
 }

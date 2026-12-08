@@ -47,6 +47,8 @@ export interface Conversation {
     channelId: string | null;
     /** The customer's phone number, digits only. On WhatsApp, null when WhatsApp doesn't show it. On Website Chat, the number the visitor typed in the chat's form, which can lack a country code; null when they gave none. Null on Instagram and Messenger. */
     phoneNumber: string | null;
+    /** The customer’s Instagram follower count, when known. Null when unavailable or on other channels. */
+    instagramFollowerCount: number | null;
     /** The customer's Instagram username, when known. Null on WhatsApp. */
     instagramUsername: string | null;
     /** The email address a Website Chat visitor typed in the chat's form. Null when they gave none, and on other channels. */
@@ -88,6 +90,60 @@ export interface Message {
     /** The channel's id for the media, when Chatwise has it: usually on Instagram only. */
     mediaId: string | null;
   }[];
+  /** Where an outbound message has got to, the furthest its receipts took it, in whatever order they came: `pending` until the channel confirms it was sent, then `sent`, `delivered`, `read` or `failed`. `unknown` when Chatwise has no status for it. Channels report different receipts: `delivered` on WhatsApp and Messenger, `read` on WhatsApp, Instagram and Messenger, and `failed` on WhatsApp only; Website Chat reports none. Null for inbound messages. */
+  status: Open<'pending' | 'sent' | 'delivered' | 'read' | 'failed' | 'unknown'> | null;
+  /** When the message reached its `status`. Null when there is no status, and for inbound messages. ISO 8601, in UTC. */
+  statusAt: string | null;
+  /** Why a `failed` message wasn't delivered, as the channel reported it, in the same form as the `message.failed` event's `error`. Null unless `status` is `failed`, and when the channel gave no reason. */
+  error: {
+    /** The channel's error code, such as `131026` on WhatsApp. */
+    code: string | null;
+    /** What the channel calls the error. */
+    title: string | null;
+    /** What the channel says about it. */
+    details: string | null;
+  } | null;
+}
+
+export interface WebhookMessage {
+  /** The message's id. */
+  id: string;
+  /** The conversation the message is in. */
+  conversationId: string;
+  /** The channel the message is on. */
+  channel: Open<Channel>;
+  /** `inbound` from the customer, `outbound` from the workspace. */
+  direction: Open<MessageDirection>;
+  /** The message's type, such as `text`, `image`, `audio`, `interactive` or `whatsapp_template`. */
+  type: string;
+  /** The text or caption. For other types, text that Chatwise makes of the message, such as JSON for a location or contacts. On Messenger, a message without a text has the title and address of what is shared in it, such as a link, also when it has a file. With neither, it has words of Chatwise's such as `Attachment sent in Messenger`. Null for WhatsApp authentication templates, so a one-time code is never returned. */
+  text: string | null;
+  /** When the message was sent. ISO 8601, in UTC. */
+  sentAt: string;
+  /** When Chatwise stored the message. ISO 8601, in UTC. */
+  ingestedAt: string;
+  /** The message this one replies to, if any and still visible. */
+  replyToMessageId: string | null;
+  /** The message's attachments, at most 10. On Website Chat, its picture, if it has one. Empty for WhatsApp authentication templates, and for Messenger messages from before Chatwise kept their attachments, in December 2026. */
+  attachments: {
+    /** The attachment's type, such as `image`, `video`, `audio` or `document`. */
+    type: string;
+    /** The channel's id for the media, when Chatwise has it: usually on Instagram only. */
+    mediaId: string | null;
+  }[];
+  /** Where an outbound message has got to, the furthest its receipts took it, in whatever order they came: `pending` until the channel confirms it was sent, then `sent`, `delivered`, `read` or `failed`. `unknown` when Chatwise has no status for it. Channels report different receipts: `delivered` on WhatsApp and Messenger, `read` on WhatsApp, Instagram and Messenger, and `failed` on WhatsApp only; Website Chat reports none. Null for inbound messages. */
+  status?: Open<'pending' | 'sent' | 'delivered' | 'read' | 'failed' | 'unknown'> | null;
+  /** When the message reached its `status`. Null when there is no status, and for inbound messages. ISO 8601, in UTC. */
+  statusAt?: string | null;
+  /** Why a `failed` message wasn't delivered, as the channel reported it, in the same form as the `message.failed` event's `error`. Null unless `status` is `failed`, and when the channel gave no reason. */
+  error?: {
+    /** The channel's error code, such as `131026` on WhatsApp. */
+    code: string | null;
+    /** What the channel calls the error. */
+    title: string | null;
+    /** What the channel says about it. */
+    details: string | null;
+  } | null;
 }
 
 export interface WhatsappTemplate {
@@ -639,6 +695,8 @@ export interface GetConversationCustomerResult {
   name: string | null;
   /** Their Instagram username, when known. */
   username: string | null;
+  /** Their Instagram follower count, when known. Null when unavailable or on other channels. */
+  instagramFollowerCount: number | null;
   /** Their WhatsApp number. Null on other channels. */
   phoneNumber: string | null;
   /** Their id on the channel: the WhatsApp number, or an Instagram, Messenger or Website Chat id. */
@@ -1232,10 +1290,42 @@ export interface WebhookEventTypeInfo {
 
 /** The `data` of `message.received`, `message.sent`, `message.delivered`, `message.read`. */
 export interface MessageEventData {
-  /** The message, as the API returns it. */
-  message: Message;
-  /** Its conversation, as the API returns it. */
-  conversation: Conversation;
+  /** The message, as the API returns it. Its `status` is the one when Chatwise prepared the event, so a `message.sent` event can already say `delivered`, or `unknown` when Chatwise hadn't stored the first status yet; the event's type says what happened. Older events can omit `status`, `statusAt` and `error`. */
+  message: WebhookMessage;
+  /** Its conversation, as the API returns it. Older events can omit the follower count. */
+  conversation: {
+    /** The conversation's id. */
+    id: string;
+    /** The channel the conversation is on. */
+    channel: Open<Channel>;
+    /** The account the conversation is on: a WhatsApp number, an Instagram account, a Messenger Page or a Website Chat site. The same id as `data.account.id` in webhook events and `accountIds` of an endpoint. Null for a few conversations from before accounts had ids. */
+    accountId: string | null;
+    /** Whether the conversation is open or resolved in the inbox. */
+    status: Open<ConversationStatus>;
+    /** The customer. */
+    participant: {
+      /** The customer's name. A placeholder, or on Website Chat their email, when Chatwise doesn't know it. */
+      name: string | null;
+      /** The customer's id on the channel: the WhatsApp number, or an Instagram or Messenger id. Null on Website Chat. */
+      channelId: string | null;
+      /** The customer's phone number, digits only. On WhatsApp, null when WhatsApp doesn't show it. On Website Chat, the number the visitor typed in the chat's form, which can lack a country code; null when they gave none. Null on Instagram and Messenger. */
+      phoneNumber: string | null;
+      /** The customer’s Instagram follower count, when known. Null when unavailable or on other channels. */
+      instagramFollowerCount?: number | null;
+      /** The customer's Instagram username, when known. Null on WhatsApp. */
+      instagramUsername: string | null;
+      /** The email address a Website Chat visitor typed in the chat's form. Null when they gave none, and on other channels. */
+      email: string | null;
+    };
+    /** When the conversation was created in Chatwise. ISO 8601, in UTC. */
+    createdAt: string;
+    /** When the latest message was sent. Null before the first one. ISO 8601, in UTC. */
+    lastMessageAt: string | null;
+    /** Whether the AI is paused on the conversation: by a teammate, by an AI agent the workspace set up in Chatwise when it handed the conversation over, or through the API or MCP. Only those AI agents obey it. Nothing in the API or MCP is refused because of it; it is for your program to weigh, for example to leave alone a conversation a teammate took over. Missing from webhook events prepared before Chatwise added it, in December 2026, also when they are retried or redelivered. */
+    aiPaused: boolean;
+    /** When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC. */
+    aiPausedUntil: string | null;
+  };
   /** The account the conversation is on, such as a WhatsApp number or an Instagram account. */
   account: {
     /** The account's id. The same as in `accountIds`. */
@@ -1247,10 +1337,42 @@ export interface MessageEventData {
 
 /** The `data` of `message.failed`. */
 export interface MessageFailedEventData {
-  /** The message, as the API returns it. */
-  message: Message;
-  /** Its conversation, as the API returns it. */
-  conversation: Conversation;
+  /** The message, as the API returns it. Its `status` is the one when Chatwise prepared the event, so a `message.sent` event can already say `delivered`, or `unknown` when Chatwise hadn't stored the first status yet; the event's type says what happened. Older events can omit `status`, `statusAt` and `error`. */
+  message: WebhookMessage;
+  /** Its conversation, as the API returns it. Older events can omit the follower count. */
+  conversation: {
+    /** The conversation's id. */
+    id: string;
+    /** The channel the conversation is on. */
+    channel: Open<Channel>;
+    /** The account the conversation is on: a WhatsApp number, an Instagram account, a Messenger Page or a Website Chat site. The same id as `data.account.id` in webhook events and `accountIds` of an endpoint. Null for a few conversations from before accounts had ids. */
+    accountId: string | null;
+    /** Whether the conversation is open or resolved in the inbox. */
+    status: Open<ConversationStatus>;
+    /** The customer. */
+    participant: {
+      /** The customer's name. A placeholder, or on Website Chat their email, when Chatwise doesn't know it. */
+      name: string | null;
+      /** The customer's id on the channel: the WhatsApp number, or an Instagram or Messenger id. Null on Website Chat. */
+      channelId: string | null;
+      /** The customer's phone number, digits only. On WhatsApp, null when WhatsApp doesn't show it. On Website Chat, the number the visitor typed in the chat's form, which can lack a country code; null when they gave none. Null on Instagram and Messenger. */
+      phoneNumber: string | null;
+      /** The customer’s Instagram follower count, when known. Null when unavailable or on other channels. */
+      instagramFollowerCount?: number | null;
+      /** The customer's Instagram username, when known. Null on WhatsApp. */
+      instagramUsername: string | null;
+      /** The email address a Website Chat visitor typed in the chat's form. Null when they gave none, and on other channels. */
+      email: string | null;
+    };
+    /** When the conversation was created in Chatwise. ISO 8601, in UTC. */
+    createdAt: string;
+    /** When the latest message was sent. Null before the first one. ISO 8601, in UTC. */
+    lastMessageAt: string | null;
+    /** Whether the AI is paused on the conversation: by a teammate, by an AI agent the workspace set up in Chatwise when it handed the conversation over, or through the API or MCP. Only those AI agents obey it. Nothing in the API or MCP is refused because of it; it is for your program to weigh, for example to leave alone a conversation a teammate took over. Missing from webhook events prepared before Chatwise added it, in December 2026, also when they are retried or redelivered. */
+    aiPaused: boolean;
+    /** When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC. */
+    aiPausedUntil: string | null;
+  };
   /** The account the conversation is on, such as a WhatsApp number or an Instagram account. */
   account: {
     /** The account's id. The same as in `accountIds`. */
