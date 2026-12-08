@@ -100,6 +100,7 @@ export type {
   WebhookEndpointWithSecret,
   WebhookEventType,
   WebhookEventTypeInfo,
+  WebhookMessage,
   WebhookTestEvent,
   WebhookTestEventData,
   WhatsappTemplate,
