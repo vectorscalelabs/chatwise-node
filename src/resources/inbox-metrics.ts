@@ -16,7 +16,7 @@ export class InboxMetrics {
    * had. With `groupBy`, also by their category, assignee or channel now, at most 100 groups: `groupsTruncated` says
    * when there were more.
    *
-   * Scope: `conversations:read`.
+   * Scope: `inbox:read`.
    */
   async get(params: GetInboxMetricsParams, options?: RequestOptions): Promise<GetInboxMetricsResult> {
     const { data } = await this.#request({ method: 'GET', path: '/v1/inbox-metrics', query: params }, options);

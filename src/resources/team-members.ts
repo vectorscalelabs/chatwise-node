@@ -14,7 +14,7 @@ export class TeamMembers {
    * Lists the workspace's members who accepted their invitation and can be assigned conversations. Pass a member's `id`
    * as `assigneeId` to `conversations.assign`. There are at most 100, so there are no pages.
    *
-   * Scope: `conversations:read`.
+   * Scope: `inbox:read`.
    */
   async list(options?: RequestOptions): Promise<TeamMember[]> {
     const { data } = await this.#request({ method: 'GET', path: '/v1/team-members' }, options);

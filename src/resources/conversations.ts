@@ -34,7 +34,7 @@ export class Conversations {
    * Lists conversations, or finds them by customer. The latest activity comes first. One that gets a
    * message while you read the pages moves to the top, so you can miss it.
    *
-   * Scope: `conversations:read`.
+   * Scope: `inbox:read`.
    */
   list(params: ListConversationsParams = {}, options?: RequestOptions): PagePromise<Conversation> {
     return list(this.#request, () => '/v1/conversations', params, options);
@@ -44,7 +44,7 @@ export class Conversations {
    * Reads one conversation: its channel, status and customer, and whether the AI is paused on it
    * (`aiPaused`, `aiPausedUntil`).
    *
-   * Scope: `conversations:read`.
+   * Scope: `inbox:read`.
    */
   async get(conversationId: string, options?: RequestOptions): Promise<Conversation> {
     const { data } = await this.#request({ method: 'GET', path: path`/v1/conversations/${conversationId}` }, options);
@@ -55,7 +55,7 @@ export class Conversations {
    * Reads a conversation's customer, with the conversation's category, who it is assigned to, and when the customer
    * last wrote. A customer who writes on two channels, or to two numbers, has a conversation on each.
    *
-   * Scope: `conversations:read`.
+   * Scope: `inbox:read`.
    */
   async getCustomer(conversationId: string, options?: RequestOptions): Promise<GetConversationCustomerResult> {
     const { data } = await this.#request({ method: 'GET', path: path`/v1/conversations/${conversationId}/customer` }, options);
@@ -75,7 +75,7 @@ export class Conversations {
    * `PermissionDeniedError` with the code `CHANGE_NOT_PERMITTED`. It is retried only after a 429: after anything but a
    * 4xx it may have been changed.
    *
-   * Scope: `conversations:write`.
+   * Scope: `inbox:write`.
    */
   async setStatus(conversationId: string, params: SetConversationStatusParams, options?: RequestOptions): Promise<SetConversationStatusResult> {
     const { data } = await this.#request({ method: 'PUT', path: path`/v1/conversations/${conversationId}/status`, body: params }, options);
@@ -90,7 +90,7 @@ export class Conversations {
    * It is done for the person who created the key, who must be an admin or owner of the workspace, or it throws a
    * `PermissionDeniedError` with the code `CHANGE_NOT_PERMITTED`. It is retried only after a 429.
    *
-   * Scope: `conversations:write`.
+   * Scope: `inbox:write`.
    */
   async assign(conversationId: string, params: AssignConversationParams, options?: RequestOptions): Promise<AssignConversationResult> {
     const { data } = await this.#request({ method: 'PUT', path: path`/v1/conversations/${conversationId}/assignee`, body: params }, options);
@@ -105,7 +105,7 @@ export class Conversations {
    * The key's creator must be an admin or owner of the workspace, or it throws a `PermissionDeniedError` with the code
    * `CHANGE_NOT_PERMITTED`. It is retried only after a 429.
    *
-   * Scope: `conversations:write`.
+   * Scope: `inbox:write`.
    */
   async markRead(conversationId: string, params: MarkConversationReadParams = {}, options?: RequestOptions): Promise<MarkConversationReadResult> {
     // The route takes a body, also an empty one.
@@ -118,7 +118,7 @@ export class Conversations {
    * an order number or what was agreed. MCP clients read and write the same text. Chatwise doesn't write it, and it
    * isn't Chatwise's own summary. `text` is null when there is none.
    *
-   * Scope: `conversations:read`.
+   * Scope: `inbox:read`.
    */
   async getContext(conversationId: string, options?: RequestOptions): Promise<GetConversationContextResult> {
     const { data } = await this.#request({ method: 'GET', path: path`/v1/conversations/${conversationId}/context` }, options);
@@ -135,7 +135,7 @@ export class Conversations {
    * for the person who created the key, who must be an admin or owner of the workspace, or it throws a
    * `PermissionDeniedError` with the code `CHANGE_NOT_PERMITTED`. It is retried only after a 429.
    *
-   * Scope: `conversations:write`.
+   * Scope: `inbox:write`.
    */
   async updateContext(
     conversationId: string, params: UpdateConversationContextParams, options?: RequestOptions,
@@ -154,7 +154,7 @@ export class Conversations {
    * code `AI_PAUSE_NOT_PERMITTED`. The answer is the pause, not the conversation. It is retried only after a 429:
    * after anything but a 4xx it may have been paused.
    *
-   * Scope: `messages:reply`.
+   * Scope: `inbox:write`.
    */
   async pauseAi(conversationId: string, params: PauseConversationAiParams, options?: RequestOptions): Promise<PauseConversationAiResult> {
     const { data } = await this.#request({ method: 'PUT', path: path`/v1/conversations/${conversationId}/ai-pause`, body: params }, options);
@@ -168,7 +168,7 @@ export class Conversations {
    * The key's creator must be an admin or owner of the workspace, or it throws a `PermissionDeniedError` with the
    * code `AI_PAUSE_NOT_PERMITTED`. The answer is the pause, now off. It is retried only after a 429.
    *
-   * Scope: `messages:reply`.
+   * Scope: `inbox:write`.
    */
   async resumeAi(conversationId: string, options?: RequestOptions): Promise<ResumeConversationAiResult> {
     const { data } = await this.#request({ method: 'DELETE', path: path`/v1/conversations/${conversationId}/ai-pause` }, options);

@@ -721,6 +721,17 @@ export interface GetConversationCustomerResult {
   lastMessageAt: string | null;
   /** When the customer last wrote. Null if they haven't. ISO 8601, in UTC. */
   lastCustomerMessageAt: string | null;
+  /** What Chatwise recorded about sending them WhatsApp marketing messages. Chatwise's Broadcasts and Flows leave out marketing templates to someone opted out or tagged. The template routes don't check it: honoring opt-outs is your responsibility. */
+  whatsappMarketing: {
+    /** Their recorded choice about WhatsApp marketing messages. Null when nothing is recorded. */
+    status: Open<'opted_in' | 'opted_out'> | null;
+    /** Where the choice came from: `whatsapp_stopped` (WhatsApp refused a marketing message to them with error `131050`), `whatsapp_preferences` (they turned marketing messages off or on in WhatsApp), `whatsapp_stop_button` (they tapped the stop button of a broadcast's template) or `broadcast_confirmed` (an admin confirmed their opt-in when sending a broadcast). Null when nothing is recorded. */
+    source: string | null;
+    /** When it was recorded. Null when nothing is recorded. ISO 8601, in UTC. */
+    recordedAt: string | null;
+    /** Whether the workspace tagged them "Not for WhatsApp marketing". */
+    notForMarketing: boolean;
+  };
 }
 
 /** The body of "React to a WhatsApp message". */
@@ -1177,7 +1188,7 @@ export interface CreateWebhookEndpointParams {
   name: string;
   /** Where to send events: a public `https://` URL on port 443, without a username, password or `#fragment`. Spaces around it are ignored. */
   url: string;
-  /** The events to receive. `message.*` events also need the `messages:read` scope. */
+  /** The events to receive. */
   events: WebhookEventType[];
   /** Only send events for these accounts. Leave out, or send an empty list, for every account. */
   accountIds?: string[] | undefined;
@@ -1228,7 +1239,7 @@ export interface UpdateWebhookEndpointParams {
   name?: string | undefined;
   /** Where to send events: a public `https://` URL on port 443, without a username, password or `#fragment`. Spaces around it are ignored. */
   url?: string | undefined;
-  /** The events to receive. `message.*` events also need the `messages:read` scope. */
+  /** The events to receive. */
   events?: WebhookEventType[] | undefined;
   /** The accounts to send events for, instead of the ones it has. An empty list means every account. Leave out to keep them. */
   accountIds?: string[] | undefined;

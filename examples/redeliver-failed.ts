@@ -1,5 +1,5 @@
 // Sends an endpoint's failed deliveries again, after you fixed what made them fail.
-// Scopes: webhooks:read, webhooks:write and messages:read.
+// Scopes: webhooks:read and webhooks:write.
 import { BadRequestError, Chatwise } from '@chatwise/node';
 
 const chatwise = new Chatwise();

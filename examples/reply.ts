@@ -1,6 +1,6 @@
 // Answers a customer's message with a text and a file. It is sent also while the AI is paused on the conversation
 // or a teammate has it: to leave those alone, read the conversation's aiPaused first.
-// Scope: messages:reply.
+// Scope: inbox:write.
 import { APIError, Chatwise, ConnectionError, type SendReplyParams } from '@chatwise/node';
 
 const chatwise = new Chatwise();

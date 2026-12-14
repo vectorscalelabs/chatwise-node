@@ -31,7 +31,7 @@ export class WebhookEndpoints {
   /**
    * Creates an endpoint. Store `signingSecret` right away: it is returned only here.
    *
-   * Scope: `webhooks:write`, and `messages:read` to subscribe to `message.*` events.
+   * Scope: `webhooks:write`.
    */
   async create(params: CreateWebhookEndpointParams, options?: RequestOptions): Promise<WebhookEndpointWithSecret> {
     const { data } = await this.#request({ method: 'POST', path: '/v1/webhook-endpoints', body: params }, options);
@@ -54,7 +54,7 @@ export class WebhookEndpoints {
    * the endpoint's failures and any wait (`health.backoffUntil`), and so does a new `url`, which also
    * receives the deliveries that were already waiting.
    *
-   * Scope: `webhooks:write`, and `messages:read` if the endpoint has `message.*` events before or after the change.
+   * Scope: `webhooks:write`.
    */
   async update(endpointId: string, params: UpdateWebhookEndpointParams, options?: RequestOptions): Promise<WebhookEndpoint> {
     const { data } = await this.#request({ method: 'PATCH', path: path`/v1/webhook-endpoints/${endpointId}`, body: params }, options);
@@ -87,7 +87,7 @@ export class WebhookEndpoints {
    * Replaces the signing secret. Store it right away: it is returned only here. For 24 hours deliveries
    * are signed with the previous secret too.
    *
-   * Scope: `webhooks:write`, and `messages:read` if the endpoint has `message.*` events.
+   * Scope: `webhooks:write`.
    */
   async rotateSecret(endpointId: string, options?: RequestOptions): Promise<RotateWebhookSecretResult> {
     const { data } = await this.#request({ method: 'POST', path: path`/v1/webhook-endpoints/${endpointId}/rotate-secret` }, options);

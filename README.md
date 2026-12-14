@@ -16,7 +16,7 @@ It needs Node.js 20 or later. Use it on a server only: anyone who has your API k
 
 ## Quick start
 
-Create an API key in the dashboard under **Settings → Developer → API Keys**, with the **Read conversations** permission, and set it as `CHATWISE_API_KEY`.
+Create an API key in the dashboard under **Settings → Developer → API Keys**, with read access to **Inbox & messages** (or **All features**), and set it as `CHATWISE_API_KEY`.
 
 ```ts
 import { Chatwise } from '@chatwise/node';
@@ -178,7 +178,7 @@ A link works for five minutes, until `urlExpiresAt`. Don't store it: list the fi
 
 ## Resolve, assign and mark read
 
-These change a conversation as a teammate does in the inbox. They need the `conversations:write` scope (**Manage conversations**), and are done for the person who created the API key, who must be an admin or owner of the workspace: otherwise they throw a `PermissionDeniedError` with the code `CHANGE_NOT_PERMITTED`, and nothing changed.
+These change a conversation as a teammate does in the inbox. They need the `inbox:write` scope (**Inbox & messages**, read and write), and are done for the person who created the API key, who must be an admin or owner of the workspace: otherwise they throw a `PermissionDeniedError` with the code `CHANGE_NOT_PERMITTED`, and nothing changed.
 
 Resolve a conversation, unless the customer wrote again since the latest message you read:
 
@@ -226,7 +226,7 @@ console.log(unreadCount, customerReadReceipt);
 
 The member is told, as when a teammate assigns a conversation. On WhatsApp, marking it read sends the customer a read receipt, unless the workspace turned them off: `customerReadReceipt` says what happened.
 
-The customer, with the conversation's category and assignee, and the workspace's categories, with `conversations:read`:
+The customer, with the conversation's category and assignee, and the workspace's categories, with `inbox:read`:
 
 ```ts
 import { Chatwise } from '@chatwise/node';
@@ -239,9 +239,22 @@ console.log(customer.name, customer.channel, customer.category?.name ?? 'No cate
 for (const { id, name, origin } of await chatwise.categories.list()) console.log(id, name, origin);
 ```
 
+`customer.whatsappMarketing` is what Chatwise recorded about sending them WhatsApp marketing messages: `status` (`opted_in`, `opted_out`, or null when nothing is recorded), where it came from (`source`), when (`recordedAt`), and `notForMarketing`, true when the workspace tagged them "Not for WhatsApp marketing". `whatsappTemplates.send` and `messages.send` don't check it: having a customer's consent to marketing messages, and honoring their opt-outs, is yours to do ([Consent and opt-outs](https://chatwise.so/docs/authentication#consent-and-opt-outs-are-yours-to-honor)). Before sending a `MARKETING` template, check it:
+
+```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
+const { whatsappMarketing } = await chatwise.conversations.getCustomer('1234');
+if (whatsappMarketing.status === 'opted_out' || whatsappMarketing.notForMarketing) {
+  console.log('Not sending a marketing template: they opted out or are tagged not for marketing.');
+}
+```
+
 ### Shared context
 
-A conversation can have up to 16,000 characters of notes that programs and AI clients share, such as an order number or what was agreed. MCP clients read and write the same text. Chatwise doesn't write it. Reading it needs `conversations:read`, and changing it `conversations:write`:
+A conversation can have up to 16,000 characters of notes that programs and AI clients share, such as an order number or what was agreed. MCP clients read and write the same text. Chatwise doesn't write it. Reading it needs `inbox:read`, and changing it `inbox:write`:
 
 ```ts
 import { Chatwise, ConflictError } from '@chatwise/node';
@@ -303,7 +316,7 @@ const { aiPaused } = await chatwise.conversations.resumeAi('1234');
 console.log(`Paused: ${aiPaused}`);
 ```
 
-`minutes` is from 15 to 43,200, which is 30 days. A pause replaces the one the conversation has, also a teammate's, and repeating it starts it again from now. Resuming a conversation that isn't paused changes nothing, and neither changes who the conversation is assigned to. Both are done for the person who created the API key, who must be an admin or owner of the workspace: otherwise they throw a `PermissionDeniedError` with the code `AI_PAUSE_NOT_PERMITTED`, and nothing changed. They answer with the pause, not the conversation, which needs `conversations:read`.
+`minutes` is from 15 to 43,200, which is 30 days. A pause replaces the one the conversation has, also a teammate's, and repeating it starts it again from now. Resuming a conversation that isn't paused changes nothing, and neither changes who the conversation is assigned to. Both are done for the person who created the API key, who must be an admin or owner of the workspace: otherwise they throw a `PermissionDeniedError` with the code `AI_PAUSE_NOT_PERMITTED`, and nothing changed. They answer with the pause, not the conversation, which needs `inbox:read`.
 
 **Only Chatwise's own AI agents obey the pause.** Nothing in the API is refused because of it, and `messages.reply` still sends. Every conversation has it, as `aiPaused`, and `aiPausedUntil`, which is null while it lasts until someone resumes it. So your own program can decide too, for example to leave alone a conversation a teammate took over:
 
@@ -734,47 +747,47 @@ console.log(page.data.length);
 
 ## Methods and scopes
 
-A key can do only what its scopes allow, and no scope includes another.
+A key can do only what its scopes allow. There are five areas, each with a read and a write scope: `inbox` (conversations and messages), `templates`, `webhooks`, `automations` and `mcp`. In the dashboard, **All features** gives a key all of them. Keys made with the older names (`conversations:read`, `messages:read`, `messages:send`, `messages:reply`, `conversations:write`) keep working as `inbox:read` and `inbox:write`.
 
 | Method | Scopes |
 | --- | --- |
-| `conversations.list(params?)` | `conversations:read` |
-| `conversations.get(conversationId)` | `conversations:read` |
-| `conversations.pauseAi(conversationId, { minutes })` | `messages:reply` |
-| `conversations.resumeAi(conversationId)` | `messages:reply` |
-| `conversations.getCustomer(conversationId)` | `conversations:read` |
-| `conversations.setStatus(conversationId, { status })` | `conversations:write` |
-| `conversations.assign(conversationId, { assigneeId })` | `conversations:write` |
-| `conversations.markRead(conversationId, params?)` | `conversations:write` |
-| `conversations.getContext(conversationId)` | `conversations:read` |
-| `conversations.updateContext(conversationId, { text, expectedRevision })` | `conversations:write` |
-| `messages.list(params?)` | `messages:read` |
-| `messages.listInConversation(conversationId, params?)` | `messages:read` |
-| `messages.get(conversationId, messageId)` | `messages:read` |
-| `messages.listFiles(conversationId, messageId)` | `messages:read` |
-| `messages.reply(conversationId, params, { idempotencyKey })` | `messages:reply` |
-| `messages.react(conversationId, messageId, { emoji }, { idempotencyKey })` | `messages:reply` |
-| `messages.send(params)` | `messages:send` |
-| `categories.list()` | `conversations:read` |
-| `teamMembers.list()` | `conversations:read` |
-| `inboxMetrics.get(params)` | `conversations:read` |
+| `conversations.list(params?)` | `inbox:read` |
+| `conversations.get(conversationId)` | `inbox:read` |
+| `conversations.pauseAi(conversationId, { minutes })` | `inbox:write` |
+| `conversations.resumeAi(conversationId)` | `inbox:write` |
+| `conversations.getCustomer(conversationId)` | `inbox:read` |
+| `conversations.setStatus(conversationId, { status })` | `inbox:write` |
+| `conversations.assign(conversationId, { assigneeId })` | `inbox:write` |
+| `conversations.markRead(conversationId, params?)` | `inbox:write` |
+| `conversations.getContext(conversationId)` | `inbox:read` |
+| `conversations.updateContext(conversationId, { text, expectedRevision })` | `inbox:write` |
+| `messages.list(params?)` | `inbox:read` |
+| `messages.listInConversation(conversationId, params?)` | `inbox:read` |
+| `messages.get(conversationId, messageId)` | `inbox:read` |
+| `messages.listFiles(conversationId, messageId)` | `inbox:read` |
+| `messages.reply(conversationId, params, { idempotencyKey })` | `inbox:write` |
+| `messages.react(conversationId, messageId, { emoji }, { idempotencyKey })` | `inbox:write` |
+| `messages.send(params)` | `inbox:write` |
+| `categories.list()` | `inbox:read` |
+| `teamMembers.list()` | `inbox:read` |
+| `inboxMetrics.get(params)` | `inbox:read` |
 | `whatsappTemplates.list(params?)` | `templates:read` |
 | `whatsappTemplates.get(templateId)` | `templates:read` |
 | `whatsappTemplates.create(params, { idempotencyKey }?)` | `templates:write` |
-| `whatsappTemplates.send(params)` | `messages:send` |
+| `whatsappTemplates.send(params)` | `inbox:write` |
 | `automations.listInstagramPosts(params?)` | `automations:read` |
 | `automations.getCommentToDm(params?)` | `automations:read` |
 | `automations.saveCommentToDm(params)` | `automations:write` |
 | `webhookEndpoints.list()` | `webhooks:read` |
-| `webhookEndpoints.create(params)` | `webhooks:write`, and `messages:read` to subscribe to `message.*` events |
+| `webhookEndpoints.create(params)` | `webhooks:write` |
 | `webhookEndpoints.get(endpointId)` | `webhooks:read` |
-| `webhookEndpoints.update(endpointId, params)` | `webhooks:write`, and `messages:read` if it has `message.*` events before or after the change |
+| `webhookEndpoints.update(endpointId, params)` | `webhooks:write` |
 | `webhookEndpoints.delete(endpointId)` | `webhooks:write` |
 | `webhookEndpoints.test(endpointId)` | `webhooks:write` |
-| `webhookEndpoints.rotateSecret(endpointId)` | `webhooks:write`, and `messages:read` if it has `message.*` events |
+| `webhookEndpoints.rotateSecret(endpointId)` | `webhooks:write` |
 | `webhookDeliveries.list(endpointId, params?)` | `webhooks:read` |
-| `webhookDeliveries.get(deliveryId)` | `webhooks:read`, and `messages:read` if it is for a `message.*` event |
-| `webhookDeliveries.redeliver(deliveryId)` | `webhooks:write`, and `messages:read` if it is for a `message.*` event |
+| `webhookDeliveries.get(deliveryId)` | `webhooks:read` |
+| `webhookDeliveries.redeliver(deliveryId)` | `webhooks:write` |
 | `webhookEventTypes.list()` | `webhooks:read` |
 
 Every method takes `{ signal, timeoutMs, maxRetries }` as its last argument. Lists with pages return a page when awaited, and their items when iterated over. `categories.list()`, `teamMembers.list()`, `webhookEndpoints.list()` and `webhookEventTypes.list()` are short, and return an array. `automations.listInstagramPosts()` returns one page of posts and the number of the next one.

@@ -1,5 +1,5 @@
 // Downloads the files of a message, such as one a message.received event is about.
-// Scope: messages:read.
+// Scope: inbox:read.
 import { setTimeout as wait } from 'node:timers/promises';
 import { Chatwise, type Message, type MessageFile } from '@chatwise/node';
 

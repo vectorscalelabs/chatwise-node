@@ -24,7 +24,7 @@ export class WebhookDeliveries {
    * Reads one delivery, with the payload it sends and its attempts, oldest first. Each redelivery starts a new
    * run of attempts, numbered from 1 again, and `run` says which run an attempt belongs to.
    *
-   * Scope: `webhooks:read`, and `messages:read` if it is for a `message.*` event.
+   * Scope: `webhooks:read`.
    */
   async get(deliveryId: string, options?: RequestOptions): Promise<WebhookDeliveryDetails> {
     const { data } = await this.#request({ method: 'GET', path: path`/v1/webhook-deliveries/${deliveryId}` }, options);
@@ -37,7 +37,7 @@ export class WebhookDeliveries {
    * endpoint again, the wait ends. A `BadRequestError` says that it can't be sent again: its message was
    * unsent, deleted or hidden, or its comment hidden or no longer stored.
    *
-   * Scope: `webhooks:write`, and `messages:read` if it is for a `message.*` event.
+   * Scope: `webhooks:write`.
    */
   async redeliver(deliveryId: string, options?: RequestOptions): Promise<WebhookDeliveryDetails> {
     const { data } = await this.#request({ method: 'POST', path: path`/v1/webhook-deliveries/${deliveryId}/redeliver` }, options);
