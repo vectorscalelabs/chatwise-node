@@ -1,5 +1,5 @@
 // Finds an approved template by its name and sends it.
-// Scopes: templates:read and messages:send.
+// Scopes: templates:read and inbox:write.
 import { APIError, Chatwise } from '@chatwise/node';
 
 const chatwise = new Chatwise();

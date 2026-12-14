@@ -1,5 +1,5 @@
 // Creates a webhook endpoint and sends it a test event.
-// Scopes: webhooks:write and messages:read.
+// Scope: webhooks:write.
 import { Chatwise } from '@chatwise/node';
 
 const chatwise = new Chatwise();

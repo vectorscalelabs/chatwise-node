@@ -14,7 +14,7 @@ export class Categories {
    * Lists the workspace's active categories: those members made (`origin` is `manual`), and those Chatwise suggested
    * and a member accepted (`ai`). There are at most 100, so there are no pages.
    *
-   * Scope: `conversations:read`.
+   * Scope: `inbox:read`.
    */
   async list(options?: RequestOptions): Promise<Category[]> {
     const { data } = await this.#request({ method: 'GET', path: '/v1/categories' }, options);

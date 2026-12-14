@@ -1,5 +1,5 @@
 // The latest open conversations, with the last messages of each.
-// Scopes: conversations:read and messages:read.
+// Scope: inbox:read.
 import { Chatwise } from '@chatwise/node';
 
 const chatwise = new Chatwise();

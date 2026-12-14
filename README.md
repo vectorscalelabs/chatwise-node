@@ -242,6 +242,10 @@ for (const { id, name, origin } of await chatwise.categories.list()) console.log
 `customer.whatsappMarketing` is what Chatwise recorded about sending them WhatsApp marketing messages: `status` (`opted_in`, `opted_out`, or null when nothing is recorded), where it came from (`source`), when (`recordedAt`), and `notForMarketing`, true when the workspace tagged them "Not for WhatsApp marketing". `whatsappTemplates.send` and `messages.send` don't check it: having a customer's consent to marketing messages, and honoring their opt-outs, is yours to do ([Consent and opt-outs](https://chatwise.so/docs/authentication#consent-and-opt-outs-are-yours-to-honor)). Before sending a `MARKETING` template, check it:
 
 ```ts
+import { Chatwise } from '@chatwise/node';
+
+const chatwise = new Chatwise();
+
 const { whatsappMarketing } = await chatwise.conversations.getCustomer('1234');
 if (whatsappMarketing.status === 'opted_out' || whatsappMarketing.notForMarketing) {
   console.log('Not sending a marketing template: they opted out or are tagged not for marketing.');

@@ -1,5 +1,5 @@
 // Copies the messages Chatwise stored since a time, imported history included. Run it on a schedule.
-// Scope: messages:read.
+// Scope: inbox:read.
 import { Chatwise, type Message } from '@chatwise/node';
 
 const chatwise = new Chatwise();

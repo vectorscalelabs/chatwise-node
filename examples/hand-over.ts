@@ -1,6 +1,6 @@
 // Hands a conversation to a person: pauses the AI agents the workspace set up in Chatwise on it for two hours,
 // unless someone did already. With --resume, they answer again.
-// Scopes: conversations:read and messages:reply. The key's creator must be an admin or owner of the workspace.
+// Scopes: inbox:read and inbox:write. The key's creator must be an admin or owner of the workspace.
 import { Chatwise, PermissionDeniedError } from '@chatwise/node';
 
 const chatwise = new Chatwise();

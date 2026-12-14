@@ -80,7 +80,7 @@ export class WhatsappTemplates {
    * (a timeout, a connection error, an abort, a 5xx) it may have been sent, even if the conversation
    * doesn't show it, so check before you send again.
    *
-   * Scope: `messages:send`.
+   * Scope: `inbox:write`.
    */
   async send(params: SendWhatsappTemplateParams, options?: RequestOptions): Promise<SendWhatsappTemplateResult> {
     const { data } = await this.#request({ method: 'POST', path: '/v1/template/whatsapp', body: params }, options);

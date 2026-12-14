@@ -92,7 +92,7 @@ export class Messages {
   /**
    * Lists messages across the workspace, or searches their text. Deleted and hidden messages are left out.
    *
-   * Scope: `messages:read`.
+   * Scope: `inbox:read`.
    */
   list(params: ListMessagesParams = {}, options?: RequestOptions): PagePromise<Message> {
     return list(this.#request, () => '/v1/messages', params, options);
@@ -101,7 +101,7 @@ export class Messages {
   /**
    * Lists one conversation's messages. Deleted and hidden messages are left out.
    *
-   * Scope: `messages:read`.
+   * Scope: `inbox:read`.
    */
   listInConversation(conversationId: string, params: ListConversationMessagesParams = {}, options?: RequestOptions): PagePromise<Message> {
     return list(this.#request, () => path`/v1/conversations/${conversationId}/messages`, params, options);
@@ -110,7 +110,7 @@ export class Messages {
   /**
    * Reads one message. A deleted or hidden message is not found.
    *
-   * Scope: `messages:read`.
+   * Scope: `inbox:read`.
    */
   async get(conversationId: string, messageId: string, options?: RequestOptions): Promise<Message> {
     const { data } = await this.#request(
@@ -126,7 +126,7 @@ export class Messages {
    * arrives, and a story that a message replies to or mentions the account in isn't listed until it is
    * copied. On Website Chat a message has at most one file, its picture, which is always `available`.
    *
-   * Scope: `messages:read`.
+   * Scope: `inbox:read`.
    */
   async listFiles(conversationId: string, messageId: string, options?: RequestOptions): Promise<MessageFile[]> {
     const { data } = await this.#request(
@@ -155,7 +155,7 @@ export class Messages {
    * that nothing was sent, and with a file no error does while that one is still running. So don't go on with
    * another `idempotencyKey` or API key.
    *
-   * Scope: `messages:reply`.
+   * Scope: `inbox:write`.
    */
   async reply(conversationId: string, params: SendReplyParams, options: SendReplyOptions): Promise<SendReplyResult> {
     const { idempotencyKey, mediaTimeoutMs, ...rest } = options ?? {};
@@ -183,7 +183,7 @@ export class Messages {
    * It is sent for the person who created the key, who must be an admin or owner of the workspace, or it throws a
    * `PermissionDeniedError` with the code `SEND_NOT_PERMITTED`. Reactions count toward the limits of replies.
    *
-   * Scope: `messages:reply`.
+   * Scope: `inbox:write`.
    */
   async react(conversationId: string, messageId: string, params: ReactToMessageParams, options: ReactToMessageOptions): Promise<ReactToMessageResult> {
     const { idempotencyKey, ...rest } = options ?? {};
@@ -211,7 +211,7 @@ export class Messages {
    * (a timeout, a connection error, an abort, a 5xx) it may have been sent, even if the conversation
    * doesn't show it, so check before you send again.
    *
-   * Scope: `messages:send`.
+   * Scope: `inbox:write`.
    */
   async send(params: SendMessageParams, options?: RequestOptions): Promise<SendMessageResult> {
     const channel: string = params?.channel ?? 'WHATSAPP';
