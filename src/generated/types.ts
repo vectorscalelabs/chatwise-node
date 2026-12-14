@@ -1177,7 +1177,7 @@ export interface CreateWebhookEndpointParams {
   name: string;
   /** Where to send events: a public `https://` URL on port 443, without a username, password or `#fragment`. Spaces around it are ignored. */
   url: string;
-  /** The events to receive. `message.*` events also need the `messages:read` scope. */
+  /** The events to receive. */
   events: WebhookEventType[];
   /** Only send events for these accounts. Leave out, or send an empty list, for every account. */
   accountIds?: string[] | undefined;
@@ -1228,7 +1228,7 @@ export interface UpdateWebhookEndpointParams {
   name?: string | undefined;
   /** Where to send events: a public `https://` URL on port 443, without a username, password or `#fragment`. Spaces around it are ignored. */
   url?: string | undefined;
-  /** The events to receive. `message.*` events also need the `messages:read` scope. */
+  /** The events to receive. */
   events?: WebhookEventType[] | undefined;
   /** The accounts to send events for, instead of the ones it has. An empty list means every account. Leave out to keep them. */
   accountIds?: string[] | undefined;

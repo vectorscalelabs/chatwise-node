@@ -55,12 +55,12 @@
         "security": [
           {
             "apiKey": [
-              "conversations:read"
+              "inbox:read"
             ]
           }
         ],
         "x-required-scopes": [
-          "conversations:read"
+          "inbox:read"
         ],
         "parameters": [
           {
@@ -282,7 +282,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: conversations:read"
+                      "message": "API key does not have the required scope: inbox:read"
                     }
                   }
                 }
@@ -342,12 +342,12 @@
         "security": [
           {
             "apiKey": [
-              "conversations:read"
+              "inbox:read"
             ]
           }
         ],
         "x-required-scopes": [
-          "conversations:read"
+          "inbox:read"
         ],
         "parameters": [
           {
@@ -448,7 +448,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: conversations:read"
+                      "message": "API key does not have the required scope: inbox:read"
                     }
                   }
                 }
@@ -519,16 +519,16 @@
         ],
         "operationId": "pauseConversationAi",
         "summary": "Pause the AI on a conversation",
-        "description": "Pauses the AI agents the workspace set up in Chatwise on a conversation, for a number of minutes or until someone resumes them, for example to hand the conversation to a person. They don't answer the customer while it is paused. It replaces any pause the conversation has, also one a teammate set or one an AI agent set when it handed the conversation over.\n\nOnly those AI agents obey the pause. Nothing in the API or MCP is refused because of it: [replies](/docs/api/send-reply) are still sent, and other programs read it as `aiPaused` and `aiPausedUntil` to decide for themselves. Resolving or reopening the conversation doesn't change it.\n\nThe pause is set for the person who created the API key, who must be an admin or owner of the workspace then. Teammates see it in the dashboard and the app. Repeating the request starts the pause again from now.\n\nThe answer is the pause, not the conversation: [reading the conversation](/docs/api/get-conversation) needs `conversations:read`.",
+        "description": "Pauses the AI agents the workspace set up in Chatwise on a conversation, for a number of minutes or until someone resumes them, for example to hand the conversation to a person. They don't answer the customer while it is paused. It replaces any pause the conversation has, also one a teammate set or one an AI agent set when it handed the conversation over.\n\nOnly those AI agents obey the pause. Nothing in the API or MCP is refused because of it: [replies](/docs/api/send-reply) are still sent, and other programs read it as `aiPaused` and `aiPausedUntil` to decide for themselves. Resolving or reopening the conversation doesn't change it.\n\nThe pause is set for the person who created the API key, who must be an admin or owner of the workspace then. Teammates see it in the dashboard and the app. Repeating the request starts the pause again from now.\n\nThe answer is the pause, not the conversation: [reading the conversation](/docs/api/get-conversation) needs `inbox:read`.",
         "security": [
           {
             "apiKey": [
-              "messages:reply"
+              "inbox:write"
             ]
           }
         ],
         "x-required-scopes": [
-          "messages:reply"
+          "inbox:write"
         ],
         "parameters": [
           {
@@ -693,7 +693,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: messages:reply"
+                      "message": "API key does not have the required scope: inbox:write"
                     }
                   },
                   "AI_PAUSE_NOT_PERMITTED": {
@@ -784,12 +784,12 @@
         "security": [
           {
             "apiKey": [
-              "messages:reply"
+              "inbox:write"
             ]
           }
         ],
         "x-required-scopes": [
-          "messages:reply"
+          "inbox:write"
         ],
         "parameters": [
           {
@@ -912,7 +912,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: messages:reply"
+                      "message": "API key does not have the required scope: inbox:write"
                     }
                   },
                   "AI_PAUSE_NOT_PERMITTED": {
@@ -990,12 +990,12 @@
         "security": [
           {
             "apiKey": [
-              "messages:read"
+              "inbox:read"
             ]
           }
         ],
         "x-required-scopes": [
-          "messages:read"
+          "inbox:read"
         ],
         "parameters": [
           {
@@ -1231,7 +1231,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: messages:read"
+                      "message": "API key does not have the required scope: inbox:read"
                     }
                   }
                 }
@@ -1304,12 +1304,12 @@
         "security": [
           {
             "apiKey": [
-              "messages:reply"
+              "inbox:write"
             ]
           }
         ],
         "x-required-scopes": [
-          "messages:reply"
+          "inbox:write"
         ],
         "parameters": [
           {
@@ -1604,7 +1604,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: messages:reply"
+                      "message": "API key does not have the required scope: inbox:write"
                     }
                   },
                   "SEND_NOT_PERMITTED": {
@@ -1812,12 +1812,12 @@
         "security": [
           {
             "apiKey": [
-              "messages:read"
+              "inbox:read"
             ]
           }
         ],
         "x-required-scopes": [
-          "messages:read"
+          "inbox:read"
         ],
         "parameters": [
           {
@@ -1926,7 +1926,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: messages:read"
+                      "message": "API key does not have the required scope: inbox:read"
                     }
                   }
                 }
@@ -2001,12 +2001,12 @@
         "security": [
           {
             "apiKey": [
-              "messages:read"
+              "inbox:read"
             ]
           }
         ],
         "x-required-scopes": [
-          "messages:read"
+          "inbox:read"
         ],
         "parameters": [
           {
@@ -2194,7 +2194,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: messages:read"
+                      "message": "API key does not have the required scope: inbox:read"
                     }
                   }
                 }
@@ -2293,12 +2293,12 @@
         "security": [
           {
             "apiKey": [
-              "conversations:write"
+              "inbox:write"
             ]
           }
         ],
         "x-required-scopes": [
-          "conversations:write"
+          "inbox:write"
         ],
         "parameters": [
           {
@@ -2490,7 +2490,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: conversations:write"
+                      "message": "API key does not have the required scope: inbox:write"
                     }
                   },
                   "CHANGE_NOT_PERMITTED": {
@@ -2598,12 +2598,12 @@
         "security": [
           {
             "apiKey": [
-              "conversations:write"
+              "inbox:write"
             ]
           }
         ],
         "x-required-scopes": [
-          "conversations:write"
+          "inbox:write"
         ],
         "parameters": [
           {
@@ -2769,7 +2769,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: conversations:write"
+                      "message": "API key does not have the required scope: inbox:write"
                     }
                   },
                   "CHANGE_NOT_PERMITTED": {
@@ -2865,12 +2865,12 @@
         "security": [
           {
             "apiKey": [
-              "conversations:write"
+              "inbox:write"
             ]
           }
         ],
         "x-required-scopes": [
-          "conversations:write"
+          "inbox:write"
         ],
         "parameters": [
           {
@@ -3022,7 +3022,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: conversations:write"
+                      "message": "API key does not have the required scope: inbox:write"
                     }
                   },
                   "CHANGE_NOT_PERMITTED": {
@@ -3118,12 +3118,12 @@
         "security": [
           {
             "apiKey": [
-              "conversations:read"
+              "inbox:read"
             ]
           }
         ],
         "x-required-scopes": [
-          "conversations:read"
+          "inbox:read"
         ],
         "parameters": [
           {
@@ -3257,7 +3257,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: conversations:read"
+                      "message": "API key does not have the required scope: inbox:read"
                     }
                   }
                 }
@@ -3330,12 +3330,12 @@
         "security": [
           {
             "apiKey": [
-              "conversations:write"
+              "inbox:write"
             ]
           }
         ],
         "x-required-scopes": [
-          "conversations:write"
+          "inbox:write"
         ],
         "parameters": [
           {
@@ -3526,7 +3526,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: conversations:write"
+                      "message": "API key does not have the required scope: inbox:write"
                     }
                   },
                   "CHANGE_NOT_PERMITTED": {
@@ -3634,12 +3634,12 @@
         "security": [
           {
             "apiKey": [
-              "conversations:read"
+              "inbox:read"
             ]
           }
         ],
         "x-required-scopes": [
-          "conversations:read"
+          "inbox:read"
         ],
         "parameters": [
           {
@@ -3893,7 +3893,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: conversations:read"
+                      "message": "API key does not have the required scope: inbox:read"
                     }
                   }
                 }
@@ -3968,12 +3968,12 @@
         "security": [
           {
             "apiKey": [
-              "messages:reply"
+              "inbox:write"
             ]
           }
         ],
         "x-required-scopes": [
-          "messages:reply"
+          "inbox:write"
         ],
         "parameters": [
           {
@@ -4168,7 +4168,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: messages:reply"
+                      "message": "API key does not have the required scope: inbox:write"
                     }
                   },
                   "SEND_NOT_PERMITTED": {
@@ -5418,12 +5418,12 @@
         "security": [
           {
             "apiKey": [
-              "conversations:read"
+              "inbox:read"
             ]
           }
         ],
         "x-required-scopes": [
-          "conversations:read"
+          "inbox:read"
         ],
         "parameters": [
           {
@@ -5681,7 +5681,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: conversations:read"
+                      "message": "API key does not have the required scope: inbox:read"
                     }
                   }
                 }
@@ -5741,12 +5741,12 @@
         "security": [
           {
             "apiKey": [
-              "conversations:read"
+              "inbox:read"
             ]
           }
         ],
         "x-required-scopes": [
-          "conversations:read"
+          "inbox:read"
         ],
         "responses": {
           "200": {
@@ -5854,7 +5854,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: conversations:read"
+                      "message": "API key does not have the required scope: inbox:read"
                     }
                   }
                 }
@@ -5914,12 +5914,12 @@
         "security": [
           {
             "apiKey": [
-              "conversations:read"
+              "inbox:read"
             ]
           }
         ],
         "x-required-scopes": [
-          "conversations:read"
+          "inbox:read"
         ],
         "responses": {
           "200": {
@@ -6024,7 +6024,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: conversations:read"
+                      "message": "API key does not have the required scope: inbox:read"
                     }
                   }
                 }
@@ -6084,12 +6084,12 @@
         "security": [
           {
             "apiKey": [
-              "messages:read"
+              "inbox:read"
             ]
           }
         ],
         "x-required-scopes": [
-          "messages:read"
+          "inbox:read"
         ],
         "parameters": [
           {
@@ -6346,7 +6346,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: messages:read"
+                      "message": "API key does not have the required scope: inbox:read"
                     }
                   }
                 }
@@ -6419,12 +6419,12 @@
         "security": [
           {
             "apiKey": [
-              "messages:send"
+              "inbox:write"
             ]
           }
         ],
         "x-required-scopes": [
-          "messages:send"
+          "inbox:write"
         ],
         "requestBody": {
           "required": true,
@@ -7168,7 +7168,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: messages:send"
+                      "message": "API key does not have the required scope: inbox:write"
                     }
                   },
                   "WHATSAPP_REAUTH_REQUIRED": {
@@ -7270,12 +7270,12 @@
         "security": [
           {
             "apiKey": [
-              "messages:send"
+              "inbox:write"
             ]
           }
         ],
         "x-required-scopes": [
-          "messages:send"
+          "inbox:write"
         ],
         "requestBody": {
           "required": true,
@@ -7997,7 +7997,7 @@
                   "SCOPE_MISSING": {
                     "summary": "The key lacks the route's scope. Create a key that has it.",
                     "value": {
-                      "message": "API key does not have the required scope: messages:send"
+                      "message": "API key does not have the required scope: inbox:write"
                     }
                   },
                   "WHATSAPP_REAUTH_REQUIRED": {
@@ -9417,12 +9417,6 @@
         "x-required-scopes": [
           "webhooks:write"
         ],
-        "x-conditional-scopes": [
-          {
-            "scope": "messages:read",
-            "when": "You subscribe to `message.*` events."
-          }
-        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -9458,7 +9452,7 @@
                     },
                     "minItems": 1,
                     "maxItems": 6,
-                    "description": "The events to receive. `message.*` events also need the `messages:read` scope."
+                    "description": "The events to receive."
                   },
                   "accountIds": {
                     "type": "array",
@@ -9715,9 +9709,6 @@
                   },
                   "ENDPOINT_LIMIT": {
                     "$ref": "#/components/examples/ENDPOINT_LIMIT"
-                  },
-                  "SUBSCRIBE_NEEDS_MESSAGES": {
-                    "$ref": "#/components/examples/SUBSCRIBE_NEEDS_MESSAGES"
                   }
                 }
               }
@@ -10019,12 +10010,6 @@
         "x-required-scopes": [
           "webhooks:write"
         ],
-        "x-conditional-scopes": [
-          {
-            "scope": "messages:read",
-            "when": "The endpoint has `message.*` events, before or after the change."
-          }
-        ],
         "parameters": [
           {
             "name": "endpointId",
@@ -10073,7 +10058,7 @@
                     },
                     "minItems": 1,
                     "maxItems": 6,
-                    "description": "The events to receive. `message.*` events also need the `messages:read` scope."
+                    "description": "The events to receive."
                   },
                   "accountIds": {
                     "type": "array",
@@ -10173,9 +10158,6 @@
                   },
                   "ENDPOINT_ACCOUNTS": {
                     "$ref": "#/components/examples/ENDPOINT_ACCOUNTS"
-                  },
-                  "SUBSCRIBE_NEEDS_MESSAGES": {
-                    "$ref": "#/components/examples/SUBSCRIBE_NEEDS_MESSAGES"
                   }
                 }
               }
@@ -10215,9 +10197,6 @@
                     "value": {
                       "message": "API key does not have the required scope: webhooks:write"
                     }
-                  },
-                  "CHANGE_NEEDS_MESSAGES": {
-                    "$ref": "#/components/examples/CHANGE_NEEDS_MESSAGES"
                   }
                 }
               }
@@ -10695,12 +10674,6 @@
         "x-required-scopes": [
           "webhooks:write"
         ],
-        "x-conditional-scopes": [
-          {
-            "scope": "messages:read",
-            "when": "The endpoint has `message.*` events."
-          }
-        ],
         "parameters": [
           {
             "name": "endpointId",
@@ -10803,9 +10776,6 @@
                     "value": {
                       "message": "API key does not have the required scope: webhooks:write"
                     }
-                  },
-                  "CHANGE_NEEDS_MESSAGES": {
-                    "$ref": "#/components/examples/CHANGE_NEEDS_MESSAGES"
                   }
                 }
               }
@@ -11156,12 +11126,6 @@
         "x-required-scopes": [
           "webhooks:read"
         ],
-        "x-conditional-scopes": [
-          {
-            "scope": "messages:read",
-            "when": "The delivery is for a `message.*` event."
-          }
-        ],
         "parameters": [
           {
             "name": "deliveryId",
@@ -11309,9 +11273,6 @@
                     "value": {
                       "message": "API key does not have the required scope: webhooks:read"
                     }
-                  },
-                  "DELIVERY_NEEDS_MESSAGES": {
-                    "$ref": "#/components/examples/DELIVERY_NEEDS_MESSAGES"
                   }
                 }
               }
@@ -11391,12 +11352,6 @@
         ],
         "x-required-scopes": [
           "webhooks:write"
-        ],
-        "x-conditional-scopes": [
-          {
-            "scope": "messages:read",
-            "when": "The delivery is for a `message.*` event."
-          }
         ],
         "parameters": [
           {
@@ -11564,9 +11519,6 @@
                     "value": {
                       "message": "API key does not have the required scope: webhooks:write"
                     }
-                  },
-                  "DELIVERY_NEEDS_MESSAGES": {
-                    "$ref": "#/components/examples/DELIVERY_NEEDS_MESSAGES"
                   }
                 }
               }
@@ -15520,7 +15472,7 @@
       "SCOPE_MISSING": {
         "summary": "The key lacks the route's scope. Create a key that has it.",
         "value": {
-          "message": "API key does not have the required scope: conversations:read"
+          "message": "API key does not have the required scope: inbox:read"
         }
       },
       "RATE_LIMITED": {
@@ -15982,26 +15934,6 @@
           "message": "A workspace can have at most 10 webhook endpoints."
         }
       },
-      "SUBSCRIBE_NEEDS_MESSAGES": {
-        "summary": "The key lacks `messages:read`, which `message.*` events need.",
-        "value": {
-          "object": "Webhook endpoint",
-          "field": "events",
-          "message": "Message events need an API key with the messages:read scope too."
-        }
-      },
-      "CHANGE_NEEDS_MESSAGES": {
-        "summary": "The endpoint has `message.*` events and the key lacks `messages:read`.",
-        "value": {
-          "message": "Changing an endpoint that receives message events needs an API key with the messages:read scope too."
-        }
-      },
-      "DELIVERY_NEEDS_MESSAGES": {
-        "summary": "The delivery is for a `message.*` event and the key lacks `messages:read`.",
-        "value": {
-          "message": "Reading a message event's delivery needs an API key with the messages:read scope too."
-        }
-      },
       "REDELIVER_WAITING": {
         "summary": "It is `PENDING` or `PROCESSING`.",
         "value": {
@@ -16133,29 +16065,14 @@
   },
   "x-scopes": [
     {
-      "scope": "messages:send",
-      "label": "Send messages",
-      "description": "Send approved WhatsApp templates."
+      "scope": "inbox:read",
+      "label": "Read inbox",
+      "description": "List, find and read conversations, messages, message files, customers and shared context; count conversations; and list categories and team members."
     },
     {
-      "scope": "messages:reply",
-      "label": "Reply to conversations",
-      "description": "Send replies, text and files, in conversations, react to WhatsApp messages, and pause or resume the AI on them, for the person who created the key. They must be an admin or owner of the workspace."
-    },
-    {
-      "scope": "conversations:read",
-      "label": "Read conversations",
-      "description": "List, find and read conversations, their customers and shared context; count them; and list the categories and team members."
-    },
-    {
-      "scope": "conversations:write",
-      "label": "Manage conversations",
-      "description": "Resolve, reopen, assign and mark read conversations, and change their shared context, for the person who created the key. They must be an admin or owner of the workspace."
-    },
-    {
-      "scope": "messages:read",
-      "label": "Read messages",
-      "description": "List, search and read messages, and list their files. Also needed for anything that would give the key a message by webhook: subscribing an endpoint to `message.*` events, changing an endpoint that has them or rotating its secret, and reading or redelivering one of their deliveries."
+      "scope": "inbox:write",
+      "label": "Act in inbox",
+      "description": "Send replies (text and files), approved WhatsApp templates and reactions; resolve, reopen, assign and mark read conversations; pause or resume the AI; and change shared context, for the person who created the key. Inbox actions require them to be an admin or owner of the workspace."
     },
     {
       "scope": "templates:read",
@@ -16169,13 +16086,13 @@
     },
     {
       "scope": "webhooks:read",
-      "label": "Read webhook endpoints",
-      "description": "List webhook endpoints, their deliveries and the event types. Reading the delivery of a `message.*` event also needs `messages:read`."
+      "label": "Read webhooks",
+      "description": "List webhook endpoints, their deliveries and the event types."
     },
     {
       "scope": "webhooks:write",
-      "label": "Manage webhook endpoints",
-      "description": "Create, change, test and delete webhook endpoints, rotate their secrets and redeliver. With `message.*` events, all of these but testing and deleting also need `messages:read`."
+      "label": "Manage webhooks",
+      "description": "Create, change, test and delete webhook endpoints, rotate their secrets and redeliver."
     },
     {
       "scope": "automations:read",
