@@ -2,6 +2,11 @@
 
 What changed in each version of `@chatwise/node`. Versions follow [semantic versioning](https://semver.org): before 1.0.0 a minor version can change what your code has to do, and says so here.
 
+## 0.1.9
+
+- `conversations.getCustomer` returns `whatsappMarketing`: what Chatwise recorded about sending the customer WhatsApp marketing messages. `status` is `opted_in`, `opted_out` or null when nothing is recorded; `source` says where it came from (`whatsapp_stopped` when WhatsApp refused a marketing message with error 131050, `whatsapp_preferences` when they turned marketing off or on in WhatsApp, `whatsapp_stop_button` when they tapped a broadcast's stop button, `broadcast_confirmed` when an admin confirmed their opt-in when sending a broadcast); `recordedAt` is when; and `notForMarketing` is true when the workspace tagged them "Not for WhatsApp marketing". `messages.send` and `whatsappTemplates.send` don't check it: honoring consent and opt-outs is the caller's responsibility, so check it before sending a `MARKETING` template.
+- The README's scopes follow the API's five areas, `inbox`, `templates`, `webhooks`, `automations` and `mcp`, each with `:read` and `:write`. The older names still work. Subscribing a webhook endpoint to `message.*` events, and reading or redelivering their deliveries, no longer needs a messages scope besides `webhooks:read` or `webhooks:write`.
+
 ## 0.1.8
 
 - A `Message` has `status`, `statusAt` and `error`: where a message from the workspace has got to (`pending`, `sent`, `delivered`, `read`, `failed`, or `unknown` when Chatwise has no status for it), when it got there, and for a `failed` one why, as the channel reported it, in the same form as a `message.failed` event's `error`. The status is the furthest its receipts took it, whatever order they came in. Channels report different receipts: `delivered` on WhatsApp and Messenger, `read` on WhatsApp, Instagram and Messenger, `failed` on WhatsApp only, and none on Website Chat. They are null for messages from the customer. `messages.get`, `messages.list` and `messages.listInConversation` return them.
