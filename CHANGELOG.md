@@ -2,6 +2,11 @@
 
 What changed in each version of `@chatwise/node`. Versions follow [semantic versioning](https://semver.org): before 1.0.0 a minor version can change what your code has to do, and says so here.
 
+## 0.1.10
+
+- Webhook events about conversations: `conversation.resolved`, `conversation.reopened`, `conversation.assignee_changed`, `conversation.category_changed` and `conversation.priority_changed`. Each has the `conversation`, its `account`, and `change`: the `field` that changed, its value `from` and `to`, and for a resolve its `reason` (`manual`, `reply_window_expired` or `automation`), for a category its `source` (`ai` or `manual`). They are sent whoever makes the change, on every channel. Until 0.1.9 they reached you as an `UnknownWebhookEvent`.
+- A `Conversation` has `assignee` (`{ id, name }` or null), `category` (`{ id, name }` or null) and `priority` (`low`, `medium`, `high`, `urgent` or null). `conversations.get` and `conversations.list` return them, and so do webhook events. In the events of a message, they are missing from events prepared before Chatwise added them, also when retried or redelivered.
+
 ## 0.1.9
 
 - `conversations.getCustomer` returns `whatsappMarketing`: what Chatwise recorded about sending the customer WhatsApp marketing messages. `status` is `opted_in`, `opted_out` or null when nothing is recorded; `source` says where it came from (`whatsapp_stopped` when WhatsApp refused a marketing message with error 131050, `whatsapp_preferences` when they turned marketing off or on in WhatsApp, `whatsapp_stop_button` when they tapped a broadcast's stop button, `broadcast_confirmed` when an admin confirmed their opt-in when sending a broadcast); `recordedAt` is when; and `notForMarketing` is true when the workspace tagged them "Not for WhatsApp marketing". `messages.send` and `whatsappTemplates.send` don't check it: honoring consent and opt-outs is the caller's responsibility, so check it before sending a `MARKETING` template.

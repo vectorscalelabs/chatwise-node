@@ -48,7 +48,7 @@ function examples(): [type: string, value: unknown][] {
     }
   }
   for (const [type, { post }] of Object.entries<any>(spec.webhooks)) {
-    const name = type.split('.').map(pascal).join('');
+    const name = type.split(/[._]/).map(pascal).join('');
     found.push([`${name}Event`, post.requestBody.content['application/json'].example]);
   }
   return found;

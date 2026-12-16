@@ -319,7 +319,7 @@ describe('the README', () => {
   }
 
   it('has every event with its data, and says which are not sent yet', () => {
-    const rows = [...readme.matchAll(/^\| `([a-z.]+)` \| (.*) \| ((?:`\w+`(?:, )?)+) \|$/gm)]
+    const rows = [...readme.matchAll(/^\| `([a-z._]+)` \| (.*) \| ((?:`\w+`(?:, )?)+) \|$/gm)]
       .map(([, type, when, data]) => [type, /coming soon/i.test(when!), [...data!.matchAll(/`(\w+)`/g)].map((match) => match[1])]);
     assert.deepEqual(rows, Object.entries<any>(spec.webhooks).map(([type, { post }]) => // eslint-disable-line @typescript-eslint/no-explicit-any
       [type, post['x-status'] !== 'available', Object.keys(post.requestBody.content['application/json'].schema.properties.data.properties)]));

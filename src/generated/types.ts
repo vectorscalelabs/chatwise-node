@@ -24,8 +24,13 @@ export type WebhookDeliveryStatus = 'PENDING' | 'PROCESSING' | 'RETRY' | 'DELIVE
  * - `message.read`
  * - `message.failed`
  * - `comment.received`
+ * - `conversation.resolved`
+ * - `conversation.reopened`
+ * - `conversation.assignee_changed`
+ * - `conversation.category_changed`
+ * - `conversation.priority_changed`
  */
-export type KnownWebhookEventType = 'message.received' | 'message.sent' | 'message.delivered' | 'message.read' | 'message.failed' | 'comment.received';
+export type KnownWebhookEventType = 'message.received' | 'message.sent' | 'message.delivered' | 'message.read' | 'message.failed' | 'comment.received' | 'conversation.resolved' | 'conversation.reopened' | 'conversation.assignee_changed' | 'conversation.category_changed' | 'conversation.priority_changed';
 
 /** An event to subscribe to: one this version knows, or a newer one. */
 export type WebhookEventType = Open<KnownWebhookEventType>;
@@ -62,6 +67,22 @@ export interface Conversation {
   aiPaused: boolean;
   /** When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC. */
   aiPausedUntil: string | null;
+  /** Who the conversation is assigned to. Null when nobody is. */
+  assignee: {
+    /** The member's id. */
+    id: string;
+    /** Their name. Empty if their account was deleted. */
+    name: string;
+  } | null;
+  /** The conversation's category, set by a teammate or by Chatwise's AI. Null when it has none. */
+  category: {
+    /** The category's id. The same as in List categories. */
+    id: string;
+    /** Its name. */
+    name: string;
+  } | null;
+  /** The conversation's priority. Null when it has none. */
+  priority: Open<'low' | 'medium' | 'high' | 'urgent'> | null;
 }
 
 export interface Message {
@@ -1336,6 +1357,22 @@ export interface MessageEventData {
     aiPaused: boolean;
     /** When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC. */
     aiPausedUntil: string | null;
+    /** Who the conversation is assigned to. Null when nobody is. */
+    assignee?: {
+      /** The member's id. */
+      id: string;
+      /** Their name. Empty if their account was deleted. */
+      name: string;
+    } | null;
+    /** The conversation's category, set by a teammate or by Chatwise's AI. Null when it has none. */
+    category?: {
+      /** The category's id. The same as in List categories. */
+      id: string;
+      /** Its name. */
+      name: string;
+    } | null;
+    /** The conversation's priority. Null when it has none. */
+    priority?: Open<'low' | 'medium' | 'high' | 'urgent'> | null;
   };
   /** The account the conversation is on, such as a WhatsApp number or an Instagram account. */
   account: {
@@ -1383,6 +1420,22 @@ export interface MessageFailedEventData {
     aiPaused: boolean;
     /** When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC. */
     aiPausedUntil: string | null;
+    /** Who the conversation is assigned to. Null when nobody is. */
+    assignee?: {
+      /** The member's id. */
+      id: string;
+      /** Their name. Empty if their account was deleted. */
+      name: string;
+    } | null;
+    /** The conversation's category, set by a teammate or by Chatwise's AI. Null when it has none. */
+    category?: {
+      /** The category's id. The same as in List categories. */
+      id: string;
+      /** Its name. */
+      name: string;
+    } | null;
+    /** The conversation's priority. Null when it has none. */
+    priority?: Open<'low' | 'medium' | 'high' | 'urgent'> | null;
   };
   /** The account the conversation is on, such as a WhatsApp number or an Instagram account. */
   account: {
@@ -1438,6 +1491,118 @@ export interface CommentReceivedEventData {
     /** Always `INSTAGRAM`. */
     channel: 'INSTAGRAM';
   } | null;
+}
+
+/** The `data` of `conversation.resolved`, `conversation.reopened`. */
+export interface ConversationResolvedEventData {
+  /** The conversation, as the API returns it when Chatwise prepared the event. It can already show a later change; `change` says what this event was. */
+  conversation: Conversation;
+  /** The account the conversation is on, such as a WhatsApp number or an Instagram account. */
+  account: {
+    /** The account's id. The same as in `accountIds`. */
+    id: string;
+    /** The account's channel. */
+    channel: Open<Channel>;
+  } | null;
+  /** What changed. */
+  change: {
+    /** What changed. */
+    field: 'status';
+    /** The status before. */
+    from: Open<ConversationStatus>;
+    /** The status after. */
+    to: Open<ConversationStatus>;
+    /** Why it was resolved: `manual` by a teammate, the API or MCP; `reply_window_expired` by Chatwise when the channel's reply window closed; `automation` by a Flow or an AI agent. Null when it was reopened. */
+    reason: Open<'manual' | 'reply_window_expired' | 'automation'> | null;
+  };
+}
+
+/** The `data` of `conversation.assignee_changed`. */
+export interface ConversationAssigneeChangedEventData {
+  /** The conversation, as the API returns it when Chatwise prepared the event. It can already show a later change; `change` says what this event was. */
+  conversation: Conversation;
+  /** The account the conversation is on, such as a WhatsApp number or an Instagram account. */
+  account: {
+    /** The account's id. The same as in `accountIds`. */
+    id: string;
+    /** The account's channel. */
+    channel: Open<Channel>;
+  } | null;
+  /** What changed. */
+  change: {
+    /** What changed. */
+    field: 'assignee';
+    /** Who it was assigned to before. Null when nobody was. */
+    from: {
+      /** The member's id. */
+      id: string;
+      /** Their name. Empty if their account was deleted. */
+      name: string;
+    } | null;
+    /** Who it is assigned to now. Null when it was unassigned. */
+    to: {
+      /** The member's id. */
+      id: string;
+      /** Their name. Empty if their account was deleted. */
+      name: string;
+    } | null;
+  };
+}
+
+/** The `data` of `conversation.category_changed`. */
+export interface ConversationCategoryChangedEventData {
+  /** The conversation, as the API returns it when Chatwise prepared the event. It can already show a later change; `change` says what this event was. */
+  conversation: Conversation;
+  /** The account the conversation is on, such as a WhatsApp number or an Instagram account. */
+  account: {
+    /** The account's id. The same as in `accountIds`. */
+    id: string;
+    /** The account's channel. */
+    channel: Open<Channel>;
+  } | null;
+  /** What changed. */
+  change: {
+    /** What changed. */
+    field: 'category';
+    /** The category before. Null when it had none. */
+    from: {
+      /** The category's id. The same as in List categories. */
+      id: string;
+      /** Its name. */
+      name: string;
+    } | null;
+    /** The category after. Null when it was cleared. */
+    to: {
+      /** The category's id. The same as in List categories. */
+      id: string;
+      /** Its name. */
+      name: string;
+    } | null;
+    /** Who set it: `ai` for Chatwise's AI, `manual` for a teammate. Null when unknown. */
+    source: Open<'ai' | 'manual'> | null;
+  };
+}
+
+/** The `data` of `conversation.priority_changed`. */
+export interface ConversationPriorityChangedEventData {
+  /** The conversation, as the API returns it when Chatwise prepared the event. It can already show a later change; `change` says what this event was. */
+  conversation: Conversation;
+  /** The account the conversation is on, such as a WhatsApp number or an Instagram account. */
+  account: {
+    /** The account's id. The same as in `accountIds`. */
+    id: string;
+    /** The account's channel. */
+    channel: Open<Channel>;
+  } | null;
+  /** What changed. */
+  change: {
+    /** What changed. */
+    field: 'priority';
+    /** The priority before. Null when it had none. */
+    from: Open<'low' | 'medium' | 'high' | 'urgent'> | null;
+    /** The priority after. Null when it was cleared. */
+    to: Open<'low' | 'medium' | 'high' | 'urgent'> | null;
+  };
 }
 
 /** The `data` of `webhook.test`. */
@@ -1589,6 +1754,126 @@ export interface CommentReceivedEvent {
 }
 
 /**
+ * A conversation was resolved: by a teammate, the API, MCP, an automation, or Chatwise when the reply window closed.
+ *
+ * Sent whoever makes the change: a teammate in the dashboard or the app, the API, MCP, a Flow, an AI agent the workspace set up in Chatwise, or Chatwise itself. Saving the same value again sends nothing.
+ *
+ * `change` is what changed, with the values before and after as they were then. `conversation` is the conversation when Chatwise prepared the event, moments later, so it can already show a later change. Events about the same conversation can arrive in any order: compare `timestamp` if the order matters.
+ *
+ * `change.reason` says why: `manual` (a teammate, the API or MCP), `reply_window_expired` (Chatwise resolves open conversations whose reply window closed, every hour) or `automation` (a Flow or an AI agent).
+ */
+export interface ConversationResolvedEvent {
+  /** The event's id, the same on every retry and redelivery. Also the `webhook-id` header. */
+  id: string;
+  /** The event's name. Also the `X-Chatwise-Event` header. */
+  type: 'conversation.resolved';
+  /** When the event happened. The same on every retry. ISO 8601, in UTC. */
+  timestamp: string;
+  /** The payload format, as a date. */
+  apiVersion: string;
+  /** The workspace the event happened in. */
+  workspaceId: string;
+  /** What happened. */
+  data: ConversationResolvedEventData;
+}
+
+/**
+ * A resolved conversation was reopened: by the customer writing again, a teammate, the API or MCP.
+ *
+ * Sent whoever makes the change: a teammate in the dashboard or the app, the API, MCP, a Flow, an AI agent the workspace set up in Chatwise, or Chatwise itself. Saving the same value again sends nothing.
+ *
+ * `change` is what changed, with the values before and after as they were then. `conversation` is the conversation when Chatwise prepared the event, moments later, so it can already show a later change. Events about the same conversation can arrive in any order: compare `timestamp` if the order matters.
+ *
+ * A resolved conversation reopens when the customer writes again, or when a teammate, the API or MCP reopens it. `change.reason` is always null.
+ */
+export interface ConversationReopenedEvent {
+  /** The event's id, the same on every retry and redelivery. Also the `webhook-id` header. */
+  id: string;
+  /** The event's name. Also the `X-Chatwise-Event` header. */
+  type: 'conversation.reopened';
+  /** When the event happened. The same on every retry. ISO 8601, in UTC. */
+  timestamp: string;
+  /** The payload format, as a date. */
+  apiVersion: string;
+  /** The workspace the event happened in. */
+  workspaceId: string;
+  /** What happened. */
+  data: ConversationResolvedEventData;
+}
+
+/**
+ * A conversation was assigned to a member, to another one, or unassigned.
+ *
+ * Sent whoever makes the change: a teammate in the dashboard or the app, the API, MCP, a Flow, an AI agent the workspace set up in Chatwise, or Chatwise itself. Saving the same value again sends nothing.
+ *
+ * `change` is what changed, with the values before and after as they were then. `conversation` is the conversation when Chatwise prepared the event, moments later, so it can already show a later change. Events about the same conversation can arrive in any order: compare `timestamp` if the order matters.
+ *
+ * Also sent when a conversation starts with an assignee, such as one round robin assigns, with `from` null, and when a member is removed from the workspace and their conversations are unassigned. A member whose account was deleted has an empty `name`.
+ */
+export interface ConversationAssigneeChangedEvent {
+  /** The event's id, the same on every retry and redelivery. Also the `webhook-id` header. */
+  id: string;
+  /** The event's name. Also the `X-Chatwise-Event` header. */
+  type: 'conversation.assignee_changed';
+  /** When the event happened. The same on every retry. ISO 8601, in UTC. */
+  timestamp: string;
+  /** The payload format, as a date. */
+  apiVersion: string;
+  /** The workspace the event happened in. */
+  workspaceId: string;
+  /** What happened. */
+  data: ConversationAssigneeChangedEventData;
+}
+
+/**
+ * A conversation's category was set, changed or cleared, by a teammate or by Chatwise's AI.
+ *
+ * Sent whoever makes the change: a teammate in the dashboard or the app, the API, MCP, a Flow, an AI agent the workspace set up in Chatwise, or Chatwise itself. Saving the same value again sends nothing.
+ *
+ * `change` is what changed, with the values before and after as they were then. `conversation` is the conversation when Chatwise prepared the event, moments later, so it can already show a later change. Events about the same conversation can arrive in any order: compare `timestamp` if the order matters.
+ *
+ * `change.source` says who set it: `ai` when Chatwise's AI categorized the conversation, `manual` when a teammate did. Null when the category was cleared. List categories for the workspace's categories.
+ */
+export interface ConversationCategoryChangedEvent {
+  /** The event's id, the same on every retry and redelivery. Also the `webhook-id` header. */
+  id: string;
+  /** The event's name. Also the `X-Chatwise-Event` header. */
+  type: 'conversation.category_changed';
+  /** When the event happened. The same on every retry. ISO 8601, in UTC. */
+  timestamp: string;
+  /** The payload format, as a date. */
+  apiVersion: string;
+  /** The workspace the event happened in. */
+  workspaceId: string;
+  /** What happened. */
+  data: ConversationCategoryChangedEventData;
+}
+
+/**
+ * A conversation's priority was set, changed or cleared.
+ *
+ * Sent whoever makes the change: a teammate in the dashboard or the app, the API, MCP, a Flow, an AI agent the workspace set up in Chatwise, or Chatwise itself. Saving the same value again sends nothing.
+ *
+ * `change` is what changed, with the values before and after as they were then. `conversation` is the conversation when Chatwise prepared the event, moments later, so it can already show a later change. Events about the same conversation can arrive in any order: compare `timestamp` if the order matters.
+ *
+ * Priorities are `low`, `medium`, `high` and `urgent`; null when it has none.
+ */
+export interface ConversationPriorityChangedEvent {
+  /** The event's id, the same on every retry and redelivery. Also the `webhook-id` header. */
+  id: string;
+  /** The event's name. Also the `X-Chatwise-Event` header. */
+  type: 'conversation.priority_changed';
+  /** When the event happened. The same on every retry. ISO 8601, in UTC. */
+  timestamp: string;
+  /** The payload format, as a date. */
+  apiVersion: string;
+  /** The workspace the event happened in. */
+  workspaceId: string;
+  /** What happened. */
+  data: ConversationPriorityChangedEventData;
+}
+
+/**
  * You sent a test event, from the dashboard or with the API.
  *
  * Sent when someone sends a test from the dashboard or calls Send a test event, also to a paused endpoint. Endpoints don't subscribe to it.
@@ -1618,4 +1903,9 @@ export type KnownWebhookEvent =
   | MessageReadEvent
   | MessageFailedEvent
   | CommentReceivedEvent
+  | ConversationResolvedEvent
+  | ConversationReopenedEvent
+  | ConversationAssigneeChangedEvent
+  | ConversationCategoryChangedEvent
+  | ConversationPriorityChangedEvent
   | WebhookTestEvent;
