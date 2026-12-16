@@ -3,7 +3,7 @@ import type { IncomingMessage } from 'node:http';
 import {
   APIError, Chatwise, RateLimitError, verifyWebhook, WebhookVerificationError,
   type Category, type CommentReceivedEventData, type Conversation, type ConversationAssigneeChangedEventData,
-  type ConversationCategoryChangedEventData, type ConversationPriorityChangedEventData, type ConversationResolvedEventData, type FetchLike, type GetConversationContextResult,
+  type ConversationCategoryChangedEventData, type ConversationCreatedEventData, type ConversationPriorityChangedEventData, type ConversationResolvedEventData, type FetchLike, type GetConversationContextResult,
   type KnownWebhookEventType, type ListInstagramPostsResult, type Message, type MessageEventData, type MessageFailedEventData, type MessageFile,
   type MessageReceivedEvent, type Page, type PagePromise, type PauseConversationAiParams, type PauseConversationAiResult, type ReactToMessageResult,
   type ReplyMedia, type ResumeConversationAiResult, type SendReplyParams, type SendReplyResult, type TeamMember, type UnknownWebhookEvent,
@@ -306,6 +306,25 @@ export function handle(event: WebhookEvent): string {
       // @ts-expect-error: a comment is not a message
       void event.data.message;
       return comment.parentCommentId ?? comment.author.username ?? post.caption ?? '';
+    }
+    case 'conversation.created': {
+      same<typeof event.data, ConversationCreatedEventData>(true);
+      const { conversation, startedBy, account } = event.data;
+      same<typeof conversation, Conversation>(true);
+      const starter: string = startedBy;
+      switch (startedBy) {
+        case 'customer':
+        case 'workspace':
+          break;
+        default:
+          // Open: a newer API can say someone else started it.
+          void (startedBy satisfies string);
+      }
+      // @ts-expect-error: the account may have been disconnected
+      void account.id;
+      // @ts-expect-error: a conversation that started has no change
+      void event.data.change;
+      return `${conversation.id} ${starter}`;
     }
     case 'conversation.resolved':
     case 'conversation.reopened': {

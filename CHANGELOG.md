@@ -2,6 +2,11 @@
 
 What changed in each version of `@chatwise/node`. Versions follow [semantic versioning](https://semver.org): before 1.0.0 a minor version can change what your code has to do, and says so here.
 
+## 0.1.11
+
+- The webhook event `conversation.created`: a conversation started, because the customer wrote first or the workspace wrote to someone it had no conversation with on that account. It has the `conversation`, its `account`, and `startedBy`, `customer` or `workspace`. It is sent once per conversation, on every channel, when a live message or send starts it, and not for imported history. Its first message has its own `message.received` or `message.sent` event, which can arrive before it. Until 0.1.10 it reached you as an `UnknownWebhookEvent`.
+- A `conversation.category_changed` event's `change.source` is null when the category was cleared, or when Chatwise doesn't know who set it. Only the description changed.
+
 ## 0.1.10
 
 - Webhook events about conversations: `conversation.resolved`, `conversation.reopened`, `conversation.assignee_changed`, `conversation.category_changed` and `conversation.priority_changed`. Each has the `conversation`, its `account`, and `change`: the `field` that changed, its value `from` and `to`, and for a resolve its `reason` (`manual`, `reply_window_expired` or `automation`), for a category its `source` (`ai` or `manual`). They are sent whoever makes the change, on every channel. Until 0.1.9 they reached you as an `UnknownWebhookEvent`.

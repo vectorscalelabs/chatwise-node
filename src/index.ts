@@ -45,6 +45,8 @@ export type {
   ConversationAssigneeChangedEventData,
   ConversationCategoryChangedEvent,
   ConversationCategoryChangedEventData,
+  ConversationCreatedEvent,
+  ConversationCreatedEventData,
   ConversationPriorityChangedEvent,
   ConversationPriorityChangedEventData,
   ConversationReopenedEvent,

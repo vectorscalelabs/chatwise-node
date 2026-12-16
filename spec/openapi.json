@@ -9524,6 +9524,7 @@
                         "message.read",
                         "message.failed",
                         "comment.received",
+                        "conversation.created",
                         "conversation.resolved",
                         "conversation.reopened",
                         "conversation.assignee_changed",
@@ -9532,7 +9533,7 @@
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 11,
+                    "maxItems": 12,
                     "description": "The events to receive."
                   },
                   "accountIds": {
@@ -9596,6 +9597,7 @@
                               "message.read",
                               "message.failed",
                               "comment.received",
+                              "conversation.created",
                               "conversation.resolved",
                               "conversation.reopened",
                               "conversation.assignee_changed",
@@ -10140,6 +10142,7 @@
                         "message.read",
                         "message.failed",
                         "comment.received",
+                        "conversation.created",
                         "conversation.resolved",
                         "conversation.reopened",
                         "conversation.assignee_changed",
@@ -10148,7 +10151,7 @@
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 11,
+                    "maxItems": 12,
                     "description": "The events to receive."
                   },
                   "accountIds": {
@@ -11015,6 +11018,7 @@
                 "message.read",
                 "message.failed",
                 "comment.received",
+                "conversation.created",
                 "conversation.resolved",
                 "conversation.reopened",
                 "conversation.assignee_changed",
@@ -11735,6 +11739,7 @@
                               "message.read",
                               "message.failed",
                               "comment.received",
+                              "conversation.created",
                               "conversation.resolved",
                               "conversation.reopened",
                               "conversation.assignee_changed",
@@ -11824,6 +11829,16 @@
                       "description": "Someone commented on a post of a connected Instagram account.",
                       "channels": [
                         "INSTAGRAM"
+                      ]
+                    },
+                    {
+                      "type": "conversation.created",
+                      "description": "A conversation started: the customer wrote first, or the workspace wrote to someone it had no conversation with on that account.",
+                      "channels": [
+                        "WHATSAPP",
+                        "INSTAGRAM",
+                        "MESSENGER",
+                        "WEBSITE_CHAT"
                       ]
                     },
                     {
@@ -14504,6 +14519,233 @@
         "x-max-attempts": 8
       }
     },
+    "conversation.created": {
+      "post": {
+        "operationId": "onConversationCreated",
+        "summary": "A conversation started",
+        "description": "A conversation started: the customer wrote first, or the workspace wrote to someone it had no conversation with on that account.\n\nSent once per conversation, when a live message or send starts it: a customer writing for the first time to a connected WhatsApp number, Instagram account, Messenger Page or Website Chat site, or the workspace writing to someone first, with a template from the API or a Flow, a broadcast, Comment to DM, the channel's own app or a new conversation in the dashboard. A conversation is on one account, so a customer who writes to a second number starts a second conversation.\n\nNot sent for conversations from imported history, such as those Chatwise imports when an Instagram account or a WhatsApp Business app number is connected, for Website Chat's installation tests, or for a conversation moved from a number that was disconnected to another of the workspace's numbers.\n\n`startedBy` says who wrote first. `conversation` is the conversation when Chatwise prepared the event, moments later, so it can already have more messages, an assignee or a category. Its first message has its own event, `message.received` or `message.sent`, which can arrive before this one. When the workspace's first message is a template that WhatsApp refuses, the conversation stays, without the message.",
+        "x-status": "available",
+        "x-channels": [
+          "WHATSAPP",
+          "INSTAGRAM",
+          "MESSENGER",
+          "WEBSITE_CHAT"
+        ],
+        "x-subscribable": true,
+        "security": [],
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the same on every retry and redelivery. Dedupe on it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3"
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this attempt was signed, in Unix seconds.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1794475538"
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "description": "One or more signatures, separated by spaces: `v1,` and the base64 HMAC-SHA256 of `<webhook-id>.<webhook-timestamp>.<body>`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "v1,<base64>"
+          },
+          {
+            "name": "X-Chatwise-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event's name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "conversation.created"
+          },
+          {
+            "name": "X-Chatwise-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "The delivery's id.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wd_3f1c0a9b5d7e42688c1f0e2d4b6a8c90"
+          },
+          {
+            "name": "User-Agent",
+            "in": "header",
+            "required": true,
+            "description": "Always `Chatwise-Webhooks/1.0`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Chatwise-Webhooks/1.0"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The event's id, the same on every retry and redelivery. Also the `webhook-id` header."
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "conversation.created",
+                    "description": "The event's name. Also the `X-Chatwise-Event` header."
+                  },
+                  "timestamp": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When the event happened. The same on every retry. ISO 8601, in UTC."
+                  },
+                  "apiVersion": {
+                    "type": "string",
+                    "description": "The payload format, as a date."
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "description": "The workspace the event happened in."
+                  },
+                  "data": {
+                    "type": "object",
+                    "properties": {
+                      "conversation": {
+                        "$ref": "#/components/schemas/Conversation",
+                        "description": "The conversation, as the API returns it when Chatwise prepared the event, moments after it started. It can already have more messages, an assignee or a category."
+                      },
+                      "account": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "The account's id. The same as in `accountIds`."
+                              },
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "WHATSAPP",
+                                  "INSTAGRAM",
+                                  "MESSENGER",
+                                  "WEBSITE_CHAT"
+                                ],
+                                "description": "The account's channel."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "channel"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The account the conversation is on, such as a WhatsApp number or an Instagram account."
+                      },
+                      "startedBy": {
+                        "type": "string",
+                        "enum": [
+                          "customer",
+                          "workspace"
+                        ],
+                        "description": "Who started it: `customer` when the customer wrote first, `workspace` when the workspace wrote to them first, from Chatwise, the API, a broadcast, a Flow, Comment to DM or the channel's own app."
+                      }
+                    },
+                    "required": [
+                      "conversation",
+                      "account",
+                      "startedBy"
+                    ],
+                    "description": "What happened."
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "timestamp",
+                  "apiVersion",
+                  "workspaceId",
+                  "data"
+                ]
+              },
+              "example": {
+                "id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
+                "type": "conversation.created",
+                "timestamp": "2026-11-12T09:30:01.000Z",
+                "apiVersion": "2026-12-01",
+                "workspaceId": "42",
+                "data": {
+                  "conversation": {
+                    "id": "1234",
+                    "channel": "WHATSAPP",
+                    "accountId": "11",
+                    "status": "open",
+                    "participant": {
+                      "name": "Jordan Example",
+                      "channelId": "12025550147",
+                      "phoneNumber": "12025550147",
+                      "instagramUsername": null,
+                      "instagramFollowerCount": null,
+                      "email": null
+                    },
+                    "createdAt": "2026-11-01T09:12:00.000Z",
+                    "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                    "aiPaused": false,
+                    "aiPausedUntil": null,
+                    "assignee": {
+                      "id": "77",
+                      "name": "Priya Example"
+                    },
+                    "category": null,
+                    "priority": null
+                  },
+                  "account": {
+                    "id": "11",
+                    "channel": "WHATSAPP"
+                  },
+                  "startedBy": "customer"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "408": {
+            "description": "Retried, up to 8 attempts in all. The same goes for 425, 429, every 5XX, a timeout and a connection error."
+          },
+          "410": {
+            "description": "Not retried. Chatwise disables the endpoint."
+          },
+          "2XX": {
+            "description": "Received. Answer within 10 seconds and do the work afterwards."
+          },
+          "default": {
+            "description": "Not retried: every other status, redirects included."
+          }
+        },
+        "x-max-attempts": 8
+      }
+    },
     "conversation.resolved": {
       "post": {
         "operationId": "onConversationResolved",
@@ -15565,7 +15807,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "Who set it: `ai` for Chatwise's AI, `manual` for a teammate. Null when unknown."
+                            "description": "Who set it: `ai` for Chatwise's AI, `manual` for a teammate. Null when it was cleared, or when Chatwise doesn't know."
                           }
                         },
                         "required": [
@@ -16964,6 +17206,7 @@
                 "message.read",
                 "message.failed",
                 "comment.received",
+                "conversation.created",
                 "conversation.resolved",
                 "conversation.reopened",
                 "conversation.assignee_changed",
@@ -17114,6 +17357,7 @@
               "message.read",
               "message.failed",
               "comment.received",
+              "conversation.created",
               "conversation.resolved",
               "conversation.reopened",
               "conversation.assignee_changed",
@@ -17239,6 +17483,7 @@
               "message.read",
               "message.failed",
               "comment.received",
+              "conversation.created",
               "conversation.resolved",
               "conversation.reopened",
               "conversation.assignee_changed",

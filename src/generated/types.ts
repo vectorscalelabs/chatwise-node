@@ -24,13 +24,14 @@ export type WebhookDeliveryStatus = 'PENDING' | 'PROCESSING' | 'RETRY' | 'DELIVE
  * - `message.read`
  * - `message.failed`
  * - `comment.received`
+ * - `conversation.created`
  * - `conversation.resolved`
  * - `conversation.reopened`
  * - `conversation.assignee_changed`
  * - `conversation.category_changed`
  * - `conversation.priority_changed`
  */
-export type KnownWebhookEventType = 'message.received' | 'message.sent' | 'message.delivered' | 'message.read' | 'message.failed' | 'comment.received' | 'conversation.resolved' | 'conversation.reopened' | 'conversation.assignee_changed' | 'conversation.category_changed' | 'conversation.priority_changed';
+export type KnownWebhookEventType = 'message.received' | 'message.sent' | 'message.delivered' | 'message.read' | 'message.failed' | 'comment.received' | 'conversation.created' | 'conversation.resolved' | 'conversation.reopened' | 'conversation.assignee_changed' | 'conversation.category_changed' | 'conversation.priority_changed';
 
 /** An event to subscribe to: one this version knows, or a newer one. */
 export type WebhookEventType = Open<KnownWebhookEventType>;
@@ -1493,6 +1494,21 @@ export interface CommentReceivedEventData {
   } | null;
 }
 
+/** The `data` of `conversation.created`. */
+export interface ConversationCreatedEventData {
+  /** The conversation, as the API returns it when Chatwise prepared the event, moments after it started. It can already have more messages, an assignee or a category. */
+  conversation: Conversation;
+  /** The account the conversation is on, such as a WhatsApp number or an Instagram account. */
+  account: {
+    /** The account's id. The same as in `accountIds`. */
+    id: string;
+    /** The account's channel. */
+    channel: Open<Channel>;
+  } | null;
+  /** Who started it: `customer` when the customer wrote first, `workspace` when the workspace wrote to them first, from Chatwise, the API, a broadcast, a Flow, Comment to DM or the channel's own app. */
+  startedBy: Open<'customer' | 'workspace'>;
+}
+
 /** The `data` of `conversation.resolved`, `conversation.reopened`. */
 export interface ConversationResolvedEventData {
   /** The conversation, as the API returns it when Chatwise prepared the event. It can already show a later change; `change` says what this event was. */
@@ -1578,7 +1594,7 @@ export interface ConversationCategoryChangedEventData {
       /** Its name. */
       name: string;
     } | null;
-    /** Who set it: `ai` for Chatwise's AI, `manual` for a teammate. Null when unknown. */
+    /** Who set it: `ai` for Chatwise's AI, `manual` for a teammate. Null when it was cleared, or when Chatwise doesn't know. */
     source: Open<'ai' | 'manual'> | null;
   };
 }
@@ -1754,6 +1770,30 @@ export interface CommentReceivedEvent {
 }
 
 /**
+ * A conversation started: the customer wrote first, or the workspace wrote to someone it had no conversation with on that account.
+ *
+ * Sent once per conversation, when a live message or send starts it: a customer writing for the first time to a connected WhatsApp number, Instagram account, Messenger Page or Website Chat site, or the workspace writing to someone first, with a template from the API or a Flow, a broadcast, Comment to DM, the channel's own app or a new conversation in the dashboard. A conversation is on one account, so a customer who writes to a second number starts a second conversation.
+ *
+ * Not sent for conversations from imported history, such as those Chatwise imports when an Instagram account or a WhatsApp Business app number is connected, for Website Chat's installation tests, or for a conversation moved from a number that was disconnected to another of the workspace's numbers.
+ *
+ * `startedBy` says who wrote first. `conversation` is the conversation when Chatwise prepared the event, moments later, so it can already have more messages, an assignee or a category. Its first message has its own event, `message.received` or `message.sent`, which can arrive before this one. When the workspace's first message is a template that WhatsApp refuses, the conversation stays, without the message.
+ */
+export interface ConversationCreatedEvent {
+  /** The event's id, the same on every retry and redelivery. Also the `webhook-id` header. */
+  id: string;
+  /** The event's name. Also the `X-Chatwise-Event` header. */
+  type: 'conversation.created';
+  /** When the event happened. The same on every retry. ISO 8601, in UTC. */
+  timestamp: string;
+  /** The payload format, as a date. */
+  apiVersion: string;
+  /** The workspace the event happened in. */
+  workspaceId: string;
+  /** What happened. */
+  data: ConversationCreatedEventData;
+}
+
+/**
  * A conversation was resolved: by a teammate, the API, MCP, an automation, or Chatwise when the reply window closed.
  *
  * Sent whoever makes the change: a teammate in the dashboard or the app, the API, MCP, a Flow, an AI agent the workspace set up in Chatwise, or Chatwise itself. Saving the same value again sends nothing.
@@ -1903,6 +1943,7 @@ export type KnownWebhookEvent =
   | MessageReadEvent
   | MessageFailedEvent
   | CommentReceivedEvent
+  | ConversationCreatedEvent
   | ConversationResolvedEvent
   | ConversationReopenedEvent
   | ConversationAssigneeChangedEvent
