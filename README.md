@@ -239,6 +239,8 @@ console.log(customer.name, customer.channel, customer.category?.name ?? 'No cate
 for (const { id, name, origin } of await chatwise.categories.list()) console.log(id, name, origin);
 ```
 
+A conversation from `conversations.get` or `conversations.list` has its `assignee`, `category` and `priority` too.
+
 `customer.whatsappMarketing` is what Chatwise recorded about sending them WhatsApp marketing messages: `status` (`opted_in`, `opted_out`, or null when nothing is recorded), where it came from (`source`), when (`recordedAt`), and `notForMarketing`, true when the workspace tagged them "Not for WhatsApp marketing". `whatsappTemplates.send` and `messages.send` don't check it: having a customer's consent to marketing messages, and honoring their opt-outs, is yours to do ([Consent and opt-outs](https://chatwise.so/docs/authentication#consent-and-opt-outs-are-yours-to-honor)). Before sending a `MARKETING` template, check it:
 
 ```ts
@@ -596,6 +598,10 @@ export function handle(event: WebhookEvent): string {
       const { comment, post } = event.data;
       return `${comment.author.username ?? 'Someone'} commented on ${post.id}: ${comment.text}`;
     }
+    case 'conversation.resolved': {
+      const { conversation, change } = event.data;
+      return `${conversation.id} was resolved: ${change.reason ?? 'no reason given'}`;
+    }
     case 'webhook.test':
       return event.data.message;
     default:
@@ -622,7 +628,14 @@ console.log(handle({
 | `message.read` | The channel says that the customer read it. | `message`, `conversation`, `account` |
 | `message.failed` | The channel says that it couldn't be delivered. | `message`, `conversation`, `account`, `error` |
 | `comment.received` | Someone commented on a post of a connected Instagram account. | `comment`, `post`, `account` |
+| `conversation.resolved` | A conversation was resolved: by a teammate, the API, MCP, an automation, or Chatwise when the reply window closed. | `conversation`, `account`, `change` |
+| `conversation.reopened` | A resolved conversation was reopened: by the customer writing again, a teammate, the API or MCP. | `conversation`, `account`, `change` |
+| `conversation.assignee_changed` | A conversation was assigned to a member, to another one, or unassigned. | `conversation`, `account`, `change` |
+| `conversation.category_changed` | A conversation's category was set, changed or cleared, by a teammate or by Chatwise's AI. | `conversation`, `account`, `change` |
+| `conversation.priority_changed` | A conversation's priority was set, changed or cleared. | `conversation`, `account`, `change` |
 | `webhook.test` | You sent a test event. | `endpointId`, `message` |
+
+A conversation's events are sent whoever makes the change. `change` has the values before and after, and `conversation` is the conversation when Chatwise prepared the event, so it can already show a later change.
 
 Each [event's page](https://chatwise.so/docs/webhooks/events) says when exactly it is sent, and when not. **Don't rely on the order.** A message's events can arrive in any order, and some never do: `message.read` can come before `message.delivered`, or not at all, when the customer turned read receipts off.
 

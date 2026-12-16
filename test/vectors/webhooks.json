@@ -267,6 +267,76 @@
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
       "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W119\",\"type\":\"comment.received\",\"timestamp\":\"2026-11-30T12:00:17.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"comment\":{\"id\":\"17900000000000001\",\"text\":\"\",\"parentCommentId\":null,\"author\":{\"id\":\"17841400000000002\",\"username\":\"asha.example\"},\"createdAt\":\"2026-11-12T09:25:36.000Z\"},\"post\":{\"id\":\"17900000000000003\",\"type\":\"IMAGE\",\"caption\":\"New colours are here.\"},\"account\":null}}"
+    },
+    {
+      "name": "conversation.resolved",
+      "secret": "whsec_bWFkZS11cC1zZWNyZXQtZm9yLXRlc3RzLW9ubHktMDA=",
+      "headers": {
+        "Content-Type": "application/json",
+        "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W120",
+        "webhook-timestamp": "1796040020",
+        "webhook-signature": "v1,DXKO9LCJToOV/0Ls0RkA1t/QZYTWO1hOebcgY3drEBE=",
+        "X-Chatwise-Event": "conversation.resolved",
+        "X-Chatwise-Delivery": "wd_00000000000000000000000000000020",
+        "User-Agent": "Chatwise-Webhooks/1.0"
+      },
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W120\",\"type\":\"conversation.resolved\",\"timestamp\":\"2026-11-30T12:00:18.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"resolved\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"instagramFollowerCount\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null,\"assignee\":{\"id\":\"77\",\"name\":\"Priya Example\"},\"category\":{\"id\":\"9\",\"name\":\"Orders\"},\"priority\":\"high\"},\"change\":{\"field\":\"status\",\"from\":\"open\",\"to\":\"resolved\",\"reason\":\"manual\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+    },
+    {
+      "name": "conversation.reopened",
+      "secret": "whsec_bWFkZS11cC1zZWNyZXQtZm9yLXRlc3RzLW9ubHktMDA=",
+      "headers": {
+        "Content-Type": "application/json",
+        "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W121",
+        "webhook-timestamp": "1796040021",
+        "webhook-signature": "v1,/21iMNFEfL+r+wSzhlIbhwExmB+GvQooI6xR8k1lia8=",
+        "X-Chatwise-Event": "conversation.reopened",
+        "X-Chatwise-Delivery": "wd_00000000000000000000000000000021",
+        "User-Agent": "Chatwise-Webhooks/1.0"
+      },
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W121\",\"type\":\"conversation.reopened\",\"timestamp\":\"2026-11-30T12:00:19.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"instagramFollowerCount\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null,\"assignee\":{\"id\":\"77\",\"name\":\"Priya Example\"},\"category\":{\"id\":\"9\",\"name\":\"Orders\"},\"priority\":\"high\"},\"change\":{\"field\":\"status\",\"from\":\"resolved\",\"to\":\"open\",\"reason\":null},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+    },
+    {
+      "name": "conversation.assignee_changed",
+      "secret": "whsec_bWFkZS11cC1zZWNyZXQtZm9yLXRlc3RzLW9ubHktMDA=",
+      "headers": {
+        "Content-Type": "application/json",
+        "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W122",
+        "webhook-timestamp": "1796040022",
+        "webhook-signature": "v1,n1bZrKX0CjdWy1WT34jQgFQuxEFCEbZyCELBB3JVif0=",
+        "X-Chatwise-Event": "conversation.assignee_changed",
+        "X-Chatwise-Delivery": "wd_00000000000000000000000000000022",
+        "User-Agent": "Chatwise-Webhooks/1.0"
+      },
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W122\",\"type\":\"conversation.assignee_changed\",\"timestamp\":\"2026-11-30T12:00:20.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"instagramFollowerCount\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null,\"assignee\":{\"id\":\"77\",\"name\":\"Priya Example\"},\"category\":{\"id\":\"9\",\"name\":\"Orders\"},\"priority\":\"high\"},\"change\":{\"field\":\"assignee\",\"from\":null,\"to\":{\"id\":\"77\",\"name\":\"Priya Example\"}},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+    },
+    {
+      "name": "conversation.category_changed",
+      "secret": "whsec_bWFkZS11cC1zZWNyZXQtZm9yLXRlc3RzLW9ubHktMDA=",
+      "headers": {
+        "Content-Type": "application/json",
+        "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W123",
+        "webhook-timestamp": "1796040023",
+        "webhook-signature": "v1,eE3s8e1IV1HyB6/zwtMPfurScEkt3V3sBrJckBAHMQg=",
+        "X-Chatwise-Event": "conversation.category_changed",
+        "X-Chatwise-Delivery": "wd_00000000000000000000000000000023",
+        "User-Agent": "Chatwise-Webhooks/1.0"
+      },
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W123\",\"type\":\"conversation.category_changed\",\"timestamp\":\"2026-11-30T12:00:21.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"instagramFollowerCount\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null,\"assignee\":{\"id\":\"77\",\"name\":\"Priya Example\"},\"category\":{\"id\":\"9\",\"name\":\"Orders\"},\"priority\":\"high\"},\"change\":{\"field\":\"category\",\"from\":null,\"to\":{\"id\":\"9\",\"name\":\"Orders\"},\"source\":\"ai\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+    },
+    {
+      "name": "conversation.priority_changed",
+      "secret": "whsec_bWFkZS11cC1zZWNyZXQtZm9yLXRlc3RzLW9ubHktMDA=",
+      "headers": {
+        "Content-Type": "application/json",
+        "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W124",
+        "webhook-timestamp": "1796040024",
+        "webhook-signature": "v1,IBDbvoeFlaJCr3sCmpEyTiNXUcKSGOjBW6LT94sKA88=",
+        "X-Chatwise-Event": "conversation.priority_changed",
+        "X-Chatwise-Delivery": "wd_00000000000000000000000000000024",
+        "User-Agent": "Chatwise-Webhooks/1.0"
+      },
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W124\",\"type\":\"conversation.priority_changed\",\"timestamp\":\"2026-11-30T12:00:22.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"instagramFollowerCount\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null,\"assignee\":{\"id\":\"77\",\"name\":\"Priya Example\"},\"category\":{\"id\":\"9\",\"name\":\"Orders\"},\"priority\":\"high\"},\"change\":{\"field\":\"priority\",\"from\":null,\"to\":\"high\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     }
   ]
 }

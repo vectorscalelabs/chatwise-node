@@ -2,7 +2,8 @@
 import type { IncomingMessage } from 'node:http';
 import {
   APIError, Chatwise, RateLimitError, verifyWebhook, WebhookVerificationError,
-  type Category, type CommentReceivedEventData, type Conversation, type FetchLike, type GetConversationContextResult,
+  type Category, type CommentReceivedEventData, type Conversation, type ConversationAssigneeChangedEventData,
+  type ConversationCategoryChangedEventData, type ConversationPriorityChangedEventData, type ConversationResolvedEventData, type FetchLike, type GetConversationContextResult,
   type KnownWebhookEventType, type ListInstagramPostsResult, type Message, type MessageEventData, type MessageFailedEventData, type MessageFile,
   type MessageReceivedEvent, type Page, type PagePromise, type PauseConversationAiParams, type PauseConversationAiResult, type ReactToMessageResult,
   type ReplyMedia, type ResumeConversationAiResult, type SendReplyParams, type SendReplyResult, type TeamMember, type UnknownWebhookEvent,
@@ -305,6 +306,35 @@ export function handle(event: WebhookEvent): string {
       // @ts-expect-error: a comment is not a message
       void event.data.message;
       return comment.parentCommentId ?? comment.author.username ?? post.caption ?? '';
+    }
+    case 'conversation.resolved':
+    case 'conversation.reopened': {
+      same<typeof event.data, ConversationResolvedEventData>(true);
+      const { conversation, change, account } = event.data;
+      // Events about a conversation are prepared after these fields existed, so they always have them.
+      same<typeof conversation, Conversation>(true);
+      same<typeof change.field, 'status'>(true);
+      // @ts-expect-error: the account may have been disconnected
+      void account.id;
+      return `${conversation.id} ${change.from} ${change.to} ${change.reason ?? ''} ${conversation.assignee?.name ?? ''}`;
+    }
+    case 'conversation.assignee_changed': {
+      same<typeof event.data, ConversationAssigneeChangedEventData>(true);
+      const { change } = event.data;
+      // @ts-expect-error: it may have been unassigned
+      void change.to.id;
+      return change.to?.name ?? change.from?.name ?? '';
+    }
+    case 'conversation.category_changed': {
+      same<typeof event.data, ConversationCategoryChangedEventData>(true);
+      const { change } = event.data;
+      return `${change.to?.id ?? ''} ${change.source ?? ''}`;
+    }
+    case 'conversation.priority_changed': {
+      same<typeof event.data, ConversationPriorityChangedEventData>(true);
+      const { change, conversation } = event.data;
+      same<typeof change.to, Conversation['priority']>(true);
+      return `${change.from ?? ''} ${change.to ?? ''} ${conversation.priority ?? ''}`;
     }
     case 'webhook.test':
       return event.data.endpointId;

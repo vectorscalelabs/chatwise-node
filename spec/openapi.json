@@ -215,7 +215,16 @@
                       "createdAt": "2026-11-01T09:12:00.000Z",
                       "lastMessageAt": "2026-11-12T09:25:36.000Z",
                       "aiPaused": false,
-                      "aiPausedUntil": null
+                      "aiPausedUntil": null,
+                      "assignee": {
+                        "id": "77",
+                        "name": "Priya Example"
+                      },
+                      "category": {
+                        "id": "9",
+                        "name": "Orders"
+                      },
+                      "priority": "high"
                     }
                   ],
                   "pagination": {
@@ -338,7 +347,7 @@
         ],
         "operationId": "getConversation",
         "summary": "Get a conversation",
-        "description": "Reads one conversation: its channel, status and customer, and whether the AI is paused on it. An Instagram follower count can refresh on this read if the saved result is missing or at least 90 days old.",
+        "description": "Reads one conversation: its channel, status and customer, who it is assigned to, its category and priority, and whether the AI is paused on it. An Instagram follower count can refresh on this read if the saved result is missing or at least 90 days old.",
         "security": [
           {
             "apiKey": [
@@ -395,7 +404,16 @@
                     "createdAt": "2026-11-01T09:12:00.000Z",
                     "lastMessageAt": "2026-11-12T09:25:36.000Z",
                     "aiPaused": false,
-                    "aiPausedUntil": null
+                    "aiPausedUntil": null,
+                    "assignee": {
+                      "id": "77",
+                      "name": "Priya Example"
+                    },
+                    "category": {
+                      "id": "9",
+                      "name": "Orders"
+                    },
+                    "priority": "high"
                   }
                 }
               }
@@ -9505,11 +9523,16 @@
                         "message.delivered",
                         "message.read",
                         "message.failed",
-                        "comment.received"
+                        "comment.received",
+                        "conversation.resolved",
+                        "conversation.reopened",
+                        "conversation.assignee_changed",
+                        "conversation.category_changed",
+                        "conversation.priority_changed"
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 6,
+                    "maxItems": 11,
                     "description": "The events to receive."
                   },
                   "accountIds": {
@@ -9572,7 +9595,12 @@
                               "message.delivered",
                               "message.read",
                               "message.failed",
-                              "comment.received"
+                              "comment.received",
+                              "conversation.resolved",
+                              "conversation.reopened",
+                              "conversation.assignee_changed",
+                              "conversation.category_changed",
+                              "conversation.priority_changed"
                             ]
                           },
                           "description": "The events it receives."
@@ -10111,11 +10139,16 @@
                         "message.delivered",
                         "message.read",
                         "message.failed",
-                        "comment.received"
+                        "comment.received",
+                        "conversation.resolved",
+                        "conversation.reopened",
+                        "conversation.assignee_changed",
+                        "conversation.category_changed",
+                        "conversation.priority_changed"
                       ]
                     },
                     "minItems": 1,
-                    "maxItems": 6,
+                    "maxItems": 11,
                     "description": "The events to receive."
                   },
                   "accountIds": {
@@ -10981,7 +11014,12 @@
                 "message.delivered",
                 "message.read",
                 "message.failed",
-                "comment.received"
+                "comment.received",
+                "conversation.resolved",
+                "conversation.reopened",
+                "conversation.assignee_changed",
+                "conversation.category_changed",
+                "conversation.priority_changed"
               ]
             }
           }
@@ -11260,7 +11298,16 @@
                         "createdAt": "2026-11-01T09:12:00.000Z",
                         "lastMessageAt": "2026-11-12T09:25:36.000Z",
                         "aiPaused": false,
-                        "aiPausedUntil": null
+                        "aiPausedUntil": null,
+                        "assignee": {
+                          "id": "77",
+                          "name": "Priya Example"
+                        },
+                        "category": {
+                          "id": "9",
+                          "name": "Orders"
+                        },
+                        "priority": "high"
                       },
                       "account": {
                         "id": "11",
@@ -11487,7 +11534,16 @@
                         "createdAt": "2026-11-01T09:12:00.000Z",
                         "lastMessageAt": "2026-11-12T09:25:36.000Z",
                         "aiPaused": false,
-                        "aiPausedUntil": null
+                        "aiPausedUntil": null,
+                        "assignee": {
+                          "id": "77",
+                          "name": "Priya Example"
+                        },
+                        "category": {
+                          "id": "9",
+                          "name": "Orders"
+                        },
+                        "priority": "high"
                       },
                       "account": {
                         "id": "11",
@@ -11678,7 +11734,12 @@
                               "message.delivered",
                               "message.read",
                               "message.failed",
-                              "comment.received"
+                              "comment.received",
+                              "conversation.resolved",
+                              "conversation.reopened",
+                              "conversation.assignee_changed",
+                              "conversation.category_changed",
+                              "conversation.priority_changed"
                             ],
                             "description": "The event's name."
                           },
@@ -11763,6 +11824,56 @@
                       "description": "Someone commented on a post of a connected Instagram account.",
                       "channels": [
                         "INSTAGRAM"
+                      ]
+                    },
+                    {
+                      "type": "conversation.resolved",
+                      "description": "A conversation was resolved: by a teammate, the API, MCP, an automation, or Chatwise when the reply window closed.",
+                      "channels": [
+                        "WHATSAPP",
+                        "INSTAGRAM",
+                        "MESSENGER",
+                        "WEBSITE_CHAT"
+                      ]
+                    },
+                    {
+                      "type": "conversation.reopened",
+                      "description": "A resolved conversation was reopened: by the customer writing again, a teammate, the API or MCP.",
+                      "channels": [
+                        "WHATSAPP",
+                        "INSTAGRAM",
+                        "MESSENGER",
+                        "WEBSITE_CHAT"
+                      ]
+                    },
+                    {
+                      "type": "conversation.assignee_changed",
+                      "description": "A conversation was assigned to a member, to another one, or unassigned.",
+                      "channels": [
+                        "WHATSAPP",
+                        "INSTAGRAM",
+                        "MESSENGER",
+                        "WEBSITE_CHAT"
+                      ]
+                    },
+                    {
+                      "type": "conversation.category_changed",
+                      "description": "A conversation's category was set, changed or cleared, by a teammate or by Chatwise's AI.",
+                      "channels": [
+                        "WHATSAPP",
+                        "INSTAGRAM",
+                        "MESSENGER",
+                        "WEBSITE_CHAT"
+                      ]
+                    },
+                    {
+                      "type": "conversation.priority_changed",
+                      "description": "A conversation's priority was set, changed or cleared.",
+                      "channels": [
+                        "WHATSAPP",
+                        "INSTAGRAM",
+                        "MESSENGER",
+                        "WEBSITE_CHAT"
                       ]
                     }
                   ]
@@ -12091,6 +12202,73 @@
                               }
                             ],
                             "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                          },
+                          "assignee": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The member's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Their name. Empty if their account was deleted."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Who the conversation is assigned to. Null when nobody is."
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The category's id. The same as in [List categories](/docs/api/list-categories)."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Its name."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The conversation's category, set by a teammate or by Chatwise's AI. Null when it has none."
+                          },
+                          "priority": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "low",
+                                  "medium",
+                                  "high",
+                                  "urgent"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The conversation's priority. Null when it has none."
                           }
                         },
                         "required": [
@@ -12193,7 +12371,16 @@
                     "createdAt": "2026-11-01T09:12:00.000Z",
                     "lastMessageAt": "2026-11-12T09:25:36.000Z",
                     "aiPaused": false,
-                    "aiPausedUntil": null
+                    "aiPausedUntil": null,
+                    "assignee": {
+                      "id": "77",
+                      "name": "Priya Example"
+                    },
+                    "category": {
+                      "id": "9",
+                      "name": "Orders"
+                    },
+                    "priority": "high"
                   },
                   "account": {
                     "id": "11",
@@ -12459,6 +12646,73 @@
                               }
                             ],
                             "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                          },
+                          "assignee": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The member's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Their name. Empty if their account was deleted."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Who the conversation is assigned to. Null when nobody is."
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The category's id. The same as in [List categories](/docs/api/list-categories)."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Its name."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The conversation's category, set by a teammate or by Chatwise's AI. Null when it has none."
+                          },
+                          "priority": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "low",
+                                  "medium",
+                                  "high",
+                                  "urgent"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The conversation's priority. Null when it has none."
                           }
                         },
                         "required": [
@@ -12561,7 +12815,16 @@
                     "createdAt": "2026-11-01T09:12:00.000Z",
                     "lastMessageAt": "2026-11-12T09:25:36.000Z",
                     "aiPaused": false,
-                    "aiPausedUntil": null
+                    "aiPausedUntil": null,
+                    "assignee": {
+                      "id": "77",
+                      "name": "Priya Example"
+                    },
+                    "category": {
+                      "id": "9",
+                      "name": "Orders"
+                    },
+                    "priority": "high"
                   },
                   "account": {
                     "id": "11",
@@ -12825,6 +13088,73 @@
                               }
                             ],
                             "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                          },
+                          "assignee": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The member's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Their name. Empty if their account was deleted."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Who the conversation is assigned to. Null when nobody is."
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The category's id. The same as in [List categories](/docs/api/list-categories)."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Its name."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The conversation's category, set by a teammate or by Chatwise's AI. Null when it has none."
+                          },
+                          "priority": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "low",
+                                  "medium",
+                                  "high",
+                                  "urgent"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The conversation's priority. Null when it has none."
                           }
                         },
                         "required": [
@@ -12927,7 +13257,16 @@
                     "createdAt": "2026-11-01T09:12:00.000Z",
                     "lastMessageAt": "2026-11-12T09:25:36.000Z",
                     "aiPaused": false,
-                    "aiPausedUntil": null
+                    "aiPausedUntil": null,
+                    "assignee": {
+                      "id": "77",
+                      "name": "Priya Example"
+                    },
+                    "category": {
+                      "id": "9",
+                      "name": "Orders"
+                    },
+                    "priority": "high"
                   },
                   "account": {
                     "id": "11",
@@ -13192,6 +13531,73 @@
                               }
                             ],
                             "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                          },
+                          "assignee": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The member's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Their name. Empty if their account was deleted."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Who the conversation is assigned to. Null when nobody is."
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The category's id. The same as in [List categories](/docs/api/list-categories)."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Its name."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The conversation's category, set by a teammate or by Chatwise's AI. Null when it has none."
+                          },
+                          "priority": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "low",
+                                  "medium",
+                                  "high",
+                                  "urgent"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The conversation's priority. Null when it has none."
                           }
                         },
                         "required": [
@@ -13294,7 +13700,16 @@
                     "createdAt": "2026-11-01T09:12:00.000Z",
                     "lastMessageAt": "2026-11-12T09:25:36.000Z",
                     "aiPaused": false,
-                    "aiPausedUntil": null
+                    "aiPausedUntil": null,
+                    "assignee": {
+                      "id": "77",
+                      "name": "Priya Example"
+                    },
+                    "category": {
+                      "id": "9",
+                      "name": "Orders"
+                    },
+                    "priority": "high"
                   },
                   "account": {
                     "id": "11",
@@ -13557,6 +13972,73 @@
                               }
                             ],
                             "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+                          },
+                          "assignee": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The member's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Their name. Empty if their account was deleted."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Who the conversation is assigned to. Null when nobody is."
+                          },
+                          "category": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The category's id. The same as in [List categories](/docs/api/list-categories)."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Its name."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The conversation's category, set by a teammate or by Chatwise's AI. Null when it has none."
+                          },
+                          "priority": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "low",
+                                  "medium",
+                                  "high",
+                                  "urgent"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The conversation's priority. Null when it has none."
                           }
                         },
                         "required": [
@@ -13703,7 +14185,16 @@
                     "createdAt": "2026-11-01T09:12:00.000Z",
                     "lastMessageAt": "2026-11-12T09:25:36.000Z",
                     "aiPaused": false,
-                    "aiPausedUntil": null
+                    "aiPausedUntil": null,
+                    "assignee": {
+                      "id": "77",
+                      "name": "Priya Example"
+                    },
+                    "category": {
+                      "id": "9",
+                      "name": "Orders"
+                    },
+                    "priority": "high"
                   },
                   "account": {
                     "id": "11",
@@ -13990,6 +14481,1441 @@
                   "account": {
                     "id": "12",
                     "channel": "INSTAGRAM"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "408": {
+            "description": "Retried, up to 8 attempts in all. The same goes for 425, 429, every 5XX, a timeout and a connection error."
+          },
+          "410": {
+            "description": "Not retried. Chatwise disables the endpoint."
+          },
+          "2XX": {
+            "description": "Received. Answer within 10 seconds and do the work afterwards."
+          },
+          "default": {
+            "description": "Not retried: every other status, redirects included."
+          }
+        },
+        "x-max-attempts": 8
+      }
+    },
+    "conversation.resolved": {
+      "post": {
+        "operationId": "onConversationResolved",
+        "summary": "A conversation was resolved",
+        "description": "A conversation was resolved: by a teammate, the API, MCP, an automation, or Chatwise when the reply window closed.\n\nSent whoever makes the change: a teammate in the dashboard or the app, the API, MCP, a Flow, an AI agent the workspace set up in Chatwise, or Chatwise itself. Saving the same value again sends nothing.\n\n`change` is what changed, with the values before and after as they were then. `conversation` is the conversation when Chatwise prepared the event, moments later, so it can already show a later change. Events about the same conversation can arrive in any order: compare `timestamp` if the order matters.\n\n`change.reason` says why: `manual` (a teammate, the API or MCP), `reply_window_expired` (Chatwise resolves open conversations whose reply window closed, every hour) or `automation` (a Flow or an AI agent).",
+        "x-status": "available",
+        "x-channels": [
+          "WHATSAPP",
+          "INSTAGRAM",
+          "MESSENGER",
+          "WEBSITE_CHAT"
+        ],
+        "x-subscribable": true,
+        "security": [],
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the same on every retry and redelivery. Dedupe on it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3"
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this attempt was signed, in Unix seconds.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1794475538"
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "description": "One or more signatures, separated by spaces: `v1,` and the base64 HMAC-SHA256 of `<webhook-id>.<webhook-timestamp>.<body>`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "v1,<base64>"
+          },
+          {
+            "name": "X-Chatwise-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event's name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "conversation.resolved"
+          },
+          {
+            "name": "X-Chatwise-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "The delivery's id.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wd_3f1c0a9b5d7e42688c1f0e2d4b6a8c90"
+          },
+          {
+            "name": "User-Agent",
+            "in": "header",
+            "required": true,
+            "description": "Always `Chatwise-Webhooks/1.0`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Chatwise-Webhooks/1.0"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The event's id, the same on every retry and redelivery. Also the `webhook-id` header."
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "conversation.resolved",
+                    "description": "The event's name. Also the `X-Chatwise-Event` header."
+                  },
+                  "timestamp": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When the event happened. The same on every retry. ISO 8601, in UTC."
+                  },
+                  "apiVersion": {
+                    "type": "string",
+                    "description": "The payload format, as a date."
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "description": "The workspace the event happened in."
+                  },
+                  "data": {
+                    "type": "object",
+                    "properties": {
+                      "conversation": {
+                        "$ref": "#/components/schemas/Conversation",
+                        "description": "The conversation, as the API returns it when Chatwise prepared the event. It can already show a later change; `change` says what this event was."
+                      },
+                      "account": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "The account's id. The same as in `accountIds`."
+                              },
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "WHATSAPP",
+                                  "INSTAGRAM",
+                                  "MESSENGER",
+                                  "WEBSITE_CHAT"
+                                ],
+                                "description": "The account's channel."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "channel"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The account the conversation is on, such as a WhatsApp number or an Instagram account."
+                      },
+                      "change": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "const": "status",
+                            "description": "What changed."
+                          },
+                          "from": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "resolved"
+                            ],
+                            "description": "The status before."
+                          },
+                          "to": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "resolved"
+                            ],
+                            "description": "The status after."
+                          },
+                          "reason": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "manual",
+                                  "reply_window_expired",
+                                  "automation"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Why it was resolved: `manual` by a teammate, the API or MCP; `reply_window_expired` by Chatwise when the channel's reply window closed; `automation` by a Flow or an AI agent. Null when it was reopened."
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "from",
+                          "to",
+                          "reason"
+                        ],
+                        "description": "What changed."
+                      }
+                    },
+                    "required": [
+                      "conversation",
+                      "account",
+                      "change"
+                    ],
+                    "description": "What happened."
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "timestamp",
+                  "apiVersion",
+                  "workspaceId",
+                  "data"
+                ]
+              },
+              "example": {
+                "id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
+                "type": "conversation.resolved",
+                "timestamp": "2026-11-12T10:02:00.000Z",
+                "apiVersion": "2026-12-01",
+                "workspaceId": "42",
+                "data": {
+                  "conversation": {
+                    "id": "1234",
+                    "channel": "WHATSAPP",
+                    "accountId": "11",
+                    "status": "resolved",
+                    "participant": {
+                      "name": "Jordan Example",
+                      "channelId": "12025550147",
+                      "phoneNumber": "12025550147",
+                      "instagramUsername": null,
+                      "instagramFollowerCount": null,
+                      "email": null
+                    },
+                    "createdAt": "2026-11-01T09:12:00.000Z",
+                    "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                    "aiPaused": false,
+                    "aiPausedUntil": null,
+                    "assignee": {
+                      "id": "77",
+                      "name": "Priya Example"
+                    },
+                    "category": {
+                      "id": "9",
+                      "name": "Orders"
+                    },
+                    "priority": "high"
+                  },
+                  "change": {
+                    "field": "status",
+                    "from": "open",
+                    "to": "resolved",
+                    "reason": "manual"
+                  },
+                  "account": {
+                    "id": "11",
+                    "channel": "WHATSAPP"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "408": {
+            "description": "Retried, up to 8 attempts in all. The same goes for 425, 429, every 5XX, a timeout and a connection error."
+          },
+          "410": {
+            "description": "Not retried. Chatwise disables the endpoint."
+          },
+          "2XX": {
+            "description": "Received. Answer within 10 seconds and do the work afterwards."
+          },
+          "default": {
+            "description": "Not retried: every other status, redirects included."
+          }
+        },
+        "x-max-attempts": 8
+      }
+    },
+    "conversation.reopened": {
+      "post": {
+        "operationId": "onConversationReopened",
+        "summary": "A conversation was reopened",
+        "description": "A resolved conversation was reopened: by the customer writing again, a teammate, the API or MCP.\n\nSent whoever makes the change: a teammate in the dashboard or the app, the API, MCP, a Flow, an AI agent the workspace set up in Chatwise, or Chatwise itself. Saving the same value again sends nothing.\n\n`change` is what changed, with the values before and after as they were then. `conversation` is the conversation when Chatwise prepared the event, moments later, so it can already show a later change. Events about the same conversation can arrive in any order: compare `timestamp` if the order matters.\n\nA resolved conversation reopens when the customer writes again, or when a teammate, the API or MCP reopens it. `change.reason` is always null.",
+        "x-status": "available",
+        "x-channels": [
+          "WHATSAPP",
+          "INSTAGRAM",
+          "MESSENGER",
+          "WEBSITE_CHAT"
+        ],
+        "x-subscribable": true,
+        "security": [],
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the same on every retry and redelivery. Dedupe on it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3"
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this attempt was signed, in Unix seconds.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1794475538"
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "description": "One or more signatures, separated by spaces: `v1,` and the base64 HMAC-SHA256 of `<webhook-id>.<webhook-timestamp>.<body>`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "v1,<base64>"
+          },
+          {
+            "name": "X-Chatwise-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event's name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "conversation.reopened"
+          },
+          {
+            "name": "X-Chatwise-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "The delivery's id.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wd_3f1c0a9b5d7e42688c1f0e2d4b6a8c90"
+          },
+          {
+            "name": "User-Agent",
+            "in": "header",
+            "required": true,
+            "description": "Always `Chatwise-Webhooks/1.0`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Chatwise-Webhooks/1.0"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The event's id, the same on every retry and redelivery. Also the `webhook-id` header."
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "conversation.reopened",
+                    "description": "The event's name. Also the `X-Chatwise-Event` header."
+                  },
+                  "timestamp": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When the event happened. The same on every retry. ISO 8601, in UTC."
+                  },
+                  "apiVersion": {
+                    "type": "string",
+                    "description": "The payload format, as a date."
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "description": "The workspace the event happened in."
+                  },
+                  "data": {
+                    "type": "object",
+                    "properties": {
+                      "conversation": {
+                        "$ref": "#/components/schemas/Conversation",
+                        "description": "The conversation, as the API returns it when Chatwise prepared the event. It can already show a later change; `change` says what this event was."
+                      },
+                      "account": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "The account's id. The same as in `accountIds`."
+                              },
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "WHATSAPP",
+                                  "INSTAGRAM",
+                                  "MESSENGER",
+                                  "WEBSITE_CHAT"
+                                ],
+                                "description": "The account's channel."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "channel"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The account the conversation is on, such as a WhatsApp number or an Instagram account."
+                      },
+                      "change": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "const": "status",
+                            "description": "What changed."
+                          },
+                          "from": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "resolved"
+                            ],
+                            "description": "The status before."
+                          },
+                          "to": {
+                            "type": "string",
+                            "enum": [
+                              "open",
+                              "resolved"
+                            ],
+                            "description": "The status after."
+                          },
+                          "reason": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "manual",
+                                  "reply_window_expired",
+                                  "automation"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Why it was resolved: `manual` by a teammate, the API or MCP; `reply_window_expired` by Chatwise when the channel's reply window closed; `automation` by a Flow or an AI agent. Null when it was reopened."
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "from",
+                          "to",
+                          "reason"
+                        ],
+                        "description": "What changed."
+                      }
+                    },
+                    "required": [
+                      "conversation",
+                      "account",
+                      "change"
+                    ],
+                    "description": "What happened."
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "timestamp",
+                  "apiVersion",
+                  "workspaceId",
+                  "data"
+                ]
+              },
+              "example": {
+                "id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
+                "type": "conversation.reopened",
+                "timestamp": "2026-11-13T08:15:00.000Z",
+                "apiVersion": "2026-12-01",
+                "workspaceId": "42",
+                "data": {
+                  "conversation": {
+                    "id": "1234",
+                    "channel": "WHATSAPP",
+                    "accountId": "11",
+                    "status": "open",
+                    "participant": {
+                      "name": "Jordan Example",
+                      "channelId": "12025550147",
+                      "phoneNumber": "12025550147",
+                      "instagramUsername": null,
+                      "instagramFollowerCount": null,
+                      "email": null
+                    },
+                    "createdAt": "2026-11-01T09:12:00.000Z",
+                    "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                    "aiPaused": false,
+                    "aiPausedUntil": null,
+                    "assignee": {
+                      "id": "77",
+                      "name": "Priya Example"
+                    },
+                    "category": {
+                      "id": "9",
+                      "name": "Orders"
+                    },
+                    "priority": "high"
+                  },
+                  "change": {
+                    "field": "status",
+                    "from": "resolved",
+                    "to": "open",
+                    "reason": null
+                  },
+                  "account": {
+                    "id": "11",
+                    "channel": "WHATSAPP"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "408": {
+            "description": "Retried, up to 8 attempts in all. The same goes for 425, 429, every 5XX, a timeout and a connection error."
+          },
+          "410": {
+            "description": "Not retried. Chatwise disables the endpoint."
+          },
+          "2XX": {
+            "description": "Received. Answer within 10 seconds and do the work afterwards."
+          },
+          "default": {
+            "description": "Not retried: every other status, redirects included."
+          }
+        },
+        "x-max-attempts": 8
+      }
+    },
+    "conversation.assignee_changed": {
+      "post": {
+        "operationId": "onConversationAssignee_changed",
+        "summary": "A conversation's assignee changed",
+        "description": "A conversation was assigned to a member, to another one, or unassigned.\n\nSent whoever makes the change: a teammate in the dashboard or the app, the API, MCP, a Flow, an AI agent the workspace set up in Chatwise, or Chatwise itself. Saving the same value again sends nothing.\n\n`change` is what changed, with the values before and after as they were then. `conversation` is the conversation when Chatwise prepared the event, moments later, so it can already show a later change. Events about the same conversation can arrive in any order: compare `timestamp` if the order matters.\n\nAlso sent when a conversation starts with an assignee, such as one round robin assigns, with `from` null, and when a member is removed from the workspace and their conversations are unassigned. A member whose account was deleted has an empty `name`.",
+        "x-status": "available",
+        "x-channels": [
+          "WHATSAPP",
+          "INSTAGRAM",
+          "MESSENGER",
+          "WEBSITE_CHAT"
+        ],
+        "x-subscribable": true,
+        "security": [],
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the same on every retry and redelivery. Dedupe on it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3"
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this attempt was signed, in Unix seconds.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1794475538"
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "description": "One or more signatures, separated by spaces: `v1,` and the base64 HMAC-SHA256 of `<webhook-id>.<webhook-timestamp>.<body>`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "v1,<base64>"
+          },
+          {
+            "name": "X-Chatwise-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event's name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "conversation.assignee_changed"
+          },
+          {
+            "name": "X-Chatwise-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "The delivery's id.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wd_3f1c0a9b5d7e42688c1f0e2d4b6a8c90"
+          },
+          {
+            "name": "User-Agent",
+            "in": "header",
+            "required": true,
+            "description": "Always `Chatwise-Webhooks/1.0`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Chatwise-Webhooks/1.0"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The event's id, the same on every retry and redelivery. Also the `webhook-id` header."
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "conversation.assignee_changed",
+                    "description": "The event's name. Also the `X-Chatwise-Event` header."
+                  },
+                  "timestamp": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When the event happened. The same on every retry. ISO 8601, in UTC."
+                  },
+                  "apiVersion": {
+                    "type": "string",
+                    "description": "The payload format, as a date."
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "description": "The workspace the event happened in."
+                  },
+                  "data": {
+                    "type": "object",
+                    "properties": {
+                      "conversation": {
+                        "$ref": "#/components/schemas/Conversation",
+                        "description": "The conversation, as the API returns it when Chatwise prepared the event. It can already show a later change; `change` says what this event was."
+                      },
+                      "account": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "The account's id. The same as in `accountIds`."
+                              },
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "WHATSAPP",
+                                  "INSTAGRAM",
+                                  "MESSENGER",
+                                  "WEBSITE_CHAT"
+                                ],
+                                "description": "The account's channel."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "channel"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The account the conversation is on, such as a WhatsApp number or an Instagram account."
+                      },
+                      "change": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "const": "assignee",
+                            "description": "What changed."
+                          },
+                          "from": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The member's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Their name. Empty if their account was deleted."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Who it was assigned to before. Null when nobody was."
+                          },
+                          "to": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The member's id."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Their name. Empty if their account was deleted."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Who it is assigned to now. Null when it was unassigned."
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "from",
+                          "to"
+                        ],
+                        "description": "What changed."
+                      }
+                    },
+                    "required": [
+                      "conversation",
+                      "account",
+                      "change"
+                    ],
+                    "description": "What happened."
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "timestamp",
+                  "apiVersion",
+                  "workspaceId",
+                  "data"
+                ]
+              },
+              "example": {
+                "id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
+                "type": "conversation.assignee_changed",
+                "timestamp": "2026-11-12T09:40:00.000Z",
+                "apiVersion": "2026-12-01",
+                "workspaceId": "42",
+                "data": {
+                  "conversation": {
+                    "id": "1234",
+                    "channel": "WHATSAPP",
+                    "accountId": "11",
+                    "status": "open",
+                    "participant": {
+                      "name": "Jordan Example",
+                      "channelId": "12025550147",
+                      "phoneNumber": "12025550147",
+                      "instagramUsername": null,
+                      "instagramFollowerCount": null,
+                      "email": null
+                    },
+                    "createdAt": "2026-11-01T09:12:00.000Z",
+                    "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                    "aiPaused": false,
+                    "aiPausedUntil": null,
+                    "assignee": {
+                      "id": "77",
+                      "name": "Priya Example"
+                    },
+                    "category": {
+                      "id": "9",
+                      "name": "Orders"
+                    },
+                    "priority": "high"
+                  },
+                  "change": {
+                    "field": "assignee",
+                    "from": null,
+                    "to": {
+                      "id": "77",
+                      "name": "Priya Example"
+                    }
+                  },
+                  "account": {
+                    "id": "11",
+                    "channel": "WHATSAPP"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "408": {
+            "description": "Retried, up to 8 attempts in all. The same goes for 425, 429, every 5XX, a timeout and a connection error."
+          },
+          "410": {
+            "description": "Not retried. Chatwise disables the endpoint."
+          },
+          "2XX": {
+            "description": "Received. Answer within 10 seconds and do the work afterwards."
+          },
+          "default": {
+            "description": "Not retried: every other status, redirects included."
+          }
+        },
+        "x-max-attempts": 8
+      }
+    },
+    "conversation.category_changed": {
+      "post": {
+        "operationId": "onConversationCategory_changed",
+        "summary": "A conversation's category changed",
+        "description": "A conversation's category was set, changed or cleared, by a teammate or by Chatwise's AI.\n\nSent whoever makes the change: a teammate in the dashboard or the app, the API, MCP, a Flow, an AI agent the workspace set up in Chatwise, or Chatwise itself. Saving the same value again sends nothing.\n\n`change` is what changed, with the values before and after as they were then. `conversation` is the conversation when Chatwise prepared the event, moments later, so it can already show a later change. Events about the same conversation can arrive in any order: compare `timestamp` if the order matters.\n\n`change.source` says who set it: `ai` when Chatwise's AI categorized the conversation, `manual` when a teammate did. Null when the category was cleared. [List categories](/docs/api/list-categories) for the workspace's categories.",
+        "x-status": "available",
+        "x-channels": [
+          "WHATSAPP",
+          "INSTAGRAM",
+          "MESSENGER",
+          "WEBSITE_CHAT"
+        ],
+        "x-subscribable": true,
+        "security": [],
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the same on every retry and redelivery. Dedupe on it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3"
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this attempt was signed, in Unix seconds.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1794475538"
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "description": "One or more signatures, separated by spaces: `v1,` and the base64 HMAC-SHA256 of `<webhook-id>.<webhook-timestamp>.<body>`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "v1,<base64>"
+          },
+          {
+            "name": "X-Chatwise-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event's name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "conversation.category_changed"
+          },
+          {
+            "name": "X-Chatwise-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "The delivery's id.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wd_3f1c0a9b5d7e42688c1f0e2d4b6a8c90"
+          },
+          {
+            "name": "User-Agent",
+            "in": "header",
+            "required": true,
+            "description": "Always `Chatwise-Webhooks/1.0`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Chatwise-Webhooks/1.0"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The event's id, the same on every retry and redelivery. Also the `webhook-id` header."
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "conversation.category_changed",
+                    "description": "The event's name. Also the `X-Chatwise-Event` header."
+                  },
+                  "timestamp": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When the event happened. The same on every retry. ISO 8601, in UTC."
+                  },
+                  "apiVersion": {
+                    "type": "string",
+                    "description": "The payload format, as a date."
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "description": "The workspace the event happened in."
+                  },
+                  "data": {
+                    "type": "object",
+                    "properties": {
+                      "conversation": {
+                        "$ref": "#/components/schemas/Conversation",
+                        "description": "The conversation, as the API returns it when Chatwise prepared the event. It can already show a later change; `change` says what this event was."
+                      },
+                      "account": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "The account's id. The same as in `accountIds`."
+                              },
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "WHATSAPP",
+                                  "INSTAGRAM",
+                                  "MESSENGER",
+                                  "WEBSITE_CHAT"
+                                ],
+                                "description": "The account's channel."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "channel"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The account the conversation is on, such as a WhatsApp number or an Instagram account."
+                      },
+                      "change": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "const": "category",
+                            "description": "What changed."
+                          },
+                          "from": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The category's id. The same as in [List categories](/docs/api/list-categories)."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Its name."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The category before. Null when it had none."
+                          },
+                          "to": {
+                            "anyOf": [
+                              {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string",
+                                    "description": "The category's id. The same as in [List categories](/docs/api/list-categories)."
+                                  },
+                                  "name": {
+                                    "type": "string",
+                                    "description": "Its name."
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "name"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The category after. Null when it was cleared."
+                          },
+                          "source": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "ai",
+                                  "manual"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "Who set it: `ai` for Chatwise's AI, `manual` for a teammate. Null when unknown."
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "from",
+                          "to",
+                          "source"
+                        ],
+                        "description": "What changed."
+                      }
+                    },
+                    "required": [
+                      "conversation",
+                      "account",
+                      "change"
+                    ],
+                    "description": "What happened."
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "timestamp",
+                  "apiVersion",
+                  "workspaceId",
+                  "data"
+                ]
+              },
+              "example": {
+                "id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
+                "type": "conversation.category_changed",
+                "timestamp": "2026-11-12T09:26:10.000Z",
+                "apiVersion": "2026-12-01",
+                "workspaceId": "42",
+                "data": {
+                  "conversation": {
+                    "id": "1234",
+                    "channel": "WHATSAPP",
+                    "accountId": "11",
+                    "status": "open",
+                    "participant": {
+                      "name": "Jordan Example",
+                      "channelId": "12025550147",
+                      "phoneNumber": "12025550147",
+                      "instagramUsername": null,
+                      "instagramFollowerCount": null,
+                      "email": null
+                    },
+                    "createdAt": "2026-11-01T09:12:00.000Z",
+                    "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                    "aiPaused": false,
+                    "aiPausedUntil": null,
+                    "assignee": {
+                      "id": "77",
+                      "name": "Priya Example"
+                    },
+                    "category": {
+                      "id": "9",
+                      "name": "Orders"
+                    },
+                    "priority": "high"
+                  },
+                  "change": {
+                    "field": "category",
+                    "from": null,
+                    "to": {
+                      "id": "9",
+                      "name": "Orders"
+                    },
+                    "source": "ai"
+                  },
+                  "account": {
+                    "id": "11",
+                    "channel": "WHATSAPP"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "408": {
+            "description": "Retried, up to 8 attempts in all. The same goes for 425, 429, every 5XX, a timeout and a connection error."
+          },
+          "410": {
+            "description": "Not retried. Chatwise disables the endpoint."
+          },
+          "2XX": {
+            "description": "Received. Answer within 10 seconds and do the work afterwards."
+          },
+          "default": {
+            "description": "Not retried: every other status, redirects included."
+          }
+        },
+        "x-max-attempts": 8
+      }
+    },
+    "conversation.priority_changed": {
+      "post": {
+        "operationId": "onConversationPriority_changed",
+        "summary": "A conversation's priority changed",
+        "description": "A conversation's priority was set, changed or cleared.\n\nSent whoever makes the change: a teammate in the dashboard or the app, the API, MCP, a Flow, an AI agent the workspace set up in Chatwise, or Chatwise itself. Saving the same value again sends nothing.\n\n`change` is what changed, with the values before and after as they were then. `conversation` is the conversation when Chatwise prepared the event, moments later, so it can already show a later change. Events about the same conversation can arrive in any order: compare `timestamp` if the order matters.\n\nPriorities are `low`, `medium`, `high` and `urgent`; null when it has none.",
+        "x-status": "available",
+        "x-channels": [
+          "WHATSAPP",
+          "INSTAGRAM",
+          "MESSENGER",
+          "WEBSITE_CHAT"
+        ],
+        "x-subscribable": true,
+        "security": [],
+        "parameters": [
+          {
+            "name": "webhook-id",
+            "in": "header",
+            "required": true,
+            "description": "The event's id, the same on every retry and redelivery. Dedupe on it.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3"
+          },
+          {
+            "name": "webhook-timestamp",
+            "in": "header",
+            "required": true,
+            "description": "When this attempt was signed, in Unix seconds.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "1794475538"
+          },
+          {
+            "name": "webhook-signature",
+            "in": "header",
+            "required": true,
+            "description": "One or more signatures, separated by spaces: `v1,` and the base64 HMAC-SHA256 of `<webhook-id>.<webhook-timestamp>.<body>`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "v1,<base64>"
+          },
+          {
+            "name": "X-Chatwise-Event",
+            "in": "header",
+            "required": true,
+            "description": "The event's name.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "conversation.priority_changed"
+          },
+          {
+            "name": "X-Chatwise-Delivery",
+            "in": "header",
+            "required": true,
+            "description": "The delivery's id.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "wd_3f1c0a9b5d7e42688c1f0e2d4b6a8c90"
+          },
+          {
+            "name": "User-Agent",
+            "in": "header",
+            "required": true,
+            "description": "Always `Chatwise-Webhooks/1.0`.",
+            "schema": {
+              "type": "string"
+            },
+            "example": "Chatwise-Webhooks/1.0"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The event's id, the same on every retry and redelivery. Also the `webhook-id` header."
+                  },
+                  "type": {
+                    "type": "string",
+                    "const": "conversation.priority_changed",
+                    "description": "The event's name. Also the `X-Chatwise-Event` header."
+                  },
+                  "timestamp": {
+                    "type": "string",
+                    "format": "date-time",
+                    "description": "When the event happened. The same on every retry. ISO 8601, in UTC."
+                  },
+                  "apiVersion": {
+                    "type": "string",
+                    "description": "The payload format, as a date."
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "description": "The workspace the event happened in."
+                  },
+                  "data": {
+                    "type": "object",
+                    "properties": {
+                      "conversation": {
+                        "$ref": "#/components/schemas/Conversation",
+                        "description": "The conversation, as the API returns it when Chatwise prepared the event. It can already show a later change; `change` says what this event was."
+                      },
+                      "account": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "description": "The account's id. The same as in `accountIds`."
+                              },
+                              "channel": {
+                                "type": "string",
+                                "enum": [
+                                  "WHATSAPP",
+                                  "INSTAGRAM",
+                                  "MESSENGER",
+                                  "WEBSITE_CHAT"
+                                ],
+                                "description": "The account's channel."
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "channel"
+                            ]
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ],
+                        "description": "The account the conversation is on, such as a WhatsApp number or an Instagram account."
+                      },
+                      "change": {
+                        "type": "object",
+                        "properties": {
+                          "field": {
+                            "type": "string",
+                            "const": "priority",
+                            "description": "What changed."
+                          },
+                          "from": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "low",
+                                  "medium",
+                                  "high",
+                                  "urgent"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The priority before. Null when it had none."
+                          },
+                          "to": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "low",
+                                  "medium",
+                                  "high",
+                                  "urgent"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The priority after. Null when it was cleared."
+                          }
+                        },
+                        "required": [
+                          "field",
+                          "from",
+                          "to"
+                        ],
+                        "description": "What changed."
+                      }
+                    },
+                    "required": [
+                      "conversation",
+                      "account",
+                      "change"
+                    ],
+                    "description": "What happened."
+                  }
+                },
+                "required": [
+                  "id",
+                  "type",
+                  "timestamp",
+                  "apiVersion",
+                  "workspaceId",
+                  "data"
+                ]
+              },
+              "example": {
+                "id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
+                "type": "conversation.priority_changed",
+                "timestamp": "2026-11-12T09:45:00.000Z",
+                "apiVersion": "2026-12-01",
+                "workspaceId": "42",
+                "data": {
+                  "conversation": {
+                    "id": "1234",
+                    "channel": "WHATSAPP",
+                    "accountId": "11",
+                    "status": "open",
+                    "participant": {
+                      "name": "Jordan Example",
+                      "channelId": "12025550147",
+                      "phoneNumber": "12025550147",
+                      "instagramUsername": null,
+                      "instagramFollowerCount": null,
+                      "email": null
+                    },
+                    "createdAt": "2026-11-01T09:12:00.000Z",
+                    "lastMessageAt": "2026-11-12T09:25:36.000Z",
+                    "aiPaused": false,
+                    "aiPausedUntil": null,
+                    "assignee": {
+                      "id": "77",
+                      "name": "Priya Example"
+                    },
+                    "category": {
+                      "id": "9",
+                      "name": "Orders"
+                    },
+                    "priority": "high"
+                  },
+                  "change": {
+                    "field": "priority",
+                    "from": null,
+                    "to": "high"
+                  },
+                  "account": {
+                    "id": "11",
+                    "channel": "WHATSAPP"
                   }
                 }
               }
@@ -14302,6 +16228,73 @@
               }
             ],
             "description": "When the pause ends. Null when the AI isn't paused, or while it is paused until someone resumes it. ISO 8601, in UTC."
+          },
+          "assignee": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The member's id."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Their name. Empty if their account was deleted."
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who the conversation is assigned to. Null when nobody is."
+          },
+          "category": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "The category's id. The same as in [List categories](/docs/api/list-categories)."
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "Its name."
+                  }
+                },
+                "required": [
+                  "id",
+                  "name"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The conversation's category, set by a teammate or by Chatwise's AI. Null when it has none."
+          },
+          "priority": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low",
+                  "medium",
+                  "high",
+                  "urgent"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The conversation's priority. Null when it has none."
           }
         },
         "required": [
@@ -14313,7 +16306,10 @@
           "createdAt",
           "lastMessageAt",
           "aiPaused",
-          "aiPausedUntil"
+          "aiPausedUntil",
+          "assignee",
+          "category",
+          "priority"
         ]
       },
       "Message": {
@@ -14967,7 +16963,12 @@
                 "message.delivered",
                 "message.read",
                 "message.failed",
-                "comment.received"
+                "comment.received",
+                "conversation.resolved",
+                "conversation.reopened",
+                "conversation.assignee_changed",
+                "conversation.category_changed",
+                "conversation.priority_changed"
               ]
             },
             "description": "The events it receives."
@@ -15112,7 +17113,12 @@
               "message.delivered",
               "message.read",
               "message.failed",
-              "comment.received"
+              "comment.received",
+              "conversation.resolved",
+              "conversation.reopened",
+              "conversation.assignee_changed",
+              "conversation.category_changed",
+              "conversation.priority_changed"
             ],
             "description": "The event's name."
           },
@@ -15232,7 +17238,12 @@
               "message.delivered",
               "message.read",
               "message.failed",
-              "comment.received"
+              "comment.received",
+              "conversation.resolved",
+              "conversation.reopened",
+              "conversation.assignee_changed",
+              "conversation.category_changed",
+              "conversation.priority_changed"
             ],
             "description": "The event's name."
           },
@@ -16195,12 +18206,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
         "webhook-timestamp": "1794475538",
-        "webhook-signature": "v1,/FfHT4u36+lPclHIITRbF1myxqVrPFs8wEnEGBoveJM=",
+        "webhook-signature": "v1,8mbWA4xyRgWVuFCQpDZrZmv/AyYp6Y8H59GdYyrpwHU=",
         "X-Chatwise-Event": "message.received",
         "X-Chatwise-Delivery": "wd_3f1c0a9b5d7e42688c1f0e2d4b6a8c90",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W1X3\",\"type\":\"message.received\",\"timestamp\":\"2026-11-12T09:25:36.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[],\"status\":null,\"statusAt\":null,\"error\":null},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"instagramFollowerCount\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W1X3\",\"type\":\"message.received\",\"timestamp\":\"2026-11-12T09:25:36.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[],\"status\":null,\"statusAt\":null,\"error\":null},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"instagramFollowerCount\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null,\"assignee\":{\"id\":\"77\",\"name\":\"Priya Example\"},\"category\":{\"id\":\"9\",\"name\":\"Orders\"},\"priority\":\"high\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     },
     "rotation": {
       "secret": "whsec_ZXhhbXBsZS1zZWNyZXQtZG8tbm90LXVzZS0wMDAwMDA=",
@@ -16209,12 +18220,12 @@
         "Content-Type": "application/json",
         "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W1X3",
         "webhook-timestamp": "1794475538",
-        "webhook-signature": "v1,/FfHT4u36+lPclHIITRbF1myxqVrPFs8wEnEGBoveJM= v1,CV9I7DKoFuuJqAnZO5mgN4IdHgqwZOMLmxiD96Pwzio=",
+        "webhook-signature": "v1,8mbWA4xyRgWVuFCQpDZrZmv/AyYp6Y8H59GdYyrpwHU= v1,7X+zc6T2Oy064x6BMPPvBaIYrjgUspNcdZaoMaDtzc8=",
         "X-Chatwise-Event": "message.received",
         "X-Chatwise-Delivery": "wd_3f1c0a9b5d7e42688c1f0e2d4b6a8c90",
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
-      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W1X3\",\"type\":\"message.received\",\"timestamp\":\"2026-11-12T09:25:36.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[],\"status\":null,\"statusAt\":null,\"error\":null},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"instagramFollowerCount\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W1X3\",\"type\":\"message.received\",\"timestamp\":\"2026-11-12T09:25:36.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"message\":{\"id\":\"5678\",\"conversationId\":\"1234\",\"channel\":\"WHATSAPP\",\"direction\":\"inbound\",\"type\":\"text\",\"text\":\"Is this available in blue?\",\"sentAt\":\"2026-11-12T09:25:36.000Z\",\"ingestedAt\":\"2026-11-12T09:25:36.412Z\",\"replyToMessageId\":null,\"attachments\":[],\"status\":null,\"statusAt\":null,\"error\":null},\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"instagramFollowerCount\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null,\"assignee\":{\"id\":\"77\",\"name\":\"Priya Example\"},\"category\":{\"id\":\"9\",\"name\":\"Orders\"},\"priority\":\"high\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
     }
   }
 }
