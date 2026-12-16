@@ -337,6 +337,20 @@
         "User-Agent": "Chatwise-Webhooks/1.0"
       },
       "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W124\",\"type\":\"conversation.priority_changed\",\"timestamp\":\"2026-11-30T12:00:22.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"instagramFollowerCount\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null,\"assignee\":{\"id\":\"77\",\"name\":\"Priya Example\"},\"category\":{\"id\":\"9\",\"name\":\"Orders\"},\"priority\":\"high\"},\"change\":{\"field\":\"priority\",\"from\":null,\"to\":\"high\"},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"}}}"
+    },
+    {
+      "name": "conversation.created",
+      "secret": "whsec_bWFkZS11cC1zZWNyZXQtZm9yLXRlc3RzLW9ubHktMDA=",
+      "headers": {
+        "Content-Type": "application/json",
+        "webhook-id": "evt_01JE2Z3QK4T8M6N2R5S7V9W125",
+        "webhook-timestamp": "1796040025",
+        "webhook-signature": "v1,axTNdxFXJ72x7gGxycl0wXCQmsQR8sv0IHinLdfQr7w=",
+        "X-Chatwise-Event": "conversation.created",
+        "X-Chatwise-Delivery": "wd_00000000000000000000000000000025",
+        "User-Agent": "Chatwise-Webhooks/1.0"
+      },
+      "body": "{\"id\":\"evt_01JE2Z3QK4T8M6N2R5S7V9W125\",\"type\":\"conversation.created\",\"timestamp\":\"2026-11-30T12:00:23.000Z\",\"apiVersion\":\"2026-12-01\",\"workspaceId\":\"42\",\"data\":{\"conversation\":{\"id\":\"1234\",\"channel\":\"WHATSAPP\",\"accountId\":\"11\",\"status\":\"open\",\"participant\":{\"name\":\"Jordan Example\",\"channelId\":\"12025550147\",\"phoneNumber\":\"12025550147\",\"instagramUsername\":null,\"instagramFollowerCount\":null,\"email\":null},\"createdAt\":\"2026-11-01T09:12:00.000Z\",\"lastMessageAt\":\"2026-11-12T09:25:36.000Z\",\"aiPaused\":false,\"aiPausedUntil\":null,\"assignee\":{\"id\":\"77\",\"name\":\"Priya Example\"},\"category\":null,\"priority\":null},\"account\":{\"id\":\"11\",\"channel\":\"WHATSAPP\"},\"startedBy\":\"customer\"}}"
     }
   ]
 }

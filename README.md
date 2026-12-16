@@ -628,6 +628,7 @@ console.log(handle({
 | `message.read` | The channel says that the customer read it. | `message`, `conversation`, `account` |
 | `message.failed` | The channel says that it couldn't be delivered. | `message`, `conversation`, `account`, `error` |
 | `comment.received` | Someone commented on a post of a connected Instagram account. | `comment`, `post`, `account` |
+| `conversation.created` | A conversation started: the customer wrote first, or the workspace wrote to someone it had no conversation with on that account. | `conversation`, `account`, `startedBy` |
 | `conversation.resolved` | A conversation was resolved: by a teammate, the API, MCP, an automation, or Chatwise when the reply window closed. | `conversation`, `account`, `change` |
 | `conversation.reopened` | A resolved conversation was reopened: by the customer writing again, a teammate, the API or MCP. | `conversation`, `account`, `change` |
 | `conversation.assignee_changed` | A conversation was assigned to a member, to another one, or unassigned. | `conversation`, `account`, `change` |
@@ -635,7 +636,7 @@ console.log(handle({
 | `conversation.priority_changed` | A conversation's priority was set, changed or cleared. | `conversation`, `account`, `change` |
 | `webhook.test` | You sent a test event. | `endpointId`, `message` |
 
-A conversation's events are sent whoever makes the change. `change` has the values before and after, and `conversation` is the conversation when Chatwise prepared the event, so it can already show a later change.
+`conversation.created` is sent once per conversation, when a live message or send starts it, and not for imported history: `startedBy` is `customer` or `workspace`, whoever wrote first. The other events about a conversation are sent whoever makes the change. `change` has the values before and after, and `conversation` is the conversation when Chatwise prepared the event, so it can already show a later change.
 
 Each [event's page](https://chatwise.so/docs/webhooks/events) says when exactly it is sent, and when not. **Don't rely on the order.** A message's events can arrive in any order, and some never do: `message.read` can come before `message.delivered`, or not at all, when the customer turned read receipts off.
 
