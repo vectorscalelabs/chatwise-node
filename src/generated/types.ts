@@ -43,7 +43,7 @@ export interface Conversation {
   channel: Open<Channel>;
   /** The account the conversation is on: a WhatsApp number, an Instagram account, a Messenger Page or a Website Chat site. The same id as `data.account.id` in webhook events and `accountIds` of an endpoint. Null for a few conversations from before accounts had ids. */
   accountId: string | null;
-  /** Whether the conversation is open or resolved in the inbox. */
+  /** A conversation started by the workspace begins resolved. Customer messages open it. Outbound messages preserve its status. */
   status: Open<ConversationStatus>;
   /** The customer. */
   participant: {
@@ -628,7 +628,7 @@ export interface SetConversationStatusResult {
   status: Open<ConversationStatus>;
   /** False when it already had this status, which then stays as it was. */
   changed: boolean;
-  /** When it was resolved. Null while it is open. ISO 8601, in UTC. */
+  /** When the conversation was resolved. Null while open or when resolved from creation. ISO 8601, in UTC. */
   resolvedAt: string | null;
   /** The latest visible message the change was made after. Null when there is none. */
   latestMessageId: string | null;
@@ -1333,7 +1333,7 @@ export interface MessageEventData {
     channel: Open<Channel>;
     /** The account the conversation is on: a WhatsApp number, an Instagram account, a Messenger Page or a Website Chat site. The same id as `data.account.id` in webhook events and `accountIds` of an endpoint. Null for a few conversations from before accounts had ids. */
     accountId: string | null;
-    /** Whether the conversation is open or resolved in the inbox. */
+    /** A conversation started by the workspace begins resolved. Customer messages open it. Outbound messages preserve its status. */
     status: Open<ConversationStatus>;
     /** The customer. */
     participant: {
@@ -1396,7 +1396,7 @@ export interface MessageFailedEventData {
     channel: Open<Channel>;
     /** The account the conversation is on: a WhatsApp number, an Instagram account, a Messenger Page or a Website Chat site. The same id as `data.account.id` in webhook events and `accountIds` of an endpoint. Null for a few conversations from before accounts had ids. */
     accountId: string | null;
-    /** Whether the conversation is open or resolved in the inbox. */
+    /** A conversation started by the workspace begins resolved. Customer messages open it. Outbound messages preserve its status. */
     status: Open<ConversationStatus>;
     /** The customer. */
     participant: {
