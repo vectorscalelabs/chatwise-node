@@ -2403,13 +2403,13 @@
                             {
                               "type": "string",
                               "format": "date-time",
-                              "description": "When it was resolved. Null while it is open. ISO 8601, in UTC."
+                              "description": "When the conversation was resolved. Null while open or when resolved from creation. ISO 8601, in UTC."
                             },
                             {
                               "type": "null"
                             }
                           ],
-                          "description": "When it was resolved. Null while it is open. ISO 8601, in UTC."
+                          "description": "When the conversation was resolved. Null while open or when resolved from creation. ISO 8601, in UTC."
                         },
                         "latestMessageId": {
                           "type": [
@@ -6491,7 +6491,7 @@
         ],
         "operationId": "sendMessage",
         "summary": "Send a template by id",
-        "description": "Sends an approved WhatsApp template by its id. The answer means WhatsApp accepted the message, not that it was delivered.\n\nThis route only sends WhatsApp templates. With another `channel` it answers `CHANNEL_NOT_SUPPORTED`, and without `templateId` `TEMPLATE_ID_REQUIRED`; neither sends anything.\n\nSending twice sends two messages. After a timeout or a 500 the message may have been sent, so check before you retry.\n\n**Consent and opt-outs.** Chatwise doesn't check consent or opt-outs on this route: having the customer's consent to marketing messages, and honoring their opt-outs, is your responsibility (section 4.3 of the [Terms of Service](https://chatwise.so/terms-of-service)). Before sending a `MARKETING` template, read `whatsappMarketing` with [Read a conversation's customer](/docs/api/get-conversation-customer), and don't send it when its `status` is `opted_out` or `notForMarketing` is true. WhatsApp itself refuses a marketing template to someone who stopped them in WhatsApp (error `131050`), but not to someone who tapped the stop button of a broadcast: only Chatwise knows that. Chatwise's own Broadcasts and Flows leave these people out of marketing templates.",
+        "description": "Sends an approved WhatsApp template by its id. The answer means WhatsApp accepted the message, not that it was delivered.\n\nThis route only sends WhatsApp templates. With another `channel` it answers `CHANNEL_NOT_SUPPORTED`, and without `templateId` `TEMPLATE_ID_REQUIRED`; neither sends anything.\n\nSending twice sends two messages. After a timeout or a 500 the message may have been sent, so check before you retry.\n\nA new conversation starts resolved. Sending a template leaves an existing conversation open or resolved as it was. A customer reply opens it.\n\n**Consent and opt-outs.** Chatwise doesn't check consent or opt-outs on this route: having the customer's consent to marketing messages, and honoring their opt-outs, is your responsibility (section 4.3 of the [Terms of Service](https://chatwise.so/terms-of-service)). Before sending a `MARKETING` template, read `whatsappMarketing` with [Read a conversation's customer](/docs/api/get-conversation-customer), and don't send it when its `status` is `opted_out` or `notForMarketing` is true. WhatsApp itself refuses a marketing template to someone who stopped them in WhatsApp (error `131050`), but not to someone who tapped the stop button of a broadcast: only Chatwise knows that. Chatwise's own Broadcasts and Flows leave these people out of marketing templates.",
         "security": [
           {
             "apiKey": [
@@ -7342,7 +7342,7 @@
         ],
         "operationId": "sendWhatsappTemplate",
         "summary": "Send a template by name",
-        "description": "Sends an approved WhatsApp template by its name. The answer means WhatsApp accepted the message, not that it was delivered.\n\nSending twice sends two messages. After a timeout or a 500 the message may have been sent, so check before you retry.\n\n**Consent and opt-outs.** Chatwise doesn't check consent or opt-outs on this route: having the customer's consent to marketing messages, and honoring their opt-outs, is your responsibility (section 4.3 of the [Terms of Service](https://chatwise.so/terms-of-service)). Before sending a `MARKETING` template, read `whatsappMarketing` with [Read a conversation's customer](/docs/api/get-conversation-customer), and don't send it when its `status` is `opted_out` or `notForMarketing` is true. WhatsApp itself refuses a marketing template to someone who stopped them in WhatsApp (error `131050`), but not to someone who tapped the stop button of a broadcast: only Chatwise knows that. Chatwise's own Broadcasts and Flows leave these people out of marketing templates.",
+        "description": "Sends an approved WhatsApp template by its name. The answer means WhatsApp accepted the message, not that it was delivered.\n\nSending twice sends two messages. After a timeout or a 500 the message may have been sent, so check before you retry.\n\nA new conversation starts resolved. Sending a template leaves an existing conversation open or resolved as it was. A customer reply opens it.\n\n**Consent and opt-outs.** Chatwise doesn't check consent or opt-outs on this route: having the customer's consent to marketing messages, and honoring their opt-outs, is your responsibility (section 4.3 of the [Terms of Service](https://chatwise.so/terms-of-service)). Before sending a `MARKETING` template, read `whatsappMarketing` with [Read a conversation's customer](/docs/api/get-conversation-customer), and don't send it when its `status` is `opted_out` or `notForMarketing` is true. WhatsApp itself refuses a marketing template to someone who stopped them in WhatsApp (error `131050`), but not to someone who tapped the stop button of a broadcast: only Chatwise knows that. Chatwise's own Broadcasts and Flows leave these people out of marketing templates.",
         "security": [
           {
             "apiKey": [
@@ -12121,7 +12121,7 @@
                               "open",
                               "resolved"
                             ],
-                            "description": "Whether the conversation is open or resolved in the inbox."
+                            "description": "A conversation started by the workspace begins resolved. Customer messages open it. Outbound messages preserve its status."
                           },
                           "participant": {
                             "type": "object",
@@ -12565,7 +12565,7 @@
                               "open",
                               "resolved"
                             ],
-                            "description": "Whether the conversation is open or resolved in the inbox."
+                            "description": "A conversation started by the workspace begins resolved. Customer messages open it. Outbound messages preserve its status."
                           },
                           "participant": {
                             "type": "object",
@@ -13007,7 +13007,7 @@
                               "open",
                               "resolved"
                             ],
-                            "description": "Whether the conversation is open or resolved in the inbox."
+                            "description": "A conversation started by the workspace begins resolved. Customer messages open it. Outbound messages preserve its status."
                           },
                           "participant": {
                             "type": "object",
@@ -13450,7 +13450,7 @@
                               "open",
                               "resolved"
                             ],
-                            "description": "Whether the conversation is open or resolved in the inbox."
+                            "description": "A conversation started by the workspace begins resolved. Customer messages open it. Outbound messages preserve its status."
                           },
                           "participant": {
                             "type": "object",
@@ -13891,7 +13891,7 @@
                               "open",
                               "resolved"
                             ],
-                            "description": "Whether the conversation is open or resolved in the inbox."
+                            "description": "A conversation started by the workspace begins resolved. Customer messages open it. Outbound messages preserve its status."
                           },
                           "participant": {
                             "type": "object",
@@ -16373,7 +16373,7 @@
               "open",
               "resolved"
             ],
-            "description": "Whether the conversation is open or resolved in the inbox."
+            "description": "A conversation started by the workspace begins resolved. Customer messages open it. Outbound messages preserve its status."
           },
           "participant": {
             "type": "object",
